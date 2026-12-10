@@ -1,10 +1,11 @@
 # Experiments
 
-Ideas tested against the published method and not adopted, with enough detail to reproduce them. A rejected idea is recorded so it is not retried blindly, and so readers can see what was tried and why the method stayed as it is.
+Ideas tested against the published method and not adopted (or not yet), with enough detail to reproduce them. A rejected idea is recorded so it is not retried blindly, and so readers can see what was tried and why the method stayed as it is.
 
 | Date | Experiment | Verdict | Script |
 |---|---|---|---|
 | 2026-12-10 | [Multi-asset universe](#multi-asset-universe) | Rejected | [`experiments/multiasset.py`](../experiments/multiasset.py) |
+| 2026-12-10 | [Markov regime blend](#markov-regime-blend) | Not adopted; recorded as a shadow list from January 2027 | [`experiments/markov.py`](../experiments/markov.py), [`shadow.py`](../shadow.py) |
 
 ## Multi-asset universe
 
@@ -78,3 +79,84 @@ python experiments/multiasset.py --offline  # reruns from cache/experiment/ only
 ```
 
 Monthly returns of every variant are written to `cache/experiment/multiasset_returns.csv`.
+
+## Markov regime blend
+
+**Question.** The published rule assumes next month repeats this month's direction: after a rising month it ranks by up capture, after a falling one by down capture. Does a probabilistic version do better?
+
+**Verdict: not adopted; recorded as a shadow list.** The blend improves the full-period results and cuts turnover by two thirds, but the gain is not statistically distinguishable from chance and it is concentrated in 2010-2017. From January 2027 its list is recorded every month next to the published one, never published as a list, so it can be judged out of sample before any change to the method.
+
+### The market's memory
+
+ACWX, 224 months:
+
+| Measure | Value |
+|---|---:|
+| P(up) | 0.57 |
+| P(up next \| up now) | 0.61 |
+| P(up next \| down now) | 0.52 |
+| Last month's direction repeats | 56% of months |
+
+After a falling month the next one is close to a coin flip, so switching wholesale to down capture rests on a weak forecast.
+
+### Setup
+
+Same captures, code, parameters and costs as the published list (top 10, equal weights, 24-month warm-up, 10 bp per side). Only the ranking changes. Ranks are percentiles among the names trading that month.
+
+| Variant | Ranking |
+|---|---|
+| A | Published: up capture after a rising month, down capture after a falling one |
+| B | Always up capture |
+| C | Always down capture |
+| D | Markov blend: `p * up-rank + (1 - p) * down-rank`, with `p = P(up next | this month's direction)` |
+| E | Unconditional blend: the same with `p = P(up)`, no memory of the last month |
+
+The transition probabilities are re-estimated every month from the transitions seen so far, with a Laplace prior of one up and one down transition from each state, so no future data is used (`test_shadow_markov_no_lookahead`).
+
+### Results
+
+April 2010 to November 2026, 200 months, net of costs. The t-statistic tests the monthly return difference against A.
+
+| Variant | Return/yr | Sharpe | Sortino | Max drawdown | Turnover/month | Sharpe 2010-17 | Sharpe 2018-26 | t vs A |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **A. Published** | +13.8% | 0.78 | 1.32 | −27.2% | 45% | 0.82 | **0.75** | |
+| B. Always up capture | +14.6% | 0.67 | 1.12 | −32.2% | 4% | 0.72 | 0.62 | 0.56 |
+| C. Always down capture | +9.3% | 0.61 | 0.95 | −24.7% | 3% | 0.77 | 0.48 | −1.91 |
+| **D. Markov blend** | **+15.9%** | **0.86** | **1.47** | −28.0% | **14%** | 1.02 | 0.72 | 0.90 |
+| E. Unconditional blend | +14.8% | 0.78 | 1.29 | −30.2% | 7% | 0.97 | 0.63 | 0.47 |
+| ACWX | +6.1% | 0.36 | 0.54 | −28.3% | | 0.40 | 0.33 | |
+
+Sensitivity to transaction costs (Sharpe):
+
+| Cost per side | A. Published | D. Markov blend |
+|---|---:|---:|
+| 10 bp | 0.78 | 0.86 |
+| 25 bp | 0.68 | 0.83 |
+| 50 bp | 0.52 | 0.78 |
+
+### Reading
+
+1. **For the blend.** Better on every full-period measure but drawdown, a third of the turnover, and an advantage that widens with realistic retail costs. The Markov memory matters: the unconditional blend (E) does not beat A on Sharpe.
+2. **Against it.** A t-statistic of 0.90 is far from conclusive. It beats A in 10 of 17 calendar years, trails it from 2018 (Sharpe 0.72 against 0.75) and lost about 14 points in each of 2025 and 2026. The two lists share 5 of 10 names on average, so adopting it would be a material change.
+3. **On the published rule.** Even with a weak forecast, the hard switch beats both single-capture rules on Sharpe: down capture works as defensive diversification more than as a prediction.
+
+> [!WARNING]
+> Like every backtest, these figures are computed with hindsight. Choosing the blend because it won this comparison would itself be a form of overfitting; the shadow record is the test that avoids it.
+
+### Shadow list
+
+| Item | Detail |
+|---|---|
+| What | Variant D's top 10 and the probability `p_up` used, for every published month |
+| When | In the same run that publishes the official list, from January 2027 |
+| Where | `track/shadow_markov.csv`, append-only like `track/picks.csv` (checked in CI) |
+| Published? | No. It is not shown as a list on the site and is not a recommendation |
+| Review | `python shadow.py` compares both track records; a decision needs at least 12 months, ideally 24 |
+| Adoption rule | Only if it beats the published list out of sample on Sharpe and drawdown, then recorded in the CHANGELOG and the methodology |
+
+### Reproducing it
+
+```bash
+python experiments/markov.py   # backtest tables above
+python shadow.py               # shadow against published, once months have closed
+```

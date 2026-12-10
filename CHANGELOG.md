@@ -4,6 +4,7 @@ All changes that affect how lists are computed or published. Dates are when the 
 
 ## 2026-12-10
 
+- **Added:** a shadow list recorded with each publication in `track/shadow_markov.csv` (Markov regime blend, append-only, not published as a list), to test it out of sample. The published method does not change.
 - **Changed:** the Alpha Vantage cross-check now blocks publication: no list is published while any series is flagged, or while the latest month of the benchmark or of a list member is unconfirmed or differs by more than 1 percentage point. During days 1-7 Alpha Vantage is refreshed daily, benchmark and list first.
 - **Added:** every ticker in the site's tables links to its Yahoo Finance quote page (opens in a new tab).
 - **Changed:** lists are published only by day 5 of their month, and the public record starts with January 2027 (`publish.publication_window`).

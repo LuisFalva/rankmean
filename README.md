@@ -39,6 +39,7 @@ The full specification, with every formula and the function that implements it, 
 | `universe.py` | The 59 tickers in the universe, substitutions and exclusions |
 | `fetch_data.py` | Downloads and caches prices from Tiingo (primary) and Alpha Vantage (cross-check), and the risk-free rate from FRED |
 | `crosscheck.py` | Compares the two price vendors series by series |
+| `shadow.py` | Records and reviews the shadow list (Markov regime blend), not published as a list |
 | `publish.py` | Monthly publication: list, track record, social card, frontier chart and reproducibility manifest |
 | `frontier.py`, `frontier_viz.py` | Efficient frontier (static chart and interactive page) |
 | `fetch_news.py` | Recent headlines about the listed companies, from an allowlist of newsrooms |

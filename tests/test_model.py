@@ -118,3 +118,39 @@ def test_verify_list_blocks_unconfirmed_or_different_months():
     off = lambda sym: same(sym).where(same(sym).index != idx[-1], same(sym).iloc[-1] + 0.02)  # 2 pp apart
     problems = crosscheck.verify_list(primary, ["A", "B"], idx[-1], off)
     assert len(problems) == 2 and "differs by 2.00 pp" in problems[0]
+
+
+@pytest.mark.parametrize("cut", [40, 70, 100])
+def test_shadow_markov_no_lookahead(prices, cut):
+    """The shadow ranking and its probabilities before a date do not change when later prices change."""
+    import shadow
+    altered = prices.copy()
+    rng = np.random.default_rng(2)
+    altered.iloc[cut:] *= rng.uniform(0.5, 1.5, size=altered.iloc[cut:].shape)
+    a, b = backtest(prices), backtest(altered)
+    before = prices.index[cut] - pd.Timedelta(days=1)
+    pd.testing.assert_series_equal(shadow.markov_p(a["bmk"]).loc[:before], shadow.markov_p(b["bmk"]).loc[:before])
+    pd.testing.assert_frame_equal(shadow.markov_rank(a).loc[:before], shadow.markov_rank(b).loc[:before])
+
+
+def test_shadow_transition_probabilities_by_hand():
+    """Up, up, down, up: from up 1 of 2 rises, from down 1 of 1, with a one-and-one Laplace prior."""
+    import shadow
+    bmk = pd.Series([0.01, 0.02, -0.01, 0.03], index=pd.date_range("2020-01-31", periods=4, freq="ME"))
+    p_uu, p_du = shadow.transition_probabilities(bmk)
+    assert p_uu.iloc[-1] == pytest.approx((1 + 1) / (2 + 2))
+    assert p_du.iloc[-1] == pytest.approx((1 + 1) / (1 + 2))
+
+
+def test_shadow_record_is_append_only(prices, tmp_path, monkeypatch):
+    """Recording the same month twice keeps the first rows; a new month is appended."""
+    import shadow
+    monkeypatch.setattr(shadow, "PATH", str(tmp_path / "shadow.csv"))
+    res = backtest(prices)
+    first = shadow.record(res, res["rank_now"].index[-2])
+    rows = open(shadow.PATH).read()
+    shadow.record(res, res["rank_now"].index[-2])
+    assert open(shadow.PATH).read() == rows
+    shadow.record(res, res["rank_now"].index[-1])
+    log = pd.read_csv(shadow.PATH)
+    assert len(log) == 20 and list(log["symbol"].iloc[:10]) == first["picks"]

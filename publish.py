@@ -30,6 +30,7 @@ from brand import DISCLAIMER, month
 from fetch_data import SYMBOLS
 import capture_model
 import crosscheck
+import shadow
 from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
@@ -338,6 +339,7 @@ def main():
     render_png(d, os.path.join(TRACK, "{}.png".format(d["holding"])))
     json.dump(manifest(d), open(os.path.join(TRACK, "{}.json".format(d["holding"])), "w"), indent=1)
     frontier.render_png(d["frontier"], os.path.join(TRACK, "{}-frontier.png".format(d["holding"])))
+    shadow.record(d["res"], d["as_of"])  # recorded, not published as a list (documentation/EXPERIMENTS.md)
     open(out, "w").write(text)
     print("published", out)
 
