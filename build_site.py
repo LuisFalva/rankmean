@@ -142,6 +142,11 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 }
 """
 
+ICONS = ('<link rel="icon" href="favicon.svg" type="image/svg+xml">'
+         '<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">'
+         '<link rel="apple-touch-icon" href="apple-touch-icon.png">'
+         '<meta name="theme-color" content="#0f1217">')
+
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500'
          '&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">')
@@ -172,13 +177,13 @@ def page(title, body, current, has_frontier):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="A monthly list of stocks and ETFs ranked by how they behave against the global market in rising and falling months, with a public track record.">
-{fonts}<style>{style}{nav_css}</style></head>
+{icons}{fonts}<style>{style}{nav_css}</style></head>
 <body><div class="wrap">
 {nav}
 {body}
 <footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="{repo}">Source code and tests</a> · <a href="{repo}/actions/workflows/tests.yml">Test runs</a> · <a href="{repo}/commits/master">Change history</a></p></footer>
 </div></body></html>
-""".format(title=title, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
+""".format(title=title, icons=ICONS, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
 
 
 def render_month(path):
@@ -325,7 +330,7 @@ def frontier_page():
     content = content.replace('<main class="wrap">', '<main class="wrap">' + nav, 1)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-            '<style>body{margin:0}</style></head><body>' + content + "</body></html>")
+            + ICONS + '<style>body{margin:0}</style></head><body>' + content + "</body></html>")
 
 
 def main():
@@ -333,6 +338,8 @@ def main():
         shutil.rmtree(DOCS)
     os.makedirs(os.path.join(DOCS, "track"))
     open(os.path.join(DOCS, ".nojekyll"), "w").close()
+    for icon in glob.glob("assets/*"):
+        shutil.copy(icon, DOCS)
     for png in glob.glob("track/*.png"):
         shutil.copy(png, os.path.join(DOCS, "track"))
 
