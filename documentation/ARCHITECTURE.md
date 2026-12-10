@@ -68,7 +68,7 @@ flowchart TB
 
 | Component | Role |
 |---|---|
-| `universe.py` | The 60 tickers, substitutions and exclusions |
+| `universe.py` | The 59 tickers, substitutions and exclusions |
 | `fetch_data.py` | Downloads, caches and normalizes vendor data to one value per closed month |
 | `capture_model.py` | Capture ratios, ranking, backtest and statistics |
 | `crosscheck.py` | Confirms Tiingo prices against Alpha Vantage, series by series |

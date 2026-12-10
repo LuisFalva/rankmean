@@ -13,7 +13,7 @@
 
 ## Universe
 
-The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in `universe.py` (`SYMBOLS`).
+The universe comes from the original 2020 study: 59 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in `universe.py` (`SYMBOLS`).
 
 ### Substitutions
 
@@ -28,7 +28,7 @@ The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and
 
 ### Exclusions
 
-Ten non-U.S. listings were removed because their over-the-counter ADRs do not reproduce the original series. Against Bloomberg, their monthly returns correlate between 0.51 and 0.93, while every U.S.-listed name scores 1.00. Bayer, Vinci and Iberdrola were removed for the same substitution without data to test them.
+Eleven series were removed. Ten non-U.S. listings were removed because their over-the-counter ADRs do not reproduce the original series. Against Bloomberg, their monthly returns correlate between 0.51 and 0.93, while every U.S.-listed name scores 1.00. Bayer, Vinci and Iberdrola were removed for the same substitution without data to test them.
 
 | Original listing | ADR tested | Correlation |
 |---|---|---|
@@ -42,6 +42,7 @@ Ten non-U.S. listings were removed because their over-the-counter ADRs do not re
 | Bayer (BAYN GR) | BAYRY | not tested |
 | Vinci (DG FP) | VCISY | not tested |
 | Iberdrola (IBE SM) | IBDRY | not tested |
+| TotalEnergies (TOT US) | TTE (U.S. listing) | 0.86 on Tiingo: zero-return and stale months around the 2021 ticker change |
 
 ## Known limitations
 

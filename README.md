@@ -36,7 +36,7 @@ The full specification, with every formula and the function that implements it, 
 | Path | Purpose |
 |---|---|
 | `capture_model.py` | Capture ratios, ranking, backtest (gross, net of costs, minimum-variance variant) and performance statistics |
-| `universe.py` | The 60 tickers in the universe, substitutions and exclusions |
+| `universe.py` | The 59 tickers in the universe, substitutions and exclusions |
 | `fetch_data.py` | Downloads and caches prices from Tiingo (primary) and Alpha Vantage (cross-check), and the risk-free rate from FRED |
 | `crosscheck.py` | Compares the two price vendors series by series |
 | `publish.py` | Monthly publication: list, track record, social card, frontier chart and reproducibility manifest |

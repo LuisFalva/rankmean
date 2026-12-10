@@ -4,6 +4,7 @@ All changes that affect how lists are computed or published. Dates are when the 
 
 ## 2026-12-10
 
+- **Changed:** TotalEnergies (TTE) removed from the universe: its primary-vendor history does not match Bloomberg (correlation 0.86). 59 names remain.
 - **Removed:** the original Bloomberg data file (licensed data) and a personal identifier in a file header. `capture_model.py` now runs on current prices by default; `--bloomberg` needs a private local copy.
 - **Added:** MIT license.
 - **Changed:** prices now come from Tiingo (primary), cross-checked series by series against Alpha Vantage before every publication (`crosscheck.py`). Each manifest records the result.

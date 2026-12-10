@@ -44,6 +44,9 @@ EXCLUDED = {
     "6861 JT Equity": "KYCCF", "AIR FP Equity": "EADSY", "KER FP Equity": "PPRUY", "MC FP Equity": "LVMUY",
     "ADS GR Equity": "ADDYY", "NESN SW Equity": "NSRGY", "UBI FP Equity": "UBSFY",
     "BAYN GR Equity": "BAYRY", "DG FP Equity": "VCISY", "IBE SM Equity": "IBDRY",
+    # Primary vendor history does not match Bloomberg (correlation 0.86; zero-return and stale
+    # months around the 2021 ticker change from TOT to TTE).
+    "TOT US Equity": "TTE",
 }
 for _col in EXCLUDED:
     SYMBOLS.pop(_col, None)

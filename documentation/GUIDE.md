@@ -22,7 +22,7 @@ The home page shows the current list and how the previous one did.
 | **The 10 tickers** | The stocks and ETFs on this month's list. A ticker is the short code a stock trades under (TSM is Taiwan Semiconductor). | Nothing to judge: this is the list. |
 | **Published list** (in *Month in review*) | How much the previous list gained or lost in its month, with equal money in each name. | Positive, and higher than ACWX. |
 | **Global market (ACWX)** | How much the world market gained or lost in the same month. | Just the yardstick. |
-| **Universe, equal-weighted** | How much all 60 stocks we follow did together, without any ranking. | Lower than the list. If the list beats this, the ranking added value. |
+| **Universe, equal-weighted** | How much all 59 stocks we follow did together, without any ranking. | Lower than the list. If the list beats this, the ranking added value. |
 | **Cumulative** (in the track record table) | The total gain or loss since the first list, month after month. | Positive, and above ACWX and the universe. |
 
 **How to judge it.** One month means very little: any list can lose in a bad month or win in a good one. What matters is the record over many months, ideally a year or more. A healthy pattern is a list that **loses less than the market in bad months** and **keeps up or wins in good months**.
@@ -65,7 +65,7 @@ The big number on each card is the **Sharpe ratio**: how much return you got for
 | **Gray dots with tickers** | Each stock on the list, on its own. |
 | **The purple cloud** | Thousands of random ways to split money across the 10 stocks. Darker dots earn more return for their risk. |
 | **The solid line (frontier)** | The best mixes possible: for each level of risk, nothing earns more. Nothing can sit above it. |
-| **The dashed line** | The same frontier, but using all 60 stocks in the universe. If it is far above the solid line, the list leaves better mixes out. |
+| **The dashed line** | The same frontier, but using all 59 stocks in the universe. If it is far above the solid line, the list leaves better mixes out. |
 | **The dotted straight line** | The capital market line: mixing the maximum-Sharpe portfolio with safe Treasury bills. |
 | **Colored points** | Blue: the published list. Green: the safest mix (minimum variance). Ring: the best mix (maximum Sharpe). Orange: the market. |
 
