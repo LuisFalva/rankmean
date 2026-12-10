@@ -33,3 +33,14 @@ def test_crosscheck_flags_a_diverging_series():
     assert rep.set_index("symbol").loc["B", "flag"] == True  # noqa: E712
     s = crosscheck.summary(rep)
     assert s["series_compared"] == 2 and s["series_flagged"] == ["B"]
+
+
+def test_load_prices_merges_month_ends_stamped_on_different_days(tmp_path, monkeypatch):
+    import capture_model
+    path = tmp_path / "prices.csv"
+    pd.DataFrame({"BMK": [100.0, None, 101.0, 102.0], "A": [None, 50.0, 51.0, 52.0]},
+                 index=pd.to_datetime(["2025-09-30", "2025-10-30", "2025-10-31", "2025-11-28"])).to_csv(path)
+    monkeypatch.setattr(capture_model, "PRICES", str(path))
+    p = capture_model.load_prices(av=True)
+    assert list(p.index.to_period("M").astype(str)) == ["2025-09", "2025-10", "2025-11"]
+    assert p.loc["2025-10"].iloc[0].tolist() == [101.0, 51.0]

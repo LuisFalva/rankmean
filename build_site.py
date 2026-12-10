@@ -100,7 +100,23 @@ blockquote.alert p { margin: 0; }
 pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
 .body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.archive { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.archive { list-style: none; padding: 0; margin: 0; display: grid; }
+.archive li { display: grid; grid-template-columns: minmax(130px, 180px) auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
+  padding: 9px 0; border-bottom: 1px solid var(--line); }
+.archive li:last-child { border-bottom: 0; }
+.archive .res { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.archive-intro { color: var(--muted); font-size: 14px; }
+.archive-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; font: 600 11px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; border-radius: 999px;
+  padding: 4px 9px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.published { color: var(--minvar); border-color: var(--minvar); }
+.tag.backtest { color: var(--muted); border-style: dashed; }
+.banner { max-width: none; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.banner strong { color: var(--fg); }
+@media (max-width: 640px) {
+  .archive li { grid-template-columns: auto auto; }
+  .archive .res { grid-column: 1 / -1; }
+}
 .notice { max-width: none; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
 .cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; width: fit-content; }
 .cta:hover { border-color: var(--fg); }
@@ -482,6 +498,85 @@ def methodology_page(has_frontier):
     return page("rankmean · Methodology", body, "methodology.html", has_frontier)
 
 
+BACKTEST_MONTHS = 24  # simulated lists shown in the archive, before the first published one
+
+
+def pct_text(x):
+    return "{:+.1f}%".format(x * 100).replace("-", "−")
+
+
+def backtest_entries(published):
+    """Lists the current model would have chosen in past months, with the next month's result.
+    Computed at build time from the current data; never written to track/picks.csv."""
+    import capture_model as cm
+    from fetch_data import SYMBOLS
+    from publish import NAMES
+    if not os.path.exists(cm.PRICES):
+        return []
+    res = cm.backtest(cm.load_prices(av=True))
+    rank, stocks, bmk = res["rank_now"], res["stocks"], res["bmk"]
+    first_real = min(published) if published else None
+    entries = []
+    for as_of in rank.index[-BACKTEST_MONTHS:]:
+        slug = str(as_of.to_period("M") + 1)
+        if first_real and slug >= first_real:
+            continue  # from the first published list on, only real publications appear
+        picks = cm.top_picks(rank.loc[:as_of])
+        nxt = stocks.index[stocks.index > as_of]
+        result = None
+        if len(nxt) and nxt[0].to_period("M") == as_of.to_period("M") + 1:
+            m = nxt[0]
+            result = {"model": stocks.loc[m, picks].mean(), "benchmark": bmk.loc[m], "universe": stocks.loc[m].mean()}
+        entries.append({
+            "slug": slug, "as_of": as_of, "regime": "up" if bmk.loc[as_of] > 0 else "down", "result": result,
+            "picks": [{"symbol": SYMBOLS[c], "name": NAMES.get(SYMBOLS[c], SYMBOLS[c]),
+                       "up": float(res["up_capture"].at[as_of, c]), "down": float(res["down_capture"].at[as_of, c])} for c in picks],
+        })
+    return entries
+
+
+def backtest_page(e, has_frontier):
+    esc = html_lib.escape
+    rows = "".join('<tr><td class="r">{}</td><td>{}</td><td>{}</td><td class="r">{:.3f}</td><td class="r">{:.3f}</td></tr>'.format(
+        i, esc(p["symbol"]), esc(p["name"]), p["up"], p["down"]) for i, p in enumerate(e["picks"], 1))
+    r = e["result"]
+    result = ("<p>Simulated list <strong>{}</strong> · Global market (ACWX) <strong>{}</strong> · Universe, equal-weighted <strong>{}</strong></p>"
+              .format(pct_text(r["model"]), pct_text(r["benchmark"]), pct_text(r["universe"])) if r else
+              "<p>The month has not closed yet.</p>")
+    body = """<p class="banner"><strong>Backtest.</strong> This list was not published at the time. It is what the current model,
+run on today's data, would have chosen at the close of {asof}. Published lists are recorded in
+<a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and tagged <em>Published</em> in the archive.</p>
+<header class="head"><p class="eyebrow">rankmean · backtest</p><h1>The {month} list <span class="tag backtest" style="vertical-align:middle">Backtest</span></h1></header>
+<div class="body-md"><p>The market {moved} in the month to {asof}, so the universe was ranked by {by}.</p>
+<div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+<h2>{month} result</h2>{result}
+<p><a href="methodology.html">How the list is built</a> · <a href="index.html#archive">Back to the archive</a></p></div>""".format(
+        asof=e["as_of"].strftime("%B %-d, %Y"), repo=REPO, month=month_name(e["slug"]), rows=rows, result=result,
+        moved="rose" if e["regime"] == "up" else "fell",
+        by="up capture (higher is better)" if e["regime"] == "up" else "down capture (lower is better)")
+    return page("rankmean · {} (backtest)".format(month_name(e["slug"])), body, "backtest-{}.html".format(e["slug"]), has_frontier)
+
+
+def archive_section(months, backtests):
+    """One archive: real publications tagged Published, simulated lists tagged Backtest."""
+    rows = []
+    results = {}
+    for m in months:  # results of published lists, from the track record of the latest publication
+        rows.append((m, '<a href="{0}.html">{1}</a>'.format(m, month_name(m)), '<span class="tag published">Published</span>', ""))
+    for e in backtests:
+        r = e["result"]
+        res = ("List {} · ACWX {}".format(pct_text(r["model"]), pct_text(r["benchmark"])) if r else "Month in progress")
+        rows.append((e["slug"], '<a href="backtest-{0}.html">{1}</a>'.format(e["slug"], month_name(e["slug"])),
+                     '<span class="tag backtest">Backtest</span>', res))
+    rows.sort(key=lambda r: r[0], reverse=True)
+    items = "".join('<li>{}{}<span class="res">{}</span></li>'.format(a, t, res) for _, a, t, res in rows) or "<li>No lists yet.</li>"
+    intro = ('<p class="archive-intro">Every list, newest first. <em>Published</em> lists were recorded on the date shown and are never '
+             'rewritten. <em>Backtest</em> lists were not published at the time: they show what the current model would have chosen, '
+             'computed on today\'s data.</p>' if backtests else "")
+    return '<section class="card" id="archive"><h2>Archive</h2>{}<ul class="archive">{}</ul></section>'.format(intro, items)
+
+
 def month_head(slug):
     return ('<header class="head"><p class="eyebrow">rankmean · monthly list</p><h1>The {} list</h1></header>'
             .format(month_name(slug)))
@@ -597,9 +692,10 @@ def main():
 {cta}</section>
 </div>""".format(cta='<a class="cta" href="frontier.html">Explore the efficient frontier →</a>' if has_frontier else
                  "<p>The interactive efficient frontier goes live as soon as the full data set is loaded.</p>")
-    archive = "".join('<li><a href="{0}.html">{1}</a></li>'.format(m, month_name(m)) for m in reversed(months)) \
-        or "<li>No lists published yet.</li>"
-    body += '<section class="card" id="archive"><h2>Archive</h2><ul class="archive">{}</ul></section>'.format(archive)
+    backtests = backtest_entries(months)
+    for e in backtests:
+        open(os.path.join(DOCS, "backtest-{}.html".format(e["slug"])), "w", encoding="utf-8").write(backtest_page(e, has_frontier))
+    body += archive_section(months, backtests)
     body += news_section()
     open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8").write(page("rankmean", body, "index.html", has_frontier))
     print("site:", DOCS, "·", len(months), "publications ·", "with" if has_frontier else "without", "frontier")

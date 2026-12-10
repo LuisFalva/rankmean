@@ -54,7 +54,23 @@ blockquote.alert p { margin: 0; }
 pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
 .body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.archive { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.archive { list-style: none; padding: 0; margin: 0; display: grid; }
+.archive li { display: grid; grid-template-columns: minmax(130px, 180px) auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
+  padding: 9px 0; border-bottom: 1px solid var(--line); }
+.archive li:last-child { border-bottom: 0; }
+.archive .res { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.archive-intro { color: var(--muted); font-size: 14px; }
+.archive-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; font: 600 11px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; border-radius: 999px;
+  padding: 4px 9px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.published { color: var(--minvar); border-color: var(--minvar); }
+.tag.backtest { color: var(--muted); border-style: dashed; }
+.banner { max-width: none; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.banner strong { color: var(--fg); }
+@media (max-width: 640px) {
+  .archive li { grid-template-columns: auto auto; }
+  .archive .res { grid-column: 1 / -1; }
+}
 .notice { max-width: none; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
 .cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; width: fit-content; }
 .cta:hover { border-color: var(--fg); }
@@ -298,7 +314,7 @@ D_{i,t} &amp;= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s &lt; 0
 </tbody>
 </table></div>
 <p>Here \(\hat{\sigma}\) is the sample standard deviation. The Sortino downside deviation averages over all months, counting months above the risk-free rate as zero.</p>
-<p class="caption"><strong>Table 2.</strong> Backtest, May 2010 to November 2026 (200 months), risk-free rate from FRED TB3MS. Costs: 10 basis points per side. Results before 2020 carry survivorship bias (Section 10). Preliminary: computed on a partial universe.</p><div class="table-wrap"><div class="table-wrap"><table><thead><tr><th></th><th class="num">Top 10</th><th class="num">Top 10, net of costs</th><th class="num">Universe, equal weight</th><th class="num">ACWX</th></tr></thead><tbody><tr><td>Annualized return</td><td class="num">16.2%</td><td class="num">15.5%</td><td class="num">14.5%</td><td class="num">6.1%</td></tr><tr><td>Annualized volatility</td><td class="num">16.7%</td><td class="num">16.7%</td><td class="num">17.4%</td><td class="num">15.4%</td></tr><tr><td>Sharpe ratio</td><td class="num">0.90</td><td class="num">0.86</td><td class="num">0.78</td><td class="num">0.36</td></tr><tr><td>Sortino ratio</td><td class="num">1.48</td><td class="num">1.41</td><td class="num">1.29</td><td class="num">0.54</td></tr><tr><td>Maximum drawdown</td><td class="num">−22.5%</td><td class="num">−22.9%</td><td class="num">−25.2%</td><td class="num">−28.3%</td></tr></tbody></table></div></div>
+<p class="caption"><strong>Table 2.</strong> Backtest, May 2010 to November 2026 (199 months), risk-free rate from FRED TB3MS. Costs: 10 basis points per side. Results before 2020 carry survivorship bias (Section 10). Preliminary: computed on a partial universe.</p><div class="table-wrap"><div class="table-wrap"><table><thead><tr><th></th><th class="num">Top 10</th><th class="num">Top 10, net of costs</th><th class="num">Universe, equal weight</th><th class="num">ACWX</th></tr></thead><tbody><tr><td>Annualized return</td><td class="num">16.6%</td><td class="num">15.9%</td><td class="num">14.8%</td><td class="num">6.3%</td></tr><tr><td>Annualized volatility</td><td class="num">16.7%</td><td class="num">16.7%</td><td class="num">17.4%</td><td class="num">15.4%</td></tr><tr><td>Sharpe ratio</td><td class="num">0.92</td><td class="num">0.88</td><td class="num">0.80</td><td class="num">0.37</td></tr><tr><td>Sortino ratio</td><td class="num">1.52</td><td class="num">1.45</td><td class="num">1.32</td><td class="num">0.56</td></tr><tr><td>Maximum drawdown</td><td class="num">−22.5%</td><td class="num">−22.9%</td><td class="num">−25.2%</td><td class="num">−28.3%</td></tr></tbody></table></div></div>
 <h2 id="s7">7&ensp;Efficient frontier</h2>
 <p>For comparison only, the long-only efficient frontier <a class="cite" href="#ref-4">[4]</a> of the current list is estimated over a trailing window of \(T = 60\) months (36 and 120 on the interactive page), with annualized mean returns \(\mu\) and covariance \(\Sigma\). For each target return \(m\):</p>
 <div class="eq">\[\min_{w} \; w^{\top} \Sigma\, w

@@ -44,6 +44,10 @@ def load_prices(av):
     last = monthly.index[-1]
     if (last + pd.offsets.BMonthEnd(0) - last).days > 3:
         monthly = monthly.iloc[:-1]
+    # One row per month, dated at the last business day: vendors may stamp a month-end on
+    # different days for different series, which would otherwise split a month in two.
+    monthly = monthly.groupby(monthly.index.to_period("M")).last()
+    monthly.index = pd.DatetimeIndex([pd.offsets.BMonthEnd().rollback(p.to_timestamp(how="end").normalize()) for p in monthly.index])
     # The backtest starts once the benchmark has data (ACWX trades from 2008).
     return monthly.loc[monthly.iloc[:, 0].first_valid_index():]
 
