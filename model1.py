@@ -29,12 +29,13 @@ EST_WINDOW = 24  # meses de historia antes de empezar a invertir
 COV_WINDOW = 36  # meses para estimar covarianzas (variante de mínima varianza)
 MAX_WEIGHT = 0.25  # tope por posición en la variante de mínima varianza
 RF_PATH = os.path.join("cache", "TREASURY_3M.csv")
+PRICES = os.environ.get("RANKMEAN_PRICES", "prices_av.csv")  # otra ruta solo para pruebas
 
 
 def load_prices(av):
     if av:
         # Precios ajustados de Alpha Vantage hasta hoy (generar con fetch_data.py).
-        monthly = pd.read_csv("prices_av.csv", index_col=0, parse_dates=True)
+        monthly = pd.read_csv(PRICES, index_col=0, parse_dates=True)
     else:
         # Datos originales de Bloomberg (2007-2020, sin dividendos).
         monthly = pd.read_excel("data.xlsx", "Hoja3", index_col=0)

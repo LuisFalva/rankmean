@@ -58,6 +58,11 @@ NAMES = {
 }
 
 
+def num(x):
+    """Cifra con dos decimales y signo menos tipográfico (solo en el número)."""
+    return "{:.2f}".format(x).replace("-", "−")
+
+
 def pct(x):
     return "{:+.1f}%".format(x * 100).replace("-", "−")
 
@@ -114,11 +119,11 @@ def as_of_text(ts):
 
 def render_md(d):
     hist = d["hist"]
-    lines = ["# The {} List".format(month(d["holding"])), "",
+    lines = ["# The {} list".format(month(d["holding"])), "",
              "The {} stocks and ETFs that have behaved best against the global market (ACWX) in rising and falling months, "
              "as of the close of {}.".format(len(d["picks"]), as_of_text(d["as_of"])), "",
              "| # | Ticker | Name |", "|---|---|---|"]
-    lines += ["| {} | {} | {} |".format(ROMAN[i - 1], s, n) for i, (s, n) in enumerate(d["picks"], 1)]
+    lines += ["| {} | {} | {} |".format(i, s, n) for i, (s, n) in enumerate(d["picks"], 1)]
     lines.append("")
     if hist.empty:
         lines += ["This is the first published list; the track record begins next month.", ""]
@@ -144,10 +149,10 @@ def render_md(d):
     sh = {k: frontier.sharpe_of(f[k], f["rf"]) for k in ["equal", "max_sharpe", "market"]}
     lines += ["## The efficient frontier", "",
               "![Efficient frontier of the list]({}-frontier.png)".format(d["holding"]), "",
-              "Over the last {} months, the equal-weighted list carries an expected Sharpe ratio of **{:.2f}**, against **{:.2f}** "
-              "for the best possible blend of the same names (maximum Sharpe) and **{:.2f}** for the global market. "
+              "Over the last {} months, the equal-weighted list carries an expected Sharpe ratio of **{}**, against **{}** "
+              "for the best possible blend of the same names (maximum Sharpe) and **{}** for the global market. "
               "Expected returns are drawn from the past: the frontier compares risk and reward, it does not set weights."
-              .format(f["months"], sh["equal"], sh["max_sharpe"], sh["market"]).replace("-", "−"), ""]
+              .format(f["months"], *(num(sh[k]) for k in ["equal", "max_sharpe", "market"])), ""]
     lines += ["**Method.** " + METHOD, "", "*{}*".format(DISCLAIMER), ""]
     return "\n".join(lines)
 
@@ -158,90 +163,78 @@ def render_png(d, path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     brand.setup(plt)
-    BG, INK, INK2 = brand.IVORY, brand.INK, brand.INK2
+    BG, INK, INK2 = brand.BG, brand.INK, brand.INK2
     COLORS = {"modelo": brand.NAVY, "benchmark": brand.OXBLOOD, "universo": brand.BRASS}
     LABELS = {"modelo": "Published list", "benchmark": "Global market (ACWX)", "universo": "Universe, equal-weighted"}
 
     fig = plt.figure(figsize=(7.2, 9), dpi=150, facecolor=BG)
     hist = d["hist"]
 
-    def text(x, y, s, size, color=INK, **kw):
-        fig.text(x, y, s, fontsize=size, color=color, **kw)
+    def text(x, y, s, size, color=INK, weight="normal", **kw):
+        fig.text(x, y, s, fontsize=size, color=color, weight=weight, **kw)
 
-    def rule(y, x0=0.07, x1=0.93, color=brand.RULE, lw=0.8):
-        fig.add_artist(plt.Line2D([x0, x1], [y, y], color=color, lw=lw))
+    text(0.07, 0.945, "RANKMEAN", 9, INK2, "bold")
+    text(0.07, 0.905, "The {} list".format(month(d["holding"])), 22, weight="bold")
+    text(0.07, 0.872, "The {} stocks and ETFs that have behaved best against the global market".format(len(d["picks"])), 10, INK2)
+    text(0.07, 0.852, "in rising and falling months · as of {}".format(as_of_text(d["as_of"])), 10, INK2)
 
-    # Cabecera: doble filete de latón y versalitas espaciadas.
-    rule(0.968, color=brand.BRASS_RULE, lw=1.2)
-    rule(0.962, color=brand.BRASS_RULE, lw=0.5)
-    text(0.5, 0.932, "R  A  N  K  M  E  A  N", 8.5, INK2, ha="center")
-    text(0.5, 0.875, "The {} List".format(month(d["holding"])), 27, ha="center", family=brand.DISPLAY)
-    text(0.5, 0.838, "The {} names that have behaved best against the global market".format(len(d["picks"])), 10.5, INK2,
-         ha="center", style="italic")
-    text(0.5, 0.818, "in rising and falling months · as of {}".format(as_of_text(d["as_of"])), 10.5, INK2, ha="center", style="italic")
-    rule(0.79)
-
-    # Lista en dos columnas, numerada en romanos.
-    top = 0.745
+    top = 0.80
     for i, (sym, name) in enumerate(d["picks"]):
         col, row = divmod(i, 5)
-        x, y = 0.09 + col * 0.45, top - row * 0.046
-        text(x + 0.045, y, ROMAN[i], 10, brand.BRASS_RULE, ha="right")
-        text(x + 0.06, y, sym, 12.5, weight="bold")
-        text(x + 0.06, y - 0.019, name if len(name) <= 34 else name[:33] + "…", 9.5, INK2, style="italic")
+        x, y = 0.07 + col * 0.45, top - row * 0.045
+        text(x + 0.025, y, str(i + 1), 10, INK2, ha="right")
+        text(x + 0.04, y, sym, 11, weight="bold")
+        text(x + 0.04, y - 0.018, name if len(name) <= 34 else name[:33] + "…", 8.5, INK2)
 
-    rule(0.5)
-    fig.add_artist(plt.Line2D([0.5], [0.5], marker="D", ms=4, color=brand.BRASS_RULE, mec=BG, mew=1.5))
+    fig.add_artist(plt.Line2D([0.07, 0.93], [0.555, 0.555], color=brand.RULE, lw=1))
 
     if hist.empty:
-        text(0.5, 0.445, "The first list.", 17, ha="center", family=brand.DISPLAY)
-        text(0.5, 0.415, "The monthly track record begins with the next letter.", 10.5, INK2, ha="center", style="italic")
-        text(0.5, 0.345, "H O W   T H E   L I S T   I S   M A D E", 8.5, INK2, ha="center")
-        for i, line in enumerate(textwrap.wrap(METHOD, 70)):
-            text(0.5, 0.31 - i * 0.026, line, 10.5, INK, ha="center")
+        text(0.07, 0.50, "The first published list.", 14, weight="bold")
+        text(0.07, 0.47, "The month-by-month track record begins with the next list.", 10, INK2)
+        text(0.07, 0.39, "How the list is built", 11, weight="bold")
+        for i, line in enumerate(textwrap.wrap(METHOD, 78)):
+            text(0.07, 0.355 - i * 0.026, line, 10, INK2)
     else:
         last = hist.iloc[-1]
-        text(0.5, 0.462, "{} IN REVIEW".format(month(last["periodo"]).upper()), 8.5, INK2, ha="center")
+        text(0.07, 0.515, "{} in review".format(month(last["periodo"])), 11, weight="bold")
         for j, k in enumerate(["modelo", "benchmark", "universo"]):
-            x = 0.2 + j * 0.3
-            text(x, 0.405, pct(last[k]), 22, ha="center")  # Didot no tiene + ni −: las cifras van en Baskerville
-            fig.add_artist(plt.Line2D([x - 0.05, x + 0.05], [0.39, 0.39], color=COLORS[k], lw=2))
-            text(x, 0.372, LABELS[k], 9, INK2, ha="center", style="italic")
+            x = 0.07 + j * 0.30
+            text(x, 0.462, pct(last[k]), 20, weight="bold")
+            fig.add_artist(plt.Line2D([x, x + 0.03], [0.447, 0.447], color=COLORS[k], lw=3, solid_capstyle="round"))
+            text(x + 0.04, 0.441, LABELS[k], 8.5, INK2)
 
-        # Curva acumulada desde la primera publicación (empieza en 0%).
-        ax = fig.add_axes([0.1, 0.1, 0.64, 0.2], facecolor=BG)
-        text(0.5, 0.335, "CUMULATIVE SINCE THE FIRST LIST", 8.5, INK2, ha="center")
+        ax = fig.add_axes([0.07, 0.12, 0.66, 0.26], facecolor=BG)
         first = hist["periodo"].iloc[0] - 1
         xs = [first] + list(hist["periodo"])
         SHORT = {"modelo": "List", "benchmark": "ACWX", "universo": "Universe"}
         ends = {}
         for k in ["universo", "benchmark", "modelo"]:  # la lista al frente
             ys = [0.0] + list(((1 + hist[k]).cumprod() - 1) * 100)
-            ax.plot(range(len(xs)), ys, color=COLORS[k], lw=1.8 if k == "modelo" else 1.3, zorder=3 if k == "modelo" else 2)
-            ax.plot(len(xs) - 1, ys[-1], "o", ms=4.5, color=COLORS[k], mec=BG, mew=1.2, zorder=4)
+            ax.plot(range(len(xs)), ys, color=COLORS[k], lw=2, solid_capstyle="round", zorder=3 if k == "modelo" else 2)
+            ax.plot(len(xs) - 1, ys[-1], "o", ms=5, color=COLORS[k], mec=BG, mew=1.5, zorder=4)
             ends[k] = ys[-1]
         # Etiquetas al final de cada línea, separadas para que no se encimen.
         lo, hi = ax.get_ylim()
-        gap = (hi - lo) * 0.09
+        gap = (hi - lo) * 0.075
         placed = []
         for k, y in sorted(ends.items(), key=lambda kv: kv[1]):
             y_lab = max(y, placed[-1] + gap) if placed else y
             placed.append(y_lab)
             ax.annotate("{}  {}".format(pct(y / 100), SHORT[k]), (len(xs) - 1, y), xytext=(len(xs) - 1 + 0.25, y_lab),
-                        textcoords="data", va="center", fontsize=9, color=INK, annotation_clip=False)
-        ax.axhline(0, color=INK2, lw=0.6, zorder=1)
+                        textcoords="data", va="center", fontsize=8.5, color=INK, annotation_clip=False)
+        ax.axhline(0, color=INK2, lw=0.8, zorder=1)
         ax.set_xticks(range(len(xs)))
-        ax.set_xticklabels(["{} ’{:02d}".format(brand.MONTHS_SHORT[p.month - 1], p.year % 100) for p in xs], fontsize=8.5, color=INK2)
+        ax.set_xticklabels(["{} ’{:02d}".format(brand.MONTHS_SHORT[p.month - 1], p.year % 100) for p in xs], fontsize=8, color=INK2)
         ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: "{:+.0f}%".format(v).replace("-", "−") if v else "0%"))
-        ax.tick_params(axis="y", labelsize=8.5, colors=INK2, length=0)
+        ax.tick_params(axis="y", labelsize=8, colors=INK2, length=0)
         ax.tick_params(axis="x", length=0)
-        ax.grid(axis="y", color=brand.RULE, lw=0.5)
-        for s in ax.spines.values():
-            s.set_visible(False)
+        ax.grid(axis="y", color=brand.RULE, lw=0.8)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        text(0.07, 0.40, "Cumulative since the first list", 11, weight="bold")
 
-    rule(0.058)
-    text(0.5, 0.035, DISCLAIMER, 7.5, INK2, ha="center", style="italic")
-    text(0.5, 0.018, "Returns include dividends, before transaction costs.", 7.5, INK2, ha="center", style="italic")
+    text(0.07, 0.045, DISCLAIMER, 7, INK2)
+    text(0.07, 0.025, "Returns include dividends, before transaction costs.", 7, INK2)
     fig.savefig(path, facecolor=BG)
     plt.close(fig)
 

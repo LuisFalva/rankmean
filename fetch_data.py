@@ -54,6 +54,17 @@ SYMBOLS = {
 }
 # Series que no son precios: la tasa libre de riesgo para Sharpe y Sortino.
 EXTRA = {"TREASURY_3M": {"function": "TREASURY_YIELD", "interval": "monthly", "maturity": "3month"}}
+# Fuera del universo: acciones que no cotizan en EE. UU. y cuyo ADR fuera de bolsa (OTC) no
+# reproduce la serie original. validate_data.py dio correlaciones de 0.51 a 0.93 contra
+# Bloomberg (las que cotizan en EE. UU. dan 1.00). Bayer, Vinci e Iberdrola se excluyen
+# por la misma sustitución, sin poder validarlas.
+EXCLUDED = {
+    "6861 JT Equity": "KYCCF", "AIR FP Equity": "EADSY", "KER FP Equity": "PPRUY", "MC FP Equity": "LVMUY",
+    "ADS GR Equity": "ADDYY", "NESN SW Equity": "NSRGY", "UBI FP Equity": "UBSFY",
+    "BAYN GR Equity": "BAYRY", "DG FP Equity": "VCISY", "IBE SM Equity": "IBDRY",
+}
+for _col in EXCLUDED:
+    SYMBOLS.pop(_col, None)
 CACHE = "cache"
 OUT = "prices_av.csv"
 PAUSE_S = 13  # el plan gratuito también limita las consultas por minuto

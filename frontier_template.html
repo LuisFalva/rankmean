@@ -1,4 +1,4 @@
-<title>Frontera rankmean</title>
+<title>rankmean Frontier</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,68 +141,68 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
 <main class="wrap">
   <header>
     <p class="eyebrow">rankmean · <span id="asof"></span></p>
-    <h1>¿Qué tan lejos está la lista de su mejor combinación?</h1>
-    <p class="lede">Cada punto de la nube es una forma distinta de repartir el dinero entre las <span id="n-list"></span> acciones de la lista del mes. La línea continua es la frontera eficiente: para cada nivel de riesgo, el mayor rendimiento esperado posible con esas acciones.</p>
+    <h1>How far is the list from its best possible mix?</h1>
+    <p class="lede">Every dot in the cloud is a different way to split money across the <span id="n-list"></span> stocks on this month's list. The solid line is the efficient frontier: for each level of risk, the highest expected return those stocks can offer.</p>
   </header>
 
-  <section class="refs" aria-label="Carteras de referencia">
-    <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--list)"></span>Lista con peso igual</div><div class="ref-value num" id="ref-equal"></div><div class="ref-sub num" id="ref-equal-sub"></div></div>
-    <div class="ref"><div class="ref-head"><span class="dot ring"></span>Máximo Sharpe (mismas acciones)</div><div class="ref-value num" id="ref-max"></div><div class="ref-sub num" id="ref-max-sub"></div></div>
-    <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--market)"></span>Mercado global (ACWX)</div><div class="ref-value num" id="ref-market"></div><div class="ref-sub num" id="ref-market-sub"></div></div>
+  <section class="refs" aria-label="Reference portfolios">
+    <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--list)"></span>Equal-weighted list</div><div class="ref-value num" id="ref-equal"></div><div class="ref-sub num" id="ref-equal-sub"></div></div>
+    <div class="ref"><div class="ref-head"><span class="dot ring"></span>Maximum Sharpe (same stocks)</div><div class="ref-value num" id="ref-max"></div><div class="ref-sub num" id="ref-max-sub"></div></div>
+    <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--market)"></span>Global market (ACWX)</div><div class="ref-value num" id="ref-market"></div><div class="ref-sub num" id="ref-market-sub"></div></div>
   </section>
 
   <div class="controls">
-    <span class="ctl-label">Datos de</span>
-    <div class="seg" role="group" aria-label="Ventana de estimación" id="win"></div>
-    <label class="toggle"><input type="checkbox" id="t-cloud" checked> Nube de carteras</label>
-    <label class="toggle"><input type="checkbox" id="t-uni" checked> Frontera del universo</label>
-    <label class="toggle"><input type="checkbox" id="t-cml" checked> Línea del mercado de capitales</label>
+    <span class="ctl-label">Estimated over</span>
+    <div class="seg" role="group" aria-label="Estimation window" id="win"></div>
+    <label class="toggle"><input type="checkbox" id="t-cloud" checked> Portfolio cloud</label>
+    <label class="toggle"><input type="checkbox" id="t-uni" checked> Universe frontier</label>
+    <label class="toggle"><input type="checkbox" id="t-cml" checked> Capital market line</label>
   </div>
 
   <div class="stage">
     <figure class="chart">
       <div class="plot" id="plot">
         <canvas id="cloud" aria-hidden="true"></canvas>
-        <svg id="svg" role="img" aria-label="Frontera eficiente: rendimiento anual esperado contra volatilidad anual"></svg>
+        <svg id="svg" role="img" aria-label="Efficient frontier: expected annual return against annual volatility"></svg>
         <div class="tip" id="tip" hidden></div>
       </div>
       <figcaption>
-        <span class="key" id="key-cloud">Sharpe de cada combinación: bajo<span class="ramp"></span>alto</span>
-        <span class="key"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--fg)" stroke-width="2"></line></svg>Frontera de la lista</span>
+        <span class="key" id="key-cloud">Sharpe of each mix: low<span class="ramp"></span>high</span>
+        <span class="key"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--fg)" stroke-width="2"></line></svg>List frontier</span>
         <span class="key" id="key-uni"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"></line></svg><span id="uni-label"></span></span>
-        <span class="key" id="key-cml"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3"></line></svg>Mercado de capitales</span>
+        <span class="key" id="key-cml"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3"></line></svg>Capital market line</span>
       </figcaption>
     </figure>
 
     <aside class="panel" aria-labelledby="panel-title">
-      <h2 id="panel-title">Recorre la frontera</h2>
-      <p>Mueve el riesgo para ver cómo cambia el reparto. Hacia la derecha, más rendimiento esperado a cambio de más volatilidad.</p>
+      <h2 id="panel-title">Walk the frontier</h2>
+      <p>Move the risk level to see how the weights change. Further right means more expected return for more volatility.</p>
       <div class="slider-row">
-        <label for="risk"><span>Riesgo objetivo</span><span class="num" id="risk-out"></span></label>
+        <label for="risk"><span>Target risk</span><span class="num" id="risk-out"></span></label>
         <input type="range" id="risk" min="0" max="1" step="1" value="0">
       </div>
-      <div class="quick" role="group" aria-label="Carteras de referencia">
-        <button type="button" data-pick="min"><span class="dot" style="background:var(--minvar)"></span>Mínima varianza</button>
-        <button type="button" data-pick="max"><span class="dot ring"></span>Máximo Sharpe</button>
-        <button type="button" data-pick="equal"><span class="dot" style="background:var(--list)"></span>Peso igual</button>
+      <div class="quick" role="group" aria-label="Reference portfolios">
+        <button type="button" data-pick="min"><span class="dot" style="background:var(--minvar)"></span>Minimum variance</button>
+        <button type="button" data-pick="max"><span class="dot ring"></span>Maximum Sharpe</button>
+        <button type="button" data-pick="equal"><span class="dot" style="background:var(--list)"></span>Equal weight</button>
       </div>
       <div class="metrics">
-        <div class="metric"><span>Rend. esperado</span><strong id="m-ret"></strong></div>
-        <div class="metric"><span>Volatilidad</span><strong id="m-vol"></strong></div>
+        <div class="metric"><span>Exp. return</span><strong id="m-ret"></strong></div>
+        <div class="metric"><span>Volatility</span><strong id="m-vol"></strong></div>
         <div class="metric"><span>Sharpe</span><strong id="m-sharpe"></strong></div>
       </div>
       <div class="weights" id="weights" aria-live="polite"></div>
     </aside>
   </div>
 
-  <section class="read" aria-label="Cómo leer la gráfica">
-    <div><h3>La nube</h3><p>Miles de repartos al azar entre las acciones de la lista. Los más oscuros pagan más rendimiento por cada punto de volatilidad, es decir, tienen mayor Sharpe.</p></div>
-    <div><h3>La frontera</h3><p>Nada queda por encima de la línea continua. La línea punteada es la frontera de todo el universo: si está muy por arriba, la lista deja fuera combinaciones mejores.</p></div>
-    <div><h3>El mercado de capitales</h3><p>La recta que sale de la tasa libre de riesgo y toca la frontera en el máximo Sharpe. Combinar esa cartera con bonos da cualquier punto de la recta.</p></div>
+  <section class="read" aria-label="How to read the chart">
+    <div><h3>The cloud</h3><p>Thousands of random splits across the list. Darker dots earn more return per unit of volatility, which means a higher Sharpe ratio.</p></div>
+    <div><h3>The frontier</h3><p>Nothing sits above the solid line. The dashed line is the frontier of the whole universe: the further above it runs, the better the mixes the list leaves out.</p></div>
+    <div><h3>The capital market line</h3><p>The straight line from the risk-free rate that touches the frontier at maximum Sharpe. Blending that portfolio with Treasury bills reaches any point on it.</p></div>
   </section>
 
   <details>
-    <summary>Ver los datos en tabla</summary>
+    <summary>View the data as a table</summary>
     <div class="table-wrap"><table id="table"></table></div>
   </details>
 
@@ -215,7 +215,7 @@ const $ = (id) => document.getElementById(id);
 const pct = (x, d = 1) => (x * 100).toFixed(d).replace("-", "−") + "%";
 const sig = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%";
 const fix2 = (x) => x.toFixed(2).replace("-", "−");
-const WIN_LABEL = { "36": "3 años", "60": "5 años", "120": "10 años" };
+const WIN_LABEL = { "36": "3 years", "60": "5 years", "120": "10 years" };
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 const state = { win: DATA.windows["60"] ? "60" : Object.keys(DATA.windows)[0], cloud: true, uni: true, cml: true, sel: "frontier", idx: 0 };
@@ -251,9 +251,9 @@ function cloud() {
   return (cloudCache[state.win] = pts);
 }
 function selected() {
-  if (state.sel === "equal") return { ...D.equal, label: "Lista con peso igual" };
+  if (state.sel === "equal") return { ...D.equal, label: "Equal-weighted list" };
   const p = D.curve[state.idx];
-  const label = state.idx === 0 ? "Mínima varianza" : state.idx === maxIdx() ? "Máximo Sharpe" : "Punto de la frontera";
+  const label = state.idx === 0 ? "Minimum variance" : state.idx === maxIdx() ? "Maximum Sharpe" : "Frontier point";
   return { ...p, label };
 }
 
@@ -311,8 +311,8 @@ function draw() {
     s.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${t === 0 ? "var(--faint)" : "var(--grid)"}"></line>`);
     s.push(`<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)" class="num">${String(t).replace("-", "−")}%</text>`);
   });
-  s.push(`<text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11.5" fill="var(--muted)">Volatilidad anual →</text>`);
-  s.push(`<text x="${m.l}" y="${m.t - 2}" font-size="11.5" fill="var(--muted)" dy="-2">↑ Rendimiento anual esperado</text>`);
+  s.push(`<text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11.5" fill="var(--muted)">Annual volatility →</text>`);
+  s.push(`<text x="${m.l}" y="${m.t - 2}" font-size="11.5" fill="var(--muted)" dy="-2">↑ Expected annual return</text>`);
 
   s.push(`<g clip-path="url(#clip)">`);
   // Universo: acciones y frontera.
@@ -341,13 +341,13 @@ function draw() {
 
   // Carteras de referencia, con etiquetas que no se enciman.
   const refs = [
-    { p: D.curve[0], label: "Mínima varianza", fill: "var(--minvar)" },
-    { p: D.equal, label: "Peso igual", fill: "var(--list)" },
-    { p: D.market, label: "Mercado (ACWX)", fill: "var(--market)" },
-    { p: D.curve[maxIdx()], label: "Máximo Sharpe", ring: true },
+    { p: D.curve[0], label: "Minimum variance", fill: "var(--minvar)" },
+    { p: D.equal, label: "Equal weight", fill: "var(--list)" },
+    { p: D.market, label: "Market (ACWX)", fill: "var(--market)" },
+    { p: D.curve[maxIdx()], label: "Maximum Sharpe", ring: true },
   ].map((r) => ({ ...r, x: sx(r.p.vol), y: sy(r.p.ret) }));
-  const leftSide = refs.filter((r) => r.label.startsWith("Mercado"));
-  const rightSide = refs.filter((r) => !r.label.startsWith("Mercado"));
+  const leftSide = refs.filter((r) => r.label.startsWith("Market"));
+  const rightSide = refs.filter((r) => !r.label.startsWith("Market"));
   [rightSide, leftSide].forEach((group) => {
     group.sort((a, b) => a.y - b.y); let last = -Infinity;
     group.forEach((r) => { r.ly = Math.max(r.y, last + 15); last = r.ly; });
@@ -356,7 +356,7 @@ function draw() {
     s.push(r.ring
       ? `<circle cx="${r.x}" cy="${r.y}" r="7" fill="var(--surface)" stroke="var(--fg)" stroke-width="2.5"></circle>`
       : `<circle cx="${r.x}" cy="${r.y}" r="7" fill="${r.fill}" stroke="var(--surface)" stroke-width="2"></circle>`);
-    const left = r.label.startsWith("Mercado");
+    const left = r.label.startsWith("Market");
     s.push(`<text x="${r.x + (left ? -12 : 12)}" y="${r.ly + 4}" text-anchor="${left ? "end" : "start"}" font-size="12" font-weight="600" fill="var(--fg)" class="halo">${r.label}</text>`);
   });
 
@@ -403,32 +403,32 @@ function panel() {
 }
 
 function summary() {
-  $("asof").textContent = `datos al ${D.as_of} · ${D.months} meses`;
+  $("asof").textContent = `data to ${D.as_of} · ${D.months} months`;
   $("n-list").textContent = D.symbols.length;
-  const set = (id, p) => { $(id).innerHTML = `${fix2(sharpe(p))}<small>Sharpe</small>`; $(id + "-sub").textContent = `${sig(p.ret)} al año · volatilidad ${pct(p.vol)}`; };
+  const set = (id, p) => { $(id).innerHTML = `${fix2(sharpe(p))}<small>Sharpe</small>`; $(id + "-sub").textContent = `${sig(p.ret)} a year · volatility ${pct(p.vol)}`; };
   set("ref-equal", D.equal); set("ref-max", D.curve[maxIdx()]); set("ref-market", D.market);
-  $("uni-label").textContent = `Frontera de las ${D.universe_size} del universo`;
-  $("foot").textContent = `Rendimientos y covarianzas estimados con los últimos ${D.months} meses de precios mensuales ajustados por dividendos; sin ventas en corto; tasa libre de riesgo ${pct(D.rf)}${D.has_rf ? " (bono del Tesoro de EE. UU. a 3 meses)" : " (sin datos de tasa: se usa 0)"}. La frontera depende mucho de los rendimientos pasados: sirve para comparar riesgo y rendimiento, no para fijar pesos. Contenido educativo; no es una recomendación de inversión.`;
+  $("uni-label").textContent = `Frontier of all ${D.universe_size} in the universe`;
+  $("foot").textContent = `Returns and covariances estimated from the last ${D.months} months of dividend-adjusted monthly prices; long only; risk-free rate ${pct(D.rf)}${D.has_rf ? " (3-month U.S. Treasury bill)" : " (no rate data yet: 0 is used)"}. The frontier leans heavily on past returns: use it to compare risk and reward, not to set weights. For educational purposes only; not investment advice.`;
   const mi = maxIdx();
-  const port = [["Lista con peso igual", D.equal], ["Mínima varianza", D.curve[0]], ["Máximo Sharpe", D.curve[mi]], ["Mercado global (ACWX)", D.market]];
-  $("table").innerHTML = `<thead><tr><th>Símbolo</th><th>Nombre</th><th>Rend. esperado</th><th>Volatilidad</th><th>Sharpe</th><th>Peso mín. varianza</th><th>Peso máx. Sharpe</th></tr></thead><tbody>` +
+  const port = [["Equal-weighted list", D.equal], ["Minimum variance", D.curve[0]], ["Maximum Sharpe", D.curve[mi]], ["Global market (ACWX)", D.market]];
+  $("table").innerHTML = `<thead><tr><th>Ticker</th><th>Name</th><th>Exp. return</th><th>Volatility</th><th>Sharpe</th><th>Min. variance weight</th><th>Max. Sharpe weight</th></tr></thead><tbody>` +
     D.symbols.map((s, i) => `<tr><td>${s}</td><td>${DATA.names[s] || s}</td><td class="num">${sig(D.mu[i])}</td><td class="num">${pct(D.vol[i])}</td><td class="num">${fix2((D.mu[i] - D.rf) / D.vol[i])}</td><td class="num">${pct(D.curve[0].w[i])}</td><td class="num">${pct(D.curve[mi].w[i])}</td></tr>`).join("") +
     port.map(([n, p]) => `<tr><td colspan="2"><strong>${n}</strong></td><td class="num">${sig(p.ret)}</td><td class="num">${pct(p.vol)}</td><td class="num">${fix2(sharpe(p))}</td><td></td><td></td></tr>`).join("") + `</tbody>`;
 }
 
 /* ---------- interacción ---------- */
 function targets() {
-  const t = D.symbols.map((s, i) => ({ vol: D.vol[i], ret: D.mu[i], title: `${s} · ${DATA.names[s] || s}`, note: "Acción de la lista" }));
-  t.push({ ...D.equal, title: "Lista con peso igual", note: `${D.symbols.length} acciones al mismo peso` });
-  t.push({ ...D.market, title: "Mercado global (ACWX)", note: "Referencia" });
-  t.push({ ...D.curve[0], title: "Mínima varianza", note: "Inicio de la frontera" });
-  t.push({ ...D.curve[maxIdx()], title: "Máximo Sharpe", note: "Mejor rendimiento por unidad de riesgo" });
-  if (state.uni) D.universe_points.forEach((p) => { if (!D.symbols.includes(p.sym)) t.push({ ...p, title: `${p.sym} · ${DATA.names[p.sym] || p.sym}`, note: "Fuera de la lista" }); });
+  const t = D.symbols.map((s, i) => ({ vol: D.vol[i], ret: D.mu[i], title: `${s} · ${DATA.names[s] || s}`, note: "On the list" }));
+  t.push({ ...D.equal, title: "Equal-weighted list", note: `${D.symbols.length} stocks, equal weights` });
+  t.push({ ...D.market, title: "Global market (ACWX)", note: "Benchmark" });
+  t.push({ ...D.curve[0], title: "Minimum variance", note: "Start of the frontier" });
+  t.push({ ...D.curve[maxIdx()], title: "Maximum Sharpe", note: "Best return per unit of risk" });
+  if (state.uni) D.universe_points.forEach((p) => { if (!D.symbols.includes(p.sym)) t.push({ ...p, title: `${p.sym} · ${DATA.names[p.sym] || p.sym}`, note: "Not on the list" }); });
   return t;
 }
 function showTip(px, py, title, note, p) {
   const tip = $("tip");
-  tip.innerHTML = `<b>${title}</b>${note ? `<div style="opacity:.72">${note}</div>` : ""}<div class="row"><span>Rend. esperado</span><span class="num">${sig(p.ret)}</span></div><div class="row"><span>Volatilidad</span><span class="num">${pct(p.vol)}</span></div><div class="row"><span>Sharpe</span><span class="num">${fix2(sharpe(p))}</span></div>`;
+  tip.innerHTML = `<b>${title}</b>${note ? `<div style="opacity:.72">${note}</div>` : ""}<div class="row"><span>Exp. return</span><span class="num">${sig(p.ret)}</span></div><div class="row"><span>Volatility</span><span class="num">${pct(p.vol)}</span></div><div class="row"><span>Sharpe</span><span class="num">${fix2(sharpe(p))}</span></div>`;
   tip.hidden = false;
   const W = geom.W;
   tip.style.left = Math.min(Math.max(px, 95), W - 95) + "px";
@@ -442,7 +442,7 @@ function onMove(ev) {
   D.curve.forEach((p, i) => { const d = Math.hypot(geom.sx(p.vol) - px, geom.sy(p.ret) - py); if (d < fd) { fd = d; fi = i; } });
   const prev = hoverIdx;
   if (best) { hoverIdx = null; showTip(geom.sx(best.vol), geom.sy(best.ret), best.title, best.note, best); $("svg").style.cursor = "default"; }
-  else if (fi !== null) { hoverIdx = fi; const p = D.curve[fi]; showTip(geom.sx(p.vol), geom.sy(p.ret), "Frontera eficiente", "Haz clic para ver sus pesos", p); $("svg").style.cursor = "pointer"; }
+  else if (fi !== null) { hoverIdx = fi; const p = D.curve[fi]; showTip(geom.sx(p.vol), geom.sy(p.ret), "Efficient frontier", "Click to see its weights", p); $("svg").style.cursor = "pointer"; }
   else { hoverIdx = null; $("tip").hidden = true; $("svg").style.cursor = "default"; }
   if (prev !== hoverIdx) draw();
 }
@@ -451,7 +451,7 @@ function onClick() { if (hoverIdx !== null) { state.sel = "frontier"; state.idx 
 function render() { D = DATA.windows[state.win]; draw(); panel(); summary(); }
 
 function init() {
-  $("win").innerHTML = Object.keys(DATA.windows).map((w) => `<button type="button" data-win="${w}" aria-pressed="${w === state.win}">${WIN_LABEL[w] || w + " meses"}</button>`).join("");
+  $("win").innerHTML = Object.keys(DATA.windows).map((w) => `<button type="button" data-win="${w}" aria-pressed="${w === state.win}">${WIN_LABEL[w] || w + " months"}</button>`).join("");
   $("win").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     state.win = b.dataset.win;

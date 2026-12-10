@@ -1,24 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-Identidad visual de rankmean (estilo clásico, "old money"): marfil, tinta verde
-casi negra, filetes de latón; azul marino, vino y latón para las tres series.
-La paleta de series pasó el validador de daltonismo (contraste del latón < 3:1:
-por eso siempre lleva etiqueta directa).
+Identidad visual de rankmean: la misma de la página interactiva de la frontera
+(fondo blanco, Helvetica, azul / naranja / aqua para lista, mercado y universo).
+La paleta pasó el validador de daltonismo; naranja y aqua quedan bajo 3:1 de
+contraste, por eso siempre llevan etiqueta directa.
 """
 
-IVORY = "#f7f3ea"
-INK = "#1c2420"
-INK2 = "#5e5a50"
-RULE = "#d9d0bd"
-BRASS_RULE = "#b3882a"
-STOCK = "#a8a08d"
+# Mismo sistema visual que la página interactiva de la frontera (paleta validada de 3 series).
+BG = "#ffffff"
+IVORY = BG  # compatibilidad
+INK = "#151a22"
+INK2 = "#5b6372"
+RULE = "#e2e6ee"
+BRASS_RULE = RULE
+STOCK = "#a7afbd"
 
-NAVY = "#2b5c96"     # la lista publicada
-OXBLOOD = "#a8433b"  # el mercado global
-BRASS = "#b3882a"    # el universo / mínima varianza
+NAVY = "#257de0"     # la lista publicada
+OXBLOOD = "#f47230"  # el mercado global
+BRASS = "#00b894"    # el universo / mínima varianza
 
-SERIF = ["Baskerville", "Hoefler Text", "Big Caslon", "Georgia", "DejaVu Serif"]
-DISPLAY = ["Didot", "Bodoni 72", "Baskerville", "Georgia", "DejaVu Serif"]
+SERIF = ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"]
+DISPLAY = SERIF
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]

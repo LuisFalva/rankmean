@@ -1,48 +1,68 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>rankmean</title>
-<meta name="description" content="Lista mensual de acciones y ETF ordenada por su comportamiento frente al mercado global en alzas y bajas, con historial público.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"><style>
+<meta name="description" content="A monthly list of stocks and ETFs ranked by how they behave against the global market in rising and falling months, with a public track record.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"><style>
 :root {
-  --bg: #f7f8fb; --surface: #ffffff; --fg: #151a22; --muted: #5b6372; --line: #e2e6ee; --accent: #257de0;
+  --bg: #f7f8fb; --surface: #ffffff; --fg: #151a22; --muted: #5b6372; --faint: #9aa2b1; --line: #e2e6ee; --grid: #edf0f5;
+  --list: #257de0; --market: #f47230; --minvar: #00b894; --focus: #257de0;
   --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
   --body: "Inter", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --line: #262c36; --accent: #338ced; color-scheme: dark; }
+  :root { --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --faint: #6b7381; --line: #262c36; --grid: #1d222a;
+    --list: #338ced; --market: #e76624; --minvar: #00a888; --focus: #338ced; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
-.wrap { max-width: 860px; margin: 0 auto; padding-block: 28px 56px;
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 56px; display: grid; gap: 28px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-nav { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
-nav .brand { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
 nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
 nav a:hover, nav a[aria-current="page"] { color: var(--fg); }
-a { color: var(--accent); }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-h1 { font: 700 clamp(28px, 5vw, 42px)/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 14px; text-wrap: balance; }
-h2 { font: 700 21px/1.25 var(--display); margin: 36px 0 10px; }
-p { max-width: 68ch; }
-.lede { color: var(--muted); font-size: 16.5px; }
+a { color: var(--list); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { margin: 0; font: 700 clamp(28px, 4.2vw, 44px)/1.08 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 0; font: 700 19px/1.3 var(--display); letter-spacing: -0.01em; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 16px; }
+.head { display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 td { font-variant-numeric: tabular-nums; }
-th { color: var(--muted); font-weight: 600; font-size: 13px; }
-img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-.archive { list-style: none; padding: 0; display: grid; gap: 6px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+td:not(:first-child), th:not(:first-child) { white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.body-md { display: grid; gap: 14px; }
+.body-md h1 { display: none; }
+.body-md h2 { margin-top: 10px; }
+.body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.archive { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.notice { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; width: fit-content; }
+.cta:hover { border-color: var(--fg); }
+footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 </style></head>
 <body><div class="wrap">
-<nav><a class="brand" href="index.html">rankmean</a><a href="index.html" aria-current="page">Lista del mes</a><a href="index.html#archivo">Archivo</a><a href="https://github.com/LuisFalva/rankmean">Código</a></nav>
-<h1>La primera lista se publica en enero de 2027</h1>
-<p class="lede">Cada mes, las 10 acciones y ETF que mejor se comportan frente al mercado global (ACWX): las que más acompañan las alzas o menos acompañan las bajas, según cómo cerró el mes anterior.</p>
-<div class="card"><h2 style="margin-top:0">Cómo funciona</h2>
-<p>Para cada acción se calcula su <em>up capture</em> (cuánto sube cuando el mercado sube) y su <em>down capture</em> (cuánto baja cuando el mercado baja), como medianas acumuladas con datos pasados. Si el mes anterior fue de alza, la lista se ordena por up capture; si fue de baja, por down capture.</p>
-<p>Cada lista se publica una sola vez, con su fecha, y su resultado se mide el mes siguiente contra el mercado global y contra todo el universo con peso igual. Rendimientos con dividendos, sin costos de transacción.</p></div><h2 id="archivo">Archivo</h2><ul class="archive"><li>Todavía no hay listas publicadas.</li></ul>
-<footer><p>Contenido educativo. No es una recomendación de inversión ni un servicio de asesoría; rendimientos pasados no garantizan rendimientos futuros.</p><p>El historial se registra en <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a>: cada lista queda con su fecha en git y nunca se reescribe.</p></footer>
+<nav><a class="brand" href="index.html">rankmean</a><a href="index.html" aria-current="page">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></nav>
+<p class="notice">Preliminary data: 16 of the 60 stocks are loaded so far. The full universe arrives on December 11, 2026.</p><header class="head"><p class="eyebrow">rankmean · monthly list</p>
+<h1>The first list will be published in January 2027</h1>
+<p class="lede">Each month: the 10 stocks and ETFs that have behaved best against the global market (ACWX), the ones that capture more of its rises or less of its falls, depending on how the previous month closed.</p></header>
+<div class="grid2">
+<section class="card"><h2>How it works</h2>
+<p>For every stock we measure its <em>up capture</em> (how much it rises when the market rises) and its <em>down capture</em> (how much it falls when the market falls), as expanding medians built from past data only. After a rising month the list is ranked by up capture; after a falling month, by down capture.</p>
+<p>Each list is published once, with its date, and scored the following month against the global market and against the whole universe at equal weights. Returns include dividends and are before transaction costs.</p></section>
+<section class="card"><h2>What you will find here</h2>
+<p>The list of the month, last month's result, the full track record since the first list, and an interactive efficient frontier of the current names.</p>
+<a class="cta" href="frontier.html">Explore the efficient frontier →</a></section>
+</div><section class="card" id="archive"><h2>Archive</h2><ul class="archive"><li>No lists published yet.</li></ul></section>
+<footer><p>For educational purposes only. Not investment advice or an advisory service. Past performance does not guarantee future results.</p><p>Every list is recorded with its date in <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten.</p></footer>
 </div></body></html>

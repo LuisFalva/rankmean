@@ -105,13 +105,13 @@ def sharpe_of(p, rf):
     return (p["ret"] - rf) / p["vol"]
 
 
-def render_png(d, path, title="The Efficient Frontier"):
+def render_png(d, path, title="The efficient frontier of this month's list"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import brand
     brand.setup(plt)
-    BG, INK, INK2 = brand.IVORY, brand.INK, brand.INK2
+    BG, INK, INK2 = brand.BG, brand.INK, brand.INK2
     fig, ax = plt.subplots(figsize=(7.2, 6.6), dpi=150, facecolor=BG)
     ax.set_facecolor(BG)
     pc = lambda pts: (np.array([p["vol"] for p in pts]) * 100, np.array([p["ret"] for p in pts]) * 100)
@@ -119,7 +119,7 @@ def render_png(d, path, title="The Efficient Frontier"):
     ux, uy = pc(d["universe_curve"])
     ax.plot(ux, uy, color=INK2, lw=1, ls=(0, (4, 3)), zorder=2)
     ax.annotate("Frontier of all {}".format(d["universe_size"]), (ux[-1], uy[-1]), xytext=(-4, 8), textcoords="offset points",
-                ha="right", fontsize=8.5, color=INK2, style="italic")
+                ha="right", fontsize=8, color=INK2)
     ax.plot(*pc(d["curve"]), color=INK, lw=1.8, zorder=3)
     for sym, s_, r_ in zip(d["symbols"], d["vol"], d["mu"]):
         ax.plot(s_ * 100, r_ * 100, "o", ms=5, color=brand.STOCK, mec=BG, mew=1.2, zorder=3)
@@ -132,27 +132,25 @@ def render_png(d, path, title="The Efficient Frontier"):
     for label, p, color, left in points:
         ax.plot(p["vol"] * 100, p["ret"] * 100, "o", ms=8.5, color=color, mec=BG, mew=1.8, zorder=4)
         ax.annotate(label, (p["vol"] * 100, p["ret"] * 100), xytext=(-9 if left else 9, -2), textcoords="offset points",
-                    va="center", ha="right" if left else "left", fontsize=9.5, color=INK)
+                    va="center", ha="right" if left else "left", fontsize=8.5, color=INK, weight="bold")
     m = d["max_sharpe"]
     ax.plot(m["vol"] * 100, m["ret"] * 100, "o", ms=8.5, mfc=BG, mec=INK, mew=1.8, zorder=5)
     ax.annotate("Maximum Sharpe", (m["vol"] * 100, m["ret"] * 100), xytext=(9, -2), textcoords="offset points",
-                va="center", fontsize=9.5, color=INK)
+                va="center", fontsize=8.5, color=INK, weight="bold")
 
     ax.set_xlim(left=min(p["vol"] for _, p, _, _ in points) * 100 - 8)
-    ax.set_xlabel("Annual volatility (%)", color=INK2, fontsize=9.5, style="italic")
-    ax.set_ylabel("Expected annual return (%)", color=INK2, fontsize=9.5, style="italic")
+    ax.set_xlabel("Annual volatility (%)", color=INK2, fontsize=9)
+    ax.set_ylabel("Expected annual return (%)", color=INK2, fontsize=9)
     ax.tick_params(colors=INK2, labelsize=8.5, length=0)
-    ax.grid(color=brand.RULE, lw=0.5)
+    ax.grid(color=brand.RULE, lw=0.8)
     for sp in ax.spines.values():
         sp.set_visible(False)
-    fig.add_artist(plt.Line2D([0.06, 0.94], [0.975, 0.975], color=brand.BRASS_RULE, lw=1.1))
-    fig.add_artist(plt.Line2D([0.06, 0.94], [0.969, 0.969], color=brand.BRASS_RULE, lw=0.45))
-    fig.text(0.06, 0.92, title, fontsize=20, color=INK, family=brand.DISPLAY)
+    fig.text(0.06, 0.93, title, fontsize=15, color=INK, weight="bold")
     fig.text(0.06, 0.888, "Last {} months to {} · long only · risk-free rate {:.1%}{}".format(
-        d["months"], d["as_of"], d["rf"], "" if d["has_rf"] else " (no data: 0)"), fontsize=9.5, color=INK2, style="italic")
-    fig.text(0.5, 0.018, "Expected returns are estimated from the past. " + brand.DISCLAIMER, fontsize=7, color=INK2,
-             ha="center", style="italic")
-    fig.tight_layout(rect=(0.01, 0.035, 0.99, 0.87))
+        d["months"], d["as_of"], d["rf"], "" if d["has_rf"] else " (no data: 0)"), fontsize=9, color=INK2)
+    fig.text(0.5, 0.03, "Expected returns are estimated from the past.", fontsize=7, color=INK2, ha="center")
+    fig.text(0.5, 0.013, brand.DISCLAIMER, fontsize=7, color=INK2, ha="center")
+    fig.tight_layout(rect=(0.01, 0.05, 0.99, 0.87))
     fig.savefig(path, facecolor=BG)
     plt.close(fig)
 
