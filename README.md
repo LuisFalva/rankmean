@@ -3,7 +3,7 @@
 Ranking de 70 acciones por *up/down capture* contra el MSCI (MXWDU) y backtest mensual de las 10 mejores.
 
 ```bash
-pip install pandas numpy openpyxl
+pip install pandas numpy openpyxl matplotlib
 python model1.py          # datos originales de data.xlsx (2007-2020)
 python fetch_data.py      # precios ajustados de Alpha Vantage (requiere ALPHAVANTAGE_API_KEY)
 python model1.py --av     # backtest con datos hasta hoy
@@ -22,7 +22,7 @@ El plan gratuito de Alpha Vantage permite 25 consultas al día: `fetch_data.py` 
 ```bash
 python fetch_data.py --max-age-days 20   # actualiza los precios (toma ~3 días con el plan gratuito)
 python publish.py --dry-run              # muestra la lista del mes sin escribir nada
-python publish.py                        # escribe track/AAAA-MM.md y agrega la lista a track/picks.csv
+python publish.py                        # escribe track/AAAA-MM.md (newsletter), track/AAAA-MM.png (LinkedIn) y agrega la lista a track/picks.csv
 ```
 
 `track/picks.csv` es el registro público: cada lista se agrega una sola vez, con su fecha, y nunca se reescribe. El historial de cada publicación se calcula con esas listas, no con el backtest. Solo publica cuando los precios ya llegan al cierre del mes anterior.
