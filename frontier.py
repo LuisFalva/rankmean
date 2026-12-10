@@ -105,60 +105,64 @@ def sharpe_of(p, rf):
     return (p["ret"] - rf) / p["vol"]
 
 
-def render_png(d, path, title="Frontera eficiente de la lista vigente"):
+def render_png(d, path, title="The Efficient Frontier"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    INK, INK2, GRID, BG = "#191919", "#666666", "#e6e6e6", "#ffffff"
-    plt.rcParams["font.family"] = ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"]
-    fig, ax = plt.subplots(figsize=(7.2, 6.4), dpi=150, facecolor=BG)
+    import brand
+    brand.setup(plt)
+    BG, INK, INK2 = brand.IVORY, brand.INK, brand.INK2
+    fig, ax = plt.subplots(figsize=(7.2, 6.6), dpi=150, facecolor=BG)
+    ax.set_facecolor(BG)
     pc = lambda pts: (np.array([p["vol"] for p in pts]) * 100, np.array([p["ret"] for p in pts]) * 100)
 
     ux, uy = pc(d["universe_curve"])
-    ax.plot(ux, uy, color=INK2, lw=1.2, ls=(0, (4, 3)), zorder=2)
-    ax.annotate("Frontera de las {}".format(d["universe_size"]), (ux[-1], uy[-1]), xytext=(-4, 8), textcoords="offset points",
-                ha="right", fontsize=8, color=INK2)
-    ax.plot(*pc(d["curve"]), color=INK, lw=2, zorder=3)
+    ax.plot(ux, uy, color=INK2, lw=1, ls=(0, (4, 3)), zorder=2)
+    ax.annotate("Frontier of all {}".format(d["universe_size"]), (ux[-1], uy[-1]), xytext=(-4, 8), textcoords="offset points",
+                ha="right", fontsize=8.5, color=INK2, style="italic")
+    ax.plot(*pc(d["curve"]), color=INK, lw=1.8, zorder=3)
     for sym, s_, r_ in zip(d["symbols"], d["vol"], d["mu"]):
-        ax.plot(s_ * 100, r_ * 100, "o", ms=6, color="#b3b3b3", mec=BG, mew=1.5, zorder=3)
-        ax.annotate(sym, (s_ * 100, r_ * 100), xytext=(6, 0), textcoords="offset points", va="center", fontsize=7.5, color=INK2)
+        ax.plot(s_ * 100, r_ * 100, "o", ms=5, color=brand.STOCK, mec=BG, mew=1.2, zorder=3)
+        ax.annotate(sym, (s_ * 100, r_ * 100), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8, color=INK2)
     points = [
-        ("Lista con peso igual", d["equal"], "#257de0", False),
-        ("Mínima varianza", d["min_var"], "#00b894", False),
-        ("Mercado global (ACWX)", d["market"], "#f47230", True),
+        ("Equal-weighted list", d["equal"], brand.NAVY, False),
+        ("Minimum variance", d["min_var"], brand.BRASS, False),
+        ("Global market (ACWX)", d["market"], brand.OXBLOOD, True),
     ]
     for label, p, color, left in points:
-        ax.plot(p["vol"] * 100, p["ret"] * 100, "o", ms=9, color=color, mec=BG, mew=2, zorder=4)
+        ax.plot(p["vol"] * 100, p["ret"] * 100, "o", ms=8.5, color=color, mec=BG, mew=1.8, zorder=4)
         ax.annotate(label, (p["vol"] * 100, p["ret"] * 100), xytext=(-9 if left else 9, -2), textcoords="offset points",
-                    va="center", ha="right" if left else "left", fontsize=8.5, color=INK, weight="bold")
+                    va="center", ha="right" if left else "left", fontsize=9.5, color=INK)
     m = d["max_sharpe"]
-    ax.plot(m["vol"] * 100, m["ret"] * 100, "o", ms=9, mfc=BG, mec=INK, mew=2, zorder=5)
-    ax.annotate("Máximo Sharpe", (m["vol"] * 100, m["ret"] * 100), xytext=(9, -2), textcoords="offset points",
-                va="center", fontsize=8.5, color=INK, weight="bold")
+    ax.plot(m["vol"] * 100, m["ret"] * 100, "o", ms=8.5, mfc=BG, mec=INK, mew=1.8, zorder=5)
+    ax.annotate("Maximum Sharpe", (m["vol"] * 100, m["ret"] * 100), xytext=(9, -2), textcoords="offset points",
+                va="center", fontsize=9.5, color=INK)
 
-    ax.set_xlim(left=min(p["vol"] for _, p, _, _ in points) * 100 - 7)
-    ax.set_xlabel("Volatilidad anual (%)", color=INK2, fontsize=9)
-    ax.set_ylabel("Rendimiento anual esperado (%)", color=INK2, fontsize=9)
-    ax.tick_params(colors=INK2, labelsize=8, length=0)
-    ax.grid(color=GRID, lw=0.8)
-    for s in ax.spines.values():
-        s.set_visible(False)
-    ax.set_title(title, loc="left", fontsize=13, weight="bold", color=INK, pad=22)
-    ax.text(0, 1.02, "Últimos {} meses al {} · sin ventas en corto · tasa libre de riesgo {:.1%}{}".format(
-        d["months"], d["as_of"], d["rf"], "" if d["has_rf"] else " (sin datos: 0)"), transform=ax.transAxes, fontsize=8.5, color=INK2)
-    fig.text(0.02, 0.015, "Rendimientos esperados estimados con el pasado. Contenido educativo, no es recomendación de inversión.",
-             fontsize=7, color=INK2)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    ax.set_xlim(left=min(p["vol"] for _, p, _, _ in points) * 100 - 8)
+    ax.set_xlabel("Annual volatility (%)", color=INK2, fontsize=9.5, style="italic")
+    ax.set_ylabel("Expected annual return (%)", color=INK2, fontsize=9.5, style="italic")
+    ax.tick_params(colors=INK2, labelsize=8.5, length=0)
+    ax.grid(color=brand.RULE, lw=0.5)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    fig.add_artist(plt.Line2D([0.06, 0.94], [0.975, 0.975], color=brand.BRASS_RULE, lw=1.1))
+    fig.add_artist(plt.Line2D([0.06, 0.94], [0.969, 0.969], color=brand.BRASS_RULE, lw=0.45))
+    fig.text(0.06, 0.92, title, fontsize=20, color=INK, family=brand.DISPLAY)
+    fig.text(0.06, 0.888, "Last {} months to {} · long only · risk-free rate {:.1%}{}".format(
+        d["months"], d["as_of"], d["rf"], "" if d["has_rf"] else " (no data: 0)"), fontsize=9.5, color=INK2, style="italic")
+    fig.text(0.5, 0.018, "Expected returns are estimated from the past. " + brand.DISCLAIMER, fontsize=7, color=INK2,
+             ha="center", style="italic")
+    fig.tight_layout(rect=(0.01, 0.035, 0.99, 0.87))
     fig.savefig(path, facecolor=BG)
     plt.close(fig)
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "frontera.png"
+    out = sys.argv[1] if len(sys.argv) > 1 else "frontier.png"
     d = compute()
     render_png(d, out)
     print("imagen:", out)
-    print("Sharpe esperado: peso igual {:.2f} · mínima varianza {:.2f} · máximo Sharpe {:.2f} · ACWX {:.2f}".format(
+    print("Expected Sharpe: equal weight {:.2f} · min variance {:.2f} · max Sharpe {:.2f} · ACWX {:.2f}".format(
         *(sharpe_of(d[k], d["rf"]) for k in ["equal", "min_var", "max_sharpe", "market"])))
 
 
