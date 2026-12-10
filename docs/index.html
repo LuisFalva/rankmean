@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>rankmean</title>
+<meta name="description" content="Lista mensual de acciones y ETF ordenada por su comportamiento frente al mercado global en alzas y bajas, con historial público.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"><style>
+:root {
+  --bg: #f7f8fb; --surface: #ffffff; --fg: #151a22; --muted: #5b6372; --line: #e2e6ee; --accent: #257de0;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --line: #262c36; --accent: #338ced; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+nav .brand { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
+nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+nav a:hover, nav a[aria-current="page"] { color: var(--fg); }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1 { font: 700 clamp(28px, 5vw, 42px)/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 14px; text-wrap: balance; }
+h2 { font: 700 21px/1.25 var(--display); margin: 36px 0 10px; }
+p { max-width: 68ch; }
+.lede { color: var(--muted); font-size: 16.5px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+td { font-variant-numeric: tabular-nums; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.archive { list-style: none; padding: 0; display: grid; gap: 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+</style></head>
+<body><div class="wrap">
+<nav><a class="brand" href="index.html">rankmean</a><a href="index.html" aria-current="page">Lista del mes</a><a href="index.html#archivo">Archivo</a><a href="https://github.com/LuisFalva/rankmean">Código</a></nav>
+<h1>La primera lista se publica en enero de 2027</h1>
+<p class="lede">Cada mes, las 10 acciones y ETF que mejor se comportan frente al mercado global (ACWX): las que más acompañan las alzas o menos acompañan las bajas, según cómo cerró el mes anterior.</p>
+<div class="card"><h2 style="margin-top:0">Cómo funciona</h2>
+<p>Para cada acción se calcula su <em>up capture</em> (cuánto sube cuando el mercado sube) y su <em>down capture</em> (cuánto baja cuando el mercado baja), como medianas acumuladas con datos pasados. Si el mes anterior fue de alza, la lista se ordena por up capture; si fue de baja, por down capture.</p>
+<p>Cada lista se publica una sola vez, con su fecha, y su resultado se mide el mes siguiente contra el mercado global y contra todo el universo con peso igual. Rendimientos con dividendos, sin costos de transacción.</p></div><h2 id="archivo">Archivo</h2><ul class="archive"><li>Todavía no hay listas publicadas.</li></ul>
+<footer><p>Contenido educativo. No es una recomendación de inversión ni un servicio de asesoría; rendimientos pasados no garantizan rendimientos futuros.</p><p>El historial se registra en <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a>: cada lista queda con su fecha en git y nunca se reescribe.</p></footer>
+</div></body></html>

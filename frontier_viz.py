@@ -24,7 +24,10 @@ TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontier_te
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "frontera.html"
+    build(sys.argv[1] if len(sys.argv) > 1 else "frontera.html")
+
+
+def build(out):
     res = backtest(load_prices(av=True))
     data = {"top_n": TOP_N, "names": {s: NAMES.get(s, s) for s in SYMBOLS.values()}, "windows": {}}
     for w in WINDOWS:

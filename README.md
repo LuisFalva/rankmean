@@ -35,3 +35,7 @@ python publish.py                        # escribe track/AAAA-MM.md (newsletter)
 - La publicación mensual agrega Sharpe y Sortino cuando el historial tiene al menos 12 meses.
 - `python frontier_viz.py` genera `frontera.html`, una página interactiva con la frontera de la lista y la del universo, la nube de carteras posibles, la línea del mercado de capitales y un selector de riesgo que muestra los pesos (ventanas de 3, 5 y 10 años).
 - La publicación mensual incluye la imagen `track/AAAA-MM-frontera.png` y el Sharpe esperado de la lista contra el máximo posible y el mercado.
+
+## Sitio público
+
+`python build_site.py` regenera `docs/` (GitHub Pages): la lista más reciente, el archivo de publicaciones y la frontera eficiente interactiva. La tarea mensual lo corre y lo sube junto con `track/`.
