@@ -93,3 +93,11 @@ def test_publication_window():
     assert "Too late" in publication_window(jan, date(2027, 1, 6))
     assert "starts with" in publication_window(pd.Period("2026-12", "M"), date(2026, 12, 2))
     assert publication_window(jan, date(2027, 2, 1)) is not None
+
+
+def test_link_tickers():
+    """Ticker cells link to their quote page; other cells are left alone."""
+    from build_site import link_tickers
+    out = link_tickers("<td>TSM</td><td>Taiwan</td><td>ZZZZ</td>")
+    assert 'href="https://finance.yahoo.com/quote/TSM"' in out and 'rel="noopener noreferrer"' in out
+    assert "<td>Taiwan</td>" in out and "<td>ZZZZ</td>" in out

@@ -18,6 +18,7 @@ import html as html_lib
 import json
 import os
 import re
+import re
 import shutil
 
 import markdown
@@ -244,20 +245,41 @@ def nav_html(current, has_frontier):
             '<div class="links" id="site-links">{}</div></nav><script>{}</script>').format(items, NAV_JS)
 
 
+QUOTE_URL = "https://finance.yahoo.com/quote/{}"
+TICKER_CSS = ("a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--muted); }"
+              "a.ticker:hover, a.ticker:focus-visible { color: var(--list); border-bottom-color: currentColor; }")
+
+
+def ticker_link(sym):
+    """A ticker linked to its public quote page (prices, profile, news)."""
+    e = html_lib.escape(sym)
+    return '<a class="ticker" href="{}" target="_blank" rel="noopener noreferrer" title="{} on Yahoo Finance">{}</a>'.format(
+        QUOTE_URL.format(e), e, e)
+
+
+def link_tickers(html):
+    """Link every table cell that holds exactly one ticker of the universe or the benchmark."""
+    from fetch_data import SYMBOLS
+    known = set(SYMBOLS.values())
+    return re.sub(r"<td>([A-Z][A-Z.\-]{0,9})</td>",
+                  lambda m: "<td>{}</td>".format(ticker_link(m.group(1))) if m.group(1) in known else m.group(0), html)
+
+
 def page(title, body, current, has_frontier):
+    body = link_tickers(body)
     nav = nav_html(current, has_frontier)
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="A monthly list of stocks and ETFs ranked by how they behave against the global market in rising and falling months, with a public track record.">
-{icons}{fonts}<style>{style}{nav_css}</style></head>
+{icons}{fonts}<style>{style}{nav_css}{ticker_css}</style></head>
 <body><div class="wrap">
 {nav}
 {body}
 <footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="{repo}">Source code and tests</a> · <a href="{repo}/actions/workflows/tests.yml">Test runs</a> · <a href="{repo}/commits/master">Change history</a></p></footer>
 </div></body></html>
-""".format(title=title, icons=ICONS, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
+""".format(title=title, icons=ICONS, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, ticker_css=TICKER_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
 
 
 def render_month(path):
@@ -730,7 +752,7 @@ def frontier_page():
     frontier_viz.build(tmp)
     content = open(tmp, encoding="utf-8").read()
     os.remove(tmp)
-    nav = "<style>{}</style>".format(NAV_CSS) + nav_html("frontier.html", True)
+    nav = "<style>{}{}</style>".format(NAV_CSS, TICKER_CSS) + nav_html("frontier.html", True)
     if PRELIMINARY:
         nav += ('<p style="margin:0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--market);'
                 'border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)">{}</p>'.format(PRELIMINARY))

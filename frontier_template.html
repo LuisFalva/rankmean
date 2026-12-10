@@ -113,6 +113,7 @@ input[type="range"] { width: 100%; accent-color: var(--fg); }
 .weights { display: grid; gap: 7px; }
 .w-row { display: grid; grid-template-columns: minmax(0, 132px) minmax(0, 1fr) 50px; gap: 10px; align-items: center; font-size: 12.5px; }
 .w-row .sym { font-weight: 600; display: grid; line-height: 1.2; min-width: 0; }
+.w-row .sym a.ticker { justify-self: start; }
 .w-row .sym small { font-weight: 400; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-row .bar { height: 16px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; }
 .w-row .bar i { position: absolute; inset: 0 auto 0 0; background: var(--fg); border-radius: 0 3px 3px 0; transition: width .25s ease; }
@@ -304,6 +305,8 @@ function cloud() {
   }
   return (cloudCache[state.win] = pts);
 }
+const quote = (s) => `<a class="ticker" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener noreferrer" title="${s} on Yahoo Finance">${s}</a>`;
+
 function selected() {
   if (state.sel === "equal") return { ...D.equal, label: "Equal-weighted list" };
   const p = D.curve[state.idx];
@@ -452,7 +455,7 @@ function panel() {
   const rows = D.symbols.map((s, i) => ({ s, name: DATA.names[s] || s, w: w[i] })).sort((a, b) => b.w - a.w);
   $("weights").innerHTML = rows.map((r) => `
     <div class="w-row${r.w < 0.005 ? " zero" : ""}">
-      <span class="sym">${r.s}<small>${r.name}</small></span>
+      <span class="sym">${quote(r.s)}<small>${r.name}</small></span>
       <span class="bar" aria-hidden="true"><i style="width:${(r.w * 100).toFixed(1)}%"></i></span>
       <span class="pct num">${(r.w * 100).toFixed(1)}%</span>
     </div>`).join("");
@@ -482,7 +485,7 @@ function summary() {
     `<thead><tr><th>Stock</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th><th class="r">Sortino</th>` +
     `<th class="r">Min. variance weight</th><th class="r">Max. Sharpe weight</th></tr></thead><tbody>` +
 
-    D.symbols.map((s, i) => `<tr><td class="tick">${s}</td><td class="name">${DATA.names[s] || s}</td>` +
+    D.symbols.map((s, i) => `<tr><td class="tick">${quote(s)}</td><td class="name">${DATA.names[s] || s}</td>` +
       `<td class="r">${signed(D.mu[i])}</td><td class="r">${pct(D.vol[i])}</td><td class="r">${ratio((D.mu[i] - D.rf) / D.vol[i])}</td><td class="r">${ratio(D.sortino[i])}</td>` +
       `<td class="r">${weight(D.curve[0].w[i])}</td><td class="r">${weight(D.curve[mi].w[i])}</td></tr>`).join("") +
     `</tbody>`;

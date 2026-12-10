@@ -4,6 +4,7 @@ All changes that affect how lists are computed or published. Dates are when the 
 
 ## 2026-12-10
 
+- **Added:** every ticker in the site's tables links to its Yahoo Finance quote page (opens in a new tab).
 - **Changed:** lists are published only by day 5 of their month, and the public record starts with January 2027 (`publish.publication_window`).
 - **Added:** Sortino ratio on the efficient frontier page (cards, panel, tables, tooltips), computed with the same formula as the backtest. It does not affect how lists are chosen.
 - **Changed:** TotalEnergies (TTE) removed from the universe: its primary-vendor history does not match Bloomberg (correlation 0.86). 59 names remain.
