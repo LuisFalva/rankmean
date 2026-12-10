@@ -79,6 +79,7 @@ p { margin: 0; max-width: 68ch; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 td { font-variant-numeric: tabular-nums; }
+th.r, td.r { text-align: right; }
 td:not(:first-child), th:not(:first-child) { white-space: nowrap; }
 th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .body-md { display: grid; gap: 14px; }
@@ -206,13 +207,13 @@ def reproducibility(slug):
     code = ('<a href="{}"><code>{}</code></a>'.format(esc(m["code"]["url"]), esc(commit[:12])) if commit else "not recorded")
     if m["code"].get("uncommitted_changes"):
         code += " (with uncommitted changes)"
-    rows = "".join("<tr><td>{}</td><td>{}</td><td>{}</td><td>{:.3f}</td><td>{:.3f}</td></tr>".format(
+    rows = "".join('<tr><td class="r">{}</td><td>{}</td><td>{}</td><td class="r">{:.3f}</td><td class="r">{:.3f}</td></tr>'.format(
         p["rank"], esc(p["symbol"]), esc(p["name"]), p["up_capture"], p["down_capture"]) for p in m["picks"])
     return """<section class="card" id="audit"><h2>Reproduce this list</h2>
 <p>Generated {gen} by code at commit {code}. Price data fingerprint (SHA-256): <code style="word-break:break-all">{sha}</code>, covering {first} to {last}. Risk-free rate: {rf}.</p>
 <p>{xcheck}</p>
 <p>The benchmark returned {bret} in the month to {asof}, a <strong>{regime}</strong> month, so the universe was ranked by {by}. {n} stocks were eligible.</p>
-<div class="table-wrap"><table><thead><tr><th>#</th><th>Ticker</th><th>Name</th><th>Up capture</th><th>Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p><a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
         gen=esc(m["generated_at"].replace("T", " ").replace("+00:00", " UTC")), code=code, sha=esc(m["data"]["prices_sha256"]),
         first=esc(m["data"]["first_month"]), last=esc(m["data"]["last_month"]), rf=esc(m["data"]["risk_free_rate"]),
@@ -236,57 +237,72 @@ PAPER = os.path.join("documentation", "METHODOLOGY.md")
 KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/"
 
 PAPER_CSS = """
-.paper { --ink: #16181d; --ink2: #555b66; --rule: #16181d; --hair: #d9dce3; --link: #1f5fbf;
-  max-width: 44rem; width: 100%; margin: 0 auto; font-family: "STIX Two Text", "Times New Roman", Times, serif;
-  font-size: 18.5px; line-height: 1.62; color: var(--ink); font-variant-numeric: lining-nums; }
-@media (prefers-color-scheme: dark) { .paper { --ink: #e9e7e2; --ink2: #a9adb5; --rule: #e9e7e2; --hair: #2f343d; --link: #7fb0ff; } }
-.paper a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
-.paper p { margin: 0 0 0.9em; max-width: none; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
-.paper-head { text-align: center; padding: 18px 0 6px; }
-.paper-head h1 { font-family: inherit; font-weight: 600; font-size: clamp(27px, 4.4vw, 36px); line-height: 1.2; letter-spacing: -0.005em; margin: 0 0 12px; }
-.paper-head .subtitle { font-style: italic; font-size: 19px; color: var(--ink2); text-align: center; margin: 0 0 14px; }
-.paper-head .byline { font-variant: small-caps; letter-spacing: .04em; font-size: 15px; color: var(--ink2); text-align: center; }
-.paper-head .byline a { color: inherit; }
-.abstract { margin: 26px 2.6rem 8px; font-size: 16.5px; line-height: 1.55; }
-.abstract h2 { text-align: center; font-variant: small-caps; font-weight: 600; letter-spacing: .06em; font-size: 16.5px; margin: 0 0 8px; }
-.abstract p { margin-bottom: 0.7em; }
-.paper h2 { font-family: inherit; font-weight: 600; font-size: 21px; line-height: 1.3; margin: 2.1em 0 0.6em; letter-spacing: 0; }
-.paper ul, .paper ol { padding-left: 1.4em; margin: 0 0 1em; }
-.paper li { margin: 0.25em 0; }
-.paper li p { margin: 0; }
-.paper code { font-family: var(--mono); font-size: 0.82em; }
-.paper .eq { margin: 1.05em 0; overflow-x: auto; overflow-y: hidden; }
-.paper .katex { font-size: 1.06em; }
+/* Scientific article layout: ~66-character measure, first-line indents without paragraph
+   spacing, justified text with hyphenation, captions above tables and below figures,
+   bracketed references with hanging indents. */
+.paper { --ink: #17191d; --ink2: #555b66; --rule: #17191d; --hair: #d9dce3; --link: #1d4f9c;
+  max-width: 37.5rem; width: 100%; margin: 0 auto; font-family: "STIX Two Text", "Times New Roman", Times, serif;
+  font-size: 18px; line-height: 1.55; color: var(--ink); font-variant-numeric: lining-nums; font-kerning: normal; }
+@media (prefers-color-scheme: dark) { .paper { --ink: #e8e6e1; --ink2: #a9adb5; --rule: #e8e6e1; --hair: #2f343d; --link: #8ab4f8; } }
+.paper a { color: var(--link); text-decoration: none; }
+.paper a:hover { text-decoration: underline; }
+.paper p { margin: 0; max-width: none; text-indent: 1.5em; text-align: justify; hyphens: auto; -webkit-hyphens: auto; widows: 2; orphans: 2; }
+/* No indent at the start of a section, after a display, list, table or figure, or in captions. */
+.paper h2 + p, .paper .eq + p, .paper .table-wrap + p, .paper ul + p, .paper ol + p,
+.paper pre.mermaid + p, .paper .caption + p, .paper .caption, .paper .note, .paper li p, .paper .paper-head p,
+.abstract p { text-indent: 0; }
+.paper-head { text-align: center; padding: 10px 0 0; }
+.paper-head h1 { font-family: inherit; font-weight: 600; font-size: clamp(24px, 3.6vw, 29px); line-height: 1.25; letter-spacing: 0; margin: 0 0 0.45em; text-wrap: balance; }
+.paper-head .subtitle { font-style: italic; font-size: 17px; color: var(--ink); text-align: center; margin: 0 0 0.9em; }
+.paper-head .byline { font-size: 15px; color: var(--ink2); text-align: center; }
+.paper-head .byline a { color: inherit; text-decoration: underline; text-decoration-thickness: 0.5px; }
+.abstract { margin: 2.2em 2.75em 0.5em; font-size: 16px; line-height: 1.5; }
+.abstract h2 { text-align: center; font-weight: 600; font-size: 16px !important; letter-spacing: 0.02em; margin: 0 0 0.5em !important; }
+.abstract p + p { margin-top: 0.65em; }
+.abstract p:nth-last-of-type(-n+2) { text-align: left; }   /* keywords and JEL codes are not justified */
+.paper h2 { font-family: inherit; font-weight: 600; font-size: 19px; line-height: 1.3; margin: 1.9em 0 0.55em; letter-spacing: 0; }
+.paper ul, .paper ol { padding-left: 1.6em; margin: 0.5em 0 0.7em; }
+.paper li { margin: 0.25em 0; text-align: justify; hyphens: auto; -webkit-hyphens: auto; padding-left: 0.15em; }
+.paper code { font-family: var(--mono); font-size: 0.8em; }
+.paper .eq { margin: 0.75em 0; overflow-x: auto; overflow-y: hidden; }
+.paper .katex { font-size: 1.04em; }
 .paper .katex-display { margin: 0; }
-.paper .caption { text-align: left; font-size: 15.5px; color: var(--ink); margin: 1.4em 0 0.4em; }
-.paper .caption strong { font-variant: small-caps; letter-spacing: .03em; }
-.paper .figure-caption { text-align: center; margin: 0.4em 0 1.4em; }
-.paper .table-wrap { overflow-x: auto; margin: 0 0 1.3em; }
-.paper table { border-collapse: collapse; width: 100%; font-size: 16px; min-width: 0; }
-.paper thead tr { border-top: 1.6px solid var(--rule); border-bottom: 0.8px solid var(--rule); }
-.paper tbody tr:last-child { border-bottom: 1.6px solid var(--rule); }
-.paper th, .paper td { border: 0; padding: 6px 10px; text-align: left; white-space: normal !important; font-size: inherit; color: var(--ink); }
-.paper th { font-weight: 600; }
+.paper .caption { font-size: 15px; line-height: 1.45; text-align: left; margin: 1.3em 0 0.45em; }
+.paper .figure-caption { text-align: center; margin: 0.45em 0 1.2em; }
+.paper .table-wrap { overflow-x: auto; margin: 0 0 1.2em; }
+.paper table { border-collapse: collapse; width: 100%; font-size: 15.5px; line-height: 1.4; min-width: 0; }
+.paper thead tr { border-top: 1.5px solid var(--rule); border-bottom: 0.75px solid var(--rule); }
+.paper tbody tr:last-child { border-bottom: 1.5px solid var(--rule); }
+.paper th, .paper td { border: 0; padding: 5px 9px; text-align: left; white-space: normal !important; font-size: inherit; color: var(--ink); vertical-align: baseline; }
+.paper th { font-weight: 400; font-style: italic; }
+.paper tbody tr:first-child td { padding-top: 7px; }
+.paper tbody tr:last-child td { padding-bottom: 7px; }
 .paper td.num, .paper th.num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
-.paper pre.mermaid { background: transparent; border: 0; padding: 0; margin: 1.2em 0 0; text-align: center; }
-.paper .refs ol { font-size: 15.5px; line-height: 1.5; padding-left: 1.8em; }
-.paper .refs li { padding-left: 0.2em; margin: 0.45em 0; }
+.paper pre.mermaid { background: transparent; border: 0; padding: 0; margin: 1.1em auto 0; text-align: center; overflow-x: auto; }
+.paper .refs h2 { margin-bottom: 0.7em; }
+.paper .refs ol { list-style: none; counter-reset: ref; padding: 0; margin: 0; font-size: 15px; line-height: 1.45; }
+.paper .refs li { counter-increment: ref; position: relative; padding-left: 2.4em; margin: 0 0 0.5em; text-align: left; hyphens: manual; }
+.paper .refs li::before { content: "[" counter(ref) "]"; position: absolute; left: 0; width: 2em; }
 .paper .cite { text-decoration: none; }
-.paper .note { font-size: 15.5px; color: var(--ink2); }
-.paper-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-family: var(--body); font-size: 13px; margin: 2.4em 0 0 !important; text-align: center !important; padding-top: 14px; border-top: 0.8px solid var(--hair); }
-.paper pre.mermaid .cluster rect { fill: transparent !important; stroke: transparent !important; }
+.paper .note { font-size: 15px; color: var(--ink2); }
+.paper-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-family: var(--body); font-size: 13px;
+  margin: 2.6em 0 0 !important; text-indent: 0 !important; text-align: center !important; padding-top: 14px; border-top: 0.75px solid var(--hair); }
 .paper-tools a { color: var(--muted); }
+.paper pre.mermaid .cluster rect { fill: transparent !important; stroke: transparent !important; }
 @media (max-width: 640px) {
-  .paper { font-size: 17px; }
-  .paper p { text-align: left; hyphens: manual; }
-  .abstract { margin: 20px 0 6px; }
-  .paper h2 { font-size: 19.5px; }
-  .paper table { font-size: 14.5px; }
-  .paper th, .paper td { padding: 5px 6px; }
+  .paper { font-size: 16.5px; line-height: 1.5; }
+  .paper p, .paper li { text-align: left; hyphens: manual; }
+  .abstract { margin: 1.6em 0 0.5em; font-size: 15.5px; }
+  .paper h2 { font-size: 18px; }
+  .paper table { font-size: 14px; }
+  .paper th, .paper td { padding: 4px 6px; }
 }
 @media print {
+  @page { margin: 2.5cm; }
   .site-nav, footer, .paper-tools { display: none !important; }
   .paper { font-size: 11pt; max-width: none; --ink: #000; --ink2: #333; --rule: #000; --link: #000; }
+  .paper h2 { break-after: avoid; }
+  .paper .table-wrap, .paper .eq, .paper pre.mermaid { break-inside: avoid; }
   body { background: #fff !important; }
 }
 """
@@ -380,7 +396,9 @@ def methodology_page(has_frontier):
                '{{delimiters:[{{left:\'\\\\[\',right:\'\\\\]\',display:true}},{{left:\'\\\\(\',right:\'\\\\)\',display:false}}],throwOnError:false}})"></script>'
                '<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>'
                '<script>mermaid.initialize({{startOnLoad: true, securityLevel: "strict", theme: '
-               'window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"}});</script>').format(k=KATEX)
+               'window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral", '
+               'themeVariables: {{fontFamily: "STIX Two Text, Times New Roman, serif", fontSize: "13.5px"}}, '
+               'flowchart: {{useMaxWidth: true, nodeSpacing: 14, rankSpacing: 18, padding: 4, diagramPadding: 2}}}});</script>').format(k=KATEX)
     body = head + '<article class="paper">{}{}</article>'.format(paper_html(), tools) + scripts
     return page("rankmean · Methodology", body, "methodology.html", has_frontier)
 

@@ -172,7 +172,7 @@ def render_md(d):
     lines = ["# The {} list".format(month(d["holding"])), "",
              "The {} stocks and ETFs that have behaved best against the global market (ACWX) in rising and falling months, "
              "as of the close of {}.".format(len(d["picks"]), as_of_text(d["as_of"])), "",
-             "| # | Ticker | Name |", "|---|---|---|"]
+             "| # | Ticker | Name |", "|---:|---|---|"]
     lines += ["| {} | {} | {} |".format(i, s, n) for i, (s, n) in enumerate(d["picks"], 1)]
     lines.append("")
     if hist.empty:
@@ -183,7 +183,7 @@ def render_md(d):
                   "Published list **{}** · Global market (ACWX) **{}** · All {} equal-weighted **{}**".format(
                       pct(last["model"]), pct(last["benchmark"]), d["n_universe"], pct(last["universe"])), "",
                   "## Track record since the first list", "",
-                  "| Month | Published list | ACWX | Universe |", "|---|---|---|---|"]
+                  "| Month | Published list | ACWX | Universe |", "|---|---:|---:|---:|"]
         lines += ["| {} | {} | {} | {} |".format(month(r["period"]), pct(r["model"]), pct(r["benchmark"]), pct(r["universe"]))
                   for _, r in hist.iterrows()]
         acc = (1 + hist[["model", "benchmark", "universe"]]).prod() - 1

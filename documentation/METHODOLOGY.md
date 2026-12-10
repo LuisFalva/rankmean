@@ -8,7 +8,9 @@ LuisFalva · December 2026 · revised with every change to the method (see [CHAN
 
 We describe a monthly selection rule that ranks a fixed universe of 60 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an *up capture* and a *down capture*, the medians of its return relative to the market in rising and in falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor.
 
-**Keywords:** capture ratios, portfolio selection, efficient frontier, reproducibility. **JEL:** G11, G12, C58.
+*Keywords:* capture ratios, portfolio selection, efficient frontier, reproducibility.
+
+*JEL classification:* G11, G12, C58.
 
 ## 1. Introduction
 
@@ -122,19 +124,10 @@ Each list is published once, within the first days of the month, after prices re
 
 ```mermaid
 flowchart LR
-  subgraph prepare [" "]
-    direction LR
-    A[Month-end close] --> B[Fetch prices] --> C[Cross-check]
-  end
-  subgraph publish [" "]
-    direction RL
-    D[Rank and select] --> E[Publish list] --> F[Append to record]
-  end
-  C --> D
-  F -. next month .-> A
+  A[Close] --> B[Fetch] --> C[Verify] --> D[Rank] --> E[Publish] --> F[Record]
 ```
 
-**Figure 1.** The monthly cycle. Each step is automated; each publication is committed to the public repository.
+**Figure 1.** The monthly cycle, repeated every month: month-end close, price download, second-vendor verification, ranking, publication and record. Each step is automated, and each publication is committed to the public repository.
 
 Three rules make the record verifiable:
 
