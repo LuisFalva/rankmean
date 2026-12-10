@@ -1,0 +1,73 @@
+# -*- coding: utf-8 -*-
+"""Pruebas del modelo: sin información del futuro, ranking a mano, selección y acciones que dejan de cotizar."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from model1 import backtest, stats, top_picks
+from conftest import synthetic_prices
+
+
+@pytest.mark.parametrize("cut", [40, 70, 100])
+def test_no_lookahead(prices, cut):
+    """Alterar precios a partir de una fecha no cambia nada de lo calculado antes de esa fecha."""
+    base = backtest(prices)
+    altered = prices.copy()
+    rng = np.random.default_rng(1)
+    altered.iloc[cut:] *= rng.uniform(0.5, 1.5, size=altered.iloc[cut:].shape)
+    alt = backtest(altered)
+    before = prices.index[cut]
+    pd.testing.assert_frame_equal(base["rank_now"].loc[:before - pd.Timedelta(days=1)], alt["rank_now"].loc[:before - pd.Timedelta(days=1)])
+    pd.testing.assert_series_equal(base["port"].loc[:before - pd.Timedelta(days=1)], alt["port"].loc[:before - pd.Timedelta(days=1)])
+    pd.testing.assert_series_equal(base["port_mv"].loc[:before - pd.Timedelta(days=1)], alt["port_mv"].loc[:before - pd.Timedelta(days=1)])
+
+
+def hand_prices():
+    """Benchmark alterna +10% / −10%. A sube y baja el doble; B la mitad; C igual que el mercado."""
+    bmk = np.array([0.10, -0.10] * 4)
+    rets = pd.DataFrame({"BMK": bmk, "A": 2 * bmk, "B": 0.5 * bmk, "C": bmk},
+                        index=pd.date_range("2020-01-31", periods=8, freq="ME"))
+    first = pd.DataFrame({c: [100.0] for c in rets}, index=[pd.Timestamp("2019-12-31")])
+    return pd.concat([first, 100 * (1 + rets).cumprod()])
+
+
+def test_capture_ranking_by_hand():
+    res = backtest(hand_prices(), top_n=1, est_window=0)
+    r = res["rank_now"]
+    up_month, down_month = r.index[0], r.index[1]
+    # Tras un mes de alza manda el up capture (mayor = mejor): A (2.0) > C (1.0) > B (0.5).
+    assert list(r.loc[up_month].sort_values().index) == ["A", "C", "B"]
+    # Tras un mes de baja manda el down capture (menor = mejor): B (0.5) < C (1.0) < A (2.0).
+    assert list(r.loc[down_month].sort_values().index) == ["B", "C", "A"]
+
+
+def test_portfolio_holds_previous_month_picks(prices):
+    res = backtest(prices, top_n=5, est_window=0)
+    stocks, r = res["stocks"], res["rank_now"]
+    for t_prev, t in list(zip(stocks.index[:-1], stocks.index[1:]))[10:20]:
+        picks = list(r.loc[t_prev].dropna().sort_values().index[:5])
+        assert res["port"].loc[t] == pytest.approx(stocks.loc[t, picks].mean())
+
+
+def test_delisted_stock_is_not_selected():
+    """Una acción sin precio deja de ser elegible: su mediana vieja no la mete a la lista."""
+    p = synthetic_prices(n_months=60, n_stocks=6, seed=3)
+    # S00 es la mejor en todo: sube 3 veces el mercado y baja casi nada... y deja de cotizar en el mes 40.
+    bm = p["BMK"].pct_change().fillna(0)
+    star = np.where(bm > 0, 3 * bm, 0.1 * bm)
+    p["S00"] = 100 * (1 + pd.Series(star, index=p.index)).cumprod()
+    p.iloc[40:, p.columns.get_loc("S00")] = np.nan
+    res = backtest(p, top_n=2, est_window=0)
+    after = res["rank_now"].index[res["rank_now"].index >= p.index[40]]
+    assert res["rank_now"].loc[after, "S00"].isna().all()
+    assert "S00" in top_picks(res["rank_now"].loc[:p.index[39]], 2)
+
+
+def test_stats_known_values():
+    r = pd.Series([0.10, -0.05] * 6)  # 12 meses
+    s = stats(r)
+    growth = (1.10 * 0.95) ** 6
+    assert s["rend. acumulado"] == pytest.approx(growth - 1)
+    assert s["rend. anualizado"] == pytest.approx(growth - 1)  # 12 meses = 1 año
+    assert s["volatilidad anual"] == pytest.approx(r.std() * np.sqrt(12))
+    assert s["máx. drawdown"] == pytest.approx(-0.05)

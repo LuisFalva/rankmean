@@ -92,8 +92,11 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW):
     up_capt = ratio.where(up, axis=0).expanding().median()      # mayor = mejor
     down_capt = ratio.where(down, axis=0).expanding().median()  # menor = mejor
 
-    rank_up = up_capt.rank(axis=1, ascending=False, method="first")
-    rank_down = down_capt.rank(axis=1, ascending=True, method="first")
+    # Solo son elegibles las que cotizaron este mes: una acción que dejó de cotizar
+    # conservaría su última mediana para siempre y podría seguir entrando a la lista.
+    available = stocks.notna()
+    rank_up = up_capt.where(available).rank(axis=1, ascending=False, method="first")
+    rank_down = down_capt.where(available).rank(axis=1, ascending=True, method="first")
     rank_now = rank_up.where(up, rank_down, axis=0)
 
     # Ranking calculado al cierre de t-1 → cartera que se mantiene durante t.

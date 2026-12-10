@@ -39,3 +39,15 @@ python publish.py                        # escribe track/AAAA-MM.md (newsletter)
 ## Sitio público
 
 `python build_site.py` regenera `docs/` (GitHub Pages): la lista más reciente, el archivo de publicaciones y la frontera eficiente interactiva. La tarea mensual lo corre y lo sube junto con `track/`.
+
+## Validación
+
+```bash
+pip install pytest empyrical-reloaded cvxpy
+python -m pytest tests     # modelo, métricas (contra empyrical) y frontera (contra cvxpy)
+python validate_data.py    # precios de Alpha Vantage contra Bloomberg, serie por serie
+```
+
+- `tests/test_model.py`: sin información del futuro (alterar precios posteriores no cambia nada anterior), ranking calculado a mano, selección del mes previo, y que una acción que deja de cotizar no vuelva a entrar a la lista.
+- `tests/test_metrics.py`: rendimiento, volatilidad, drawdown, Sharpe y Sortino iguales a empyrical.
+- `tests/test_frontier.py`: mínima varianza y puntos de la frontera iguales a cvxpy; el máximo Sharpe de la malla a menos de 1% del óptimo exacto.
