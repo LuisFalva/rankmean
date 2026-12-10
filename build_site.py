@@ -161,6 +161,7 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 @media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
 footer p { max-width: none; }
 footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
+@media (min-width: 1240px) { footer { font-size: 11.5px; } footer p { white-space: nowrap; } }   /* two lines on desktop */
 @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .wrap { gap: 22px; padding-block: 16px 40px; }
@@ -228,7 +229,7 @@ def page(title, body, current, has_frontier):
 <body><div class="wrap">
 {nav}
 {body}
-<footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and never rewritten · <a href="methodology.html">Methodology</a> · <a href="{repo}">Source code and tests</a> · <a href="{repo}/actions/workflows/tests.yml">Test runs</a> · <a href="{repo}/commits/master">Change history</a></p></footer>
+<footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="{repo}">Source code and tests</a> · <a href="{repo}/actions/workflows/tests.yml">Test runs</a> · <a href="{repo}/commits/master">Change history</a></p></footer>
 </div></body></html>
 """.format(title=title, icons=ICONS, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
 
