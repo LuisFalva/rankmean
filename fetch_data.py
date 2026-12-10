@@ -4,7 +4,8 @@ Descarga precios mensuales ajustados (dividendos y splits) de Alpha Vantage para
 el mismo universo de data.xlsx y arma prices_av.csv (una columna por serie).
 
     export ALPHAVANTAGE_API_KEY=...   # o en el Llavero de macOS: alphavantage-api-key
-    python fetch_data.py
+    python fetch_data.py                     # baja lo que falta
+    python fetch_data.py --max-age-days 20   # además, vuelve a bajar lo que tenga más de 20 días
 
 El plan gratuito limita las consultas diarias: cada serie se guarda en cache/
 y el script se puede volver a correr al día siguiente; solo pide lo que falta.
@@ -75,14 +76,24 @@ def fetch(symbol, key):
         return r.read().decode("utf-8")
 
 
+def is_stale(path, max_age_days):
+    if not os.path.exists(path):
+        return True
+    if max_age_days is None or os.path.getsize(path) == 0:  # vacío = sin datos en Alpha Vantage
+        return False
+    return time.time() - os.path.getmtime(path) > max_age_days * 86400
+
+
 def main():
     os.makedirs(CACHE, exist_ok=True)
+    max_age = int(sys.argv[sys.argv.index("--max-age-days") + 1]) if "--max-age-days" in sys.argv else None
     key = api_key()
     missing = []
-    for col, sym in SYMBOLS.items():
+    # Las más viejas primero: si se acaba el límite del día, mañana sigue donde se quedó.
+    pending = [(c, s) for c, s in SYMBOLS.items() if is_stale(os.path.join(CACHE, s + ".csv"), max_age)]
+    pending.sort(key=lambda cs: os.path.getmtime(os.path.join(CACHE, cs[1] + ".csv")) if os.path.exists(os.path.join(CACHE, cs[1] + ".csv")) else 0)
+    for col, sym in pending:
         path = os.path.join(CACHE, sym + ".csv")
-        if os.path.exists(path):
-            continue
         body = fetch(sym, key)
         if body.startswith("timestamp"):
             open(path, "w").write(body)
@@ -98,7 +109,7 @@ def main():
     series = {}
     for col, sym in SYMBOLS.items():
         path = os.path.join(CACHE, sym + ".csv")
-        if not os.path.exists(path):
+        if is_stale(path, max_age):
             missing.append(sym)
         elif os.path.getsize(path):
             df = pd.read_csv(path, parse_dates=["timestamp"], index_col="timestamp")
