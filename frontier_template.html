@@ -145,8 +145,10 @@ table.data .name { color: var(--muted); }
 table.data .neg { color: var(--neg); }
 table.data .dim { color: var(--faint); }
 table.data .portfolio td:first-child { font-weight: 600; }
-table.data.ref { min-width: 0; max-width: 620px; margin-top: 18px; }
-table.data.ref th.r, table.data.ref td.r { width: 120px; }
+table.data.ref-table { min-width: 0; max-width: 620px; margin-top: 18px; }
+.short { display: none; }
+table.data.ref-table th.r, table.data.ref-table td.r { width: 110px; }
+@media (max-width: 640px) { table.data.ref-table th.r, table.data.ref-table td.r { width: auto; } table.data.ref-table th, table.data.ref-table td { padding: 9px 5px; } table.data.ref-table { font-size: 13px; } table.data.ref-table .dot { margin-right: 6px !important; } details .table-wrap { padding: 0 10px 14px; } .full { display: none; } .short { display: inline; } }
 table.data .portfolio .dot { width: 9px; height: 9px; display: inline-block; vertical-align: 1px; margin-right: 8px; }
 table.data .w { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
 table.data .w i { display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; flex: none; }
@@ -248,7 +250,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
     <summary>View the data as a table <span class="hint" id="table-hint"></span></summary>
     <p class="data-note" id="table-note"></p>
     <div class="table-wrap"><table class="data" id="table"></table></div>
-    <div class="table-wrap"><table class="data ref" id="table-ref"></table></div>
+    <div class="table-wrap"><table class="data ref-table" id="table-ref"></table></div>
   </details>
 
   <footer id="foot"></footer>
@@ -477,7 +479,7 @@ function summary() {
       `<td class="r">${weight(D.curve[0].w[i])}</td><td class="r">${weight(D.curve[mi].w[i])}</td></tr>`).join("") +
     `</tbody>`;
   $("table-ref").innerHTML =
-    `<thead><tr><th>Reference portfolio</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th></tr></thead><tbody>` +
+    `<thead><tr><th><span class="full">Reference portfolio</span><span class="short">Portfolio</span></th><th class="r"><span class="full">Exp. return</span><span class="short">Return</span></th><th class="r"><span class="full">Volatility</span><span class="short">Vol.</span></th><th class="r">Sharpe</th></tr></thead><tbody>` +
     port.map(([n, p, dot]) => `<tr class="portfolio"><td>${dot}${n}</td>` +
       `<td class="r">${signed(p.ret)}</td><td class="r">${pct(p.vol)}</td><td class="r">${ratio(sharpe(p))}</td></tr>`).join("") +
     `</tbody>`;
