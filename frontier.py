@@ -113,54 +113,130 @@ def sharpe_of(p, rf):
     return (p["ret"] - rf) / p["vol"]
 
 
-def render_png(d, path, title="The efficient frontier of this month's list"):
+# Theme colors for the SVG: drawn with these placeholder colors, then swapped for the site's CSS
+# variables, so the chart follows the page's fonts and light or dark mode.
+SVG_THEME = {"#010203": "var(--fg)", "#040506": "var(--muted)", "#070809": "var(--grid)", "#0a0b0c": "var(--faint)",
+             "#0d0e0f": "var(--list)", "#101112": "var(--market)", "#131415": "var(--minvar)", "#161718": "var(--surface)"}
+
+
+def place_labels(fig, ax, items, avoid_points):
+    """Place each label at the first candidate offset that overlaps neither earlier labels nor
+    any marker. items: (text, x, y, style, candidates), in priority order; candidates are
+    (dx, dy, ha) offsets in points."""
+    renderer = fig.canvas.get_renderer()
+    to_px = ax.transData.transform
+    pt = fig.dpi / 72
+    markers = [to_px((x, y)) for x, y in avoid_points]
+    placed = []
+
+    def clashes(bb):
+        bb = bb.expanded(1.04, 1.15)
+        if any(bb.overlaps(o) for o in placed):
+            return True
+        return any(bb.x0 - 5 * pt <= mx <= bb.x1 + 5 * pt and bb.y0 - 5 * pt <= my <= bb.y1 + 5 * pt for mx, my in markers)
+
+    for text, x, y, style, candidates in items:
+        ann = None
+        for dx, dy, ha in candidates:
+            if ann is not None:
+                ann.remove()
+            ann = ax.annotate(text, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", **style)
+            bb = ann.get_window_extent(renderer)
+            if not clashes(bb):
+                break
+        placed.append(ann.get_window_extent(renderer))
+
+
+def draw(d, colors, title=None, footer=True, size=(7.2, 6.6)):
+    """The frontier chart. colors: BG, INK, INK2, RULE, STOCK, LIST, MARKET, MINVAR."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import brand
     brand.setup(plt)
-    BG, INK, INK2 = brand.BG, brand.INK, brand.INK2
-    fig, ax = plt.subplots(figsize=(7.2, 6.6), dpi=150, facecolor=BG)
-    ax.set_facecolor(BG)
+    c = colors
+    fig, ax = plt.subplots(figsize=size, dpi=150, facecolor=c["BG"])
+    ax.set_facecolor(c["BG"])
     pc = lambda pts: (np.array([p["vol"] for p in pts]) * 100, np.array([p["ret"] for p in pts]) * 100)
 
     ux, uy = pc(d["universe_curve"])
-    ax.plot(ux, uy, color=INK2, lw=1, ls=(0, (4, 3)), zorder=2)
-    ax.annotate("Frontier of all {}".format(d["universe_size"]), (ux[-1], uy[-1]), xytext=(-4, 8), textcoords="offset points",
-                ha="right", fontsize=8, color=INK2)
-    ax.plot(*pc(d["curve"]), color=INK, lw=1.8, zorder=3)
-    for sym, s_, r_ in zip(d["symbols"], d["vol"], d["mu"]):
-        ax.plot(s_ * 100, r_ * 100, "o", ms=5, color=brand.STOCK, mec=BG, mew=1.2, zorder=3)
-        ax.annotate(sym, (s_ * 100, r_ * 100), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8, color=INK2)
-    points = [
-        ("Equal-weighted list", d["equal"], brand.NAVY, False),
-        ("Minimum variance", d["min_var"], brand.BRASS, False),
-        ("Global market (ACWX)", d["market"], brand.OXBLOOD, True),
-    ]
-    for label, p, color, left in points:
-        ax.plot(p["vol"] * 100, p["ret"] * 100, "o", ms=8.5, color=color, mec=BG, mew=1.8, zorder=4)
-        ax.annotate(label, (p["vol"] * 100, p["ret"] * 100), xytext=(-9 if left else 9, -2), textcoords="offset points",
-                    va="center", ha="right" if left else "left", fontsize=8.5, color=INK, weight="bold")
+    ax.plot(ux, uy, color=c["INK2"], lw=1, ls=(0, (4, 3)), zorder=2)
+    ax.plot(*pc(d["curve"]), color=c["INK"], lw=1.8, zorder=3)
+    for s_, r_ in zip(d["vol"], d["mu"]):
+        ax.plot(s_ * 100, r_ * 100, "o", ms=5, color=c["STOCK"], mec=c["BG"], mew=1.2, zorder=3)
+    points = [("Equal-weighted list", d["equal"], c["LIST"]), ("Minimum variance", d["min_var"], c["MINVAR"]),
+              ("Global market (ACWX)", d["market"], c["MARKET"])]
+    for _, p, color in points:
+        ax.plot(p["vol"] * 100, p["ret"] * 100, "o", ms=8.5, color=color, mec=c["BG"], mew=1.8, zorder=4)
     m = d["max_sharpe"]
-    ax.plot(m["vol"] * 100, m["ret"] * 100, "o", ms=8.5, mfc=BG, mec=INK, mew=1.8, zorder=5)
-    ax.annotate("Maximum Sharpe", (m["vol"] * 100, m["ret"] * 100), xytext=(9, -2), textcoords="offset points",
-                va="center", fontsize=8.5, color=INK, weight="bold")
+    ax.plot(m["vol"] * 100, m["ret"] * 100, "o", ms=8.5, mfc=c["BG"], mec=c["INK"], mew=1.8, zorder=5)
 
-    ax.set_xlim(left=min(p["vol"] for _, p, _, _ in points) * 100 - 8)
-    ax.set_xlabel("Annual volatility (%)", color=INK2, fontsize=9)
-    ax.set_ylabel("Expected annual return (%)", color=INK2, fontsize=9)
-    ax.tick_params(colors=INK2, labelsize=8.5, length=0)
-    ax.grid(color=brand.RULE, lw=0.8)
+    ax.set_xlim(left=min(p["vol"] for _, p, _ in points) * 100 - 8)
+    ax.set_xlabel("Annual volatility (%)", color=c["INK2"], fontsize=9)
+    ax.set_ylabel("Expected annual return (%)", color=c["INK2"], fontsize=9)
+    ax.tick_params(colors=c["INK2"], labelsize=8.5, length=0)
+    ax.grid(color=c["RULE"], lw=0.8)
     for sp in ax.spines.values():
         sp.set_visible(False)
-    fig.text(0.06, 0.93, title, fontsize=15, color=INK, weight="bold")
-    fig.text(0.06, 0.888, "Last {} months to {} · long only · risk-free rate {:.1%}{}".format(
-        d["months"], d["as_of"], d["rf"], "" if d["has_rf"] else " (no data: 0)"), fontsize=9, color=INK2)
-    fig.text(0.5, 0.03, "Expected returns are estimated from the past.", fontsize=7, color=INK2, ha="center")
-    fig.text(0.5, 0.013, brand.DISCLAIMER, fontsize=7, color=INK2, ha="center")
-    fig.tight_layout(rect=(0.01, 0.05, 0.99, 0.87))
-    fig.savefig(path, facecolor=BG)
+    top = 0.87
+    if title:
+        fig.text(0.06, 0.93, title, fontsize=15, color=c["INK"], weight="bold")
+        fig.text(0.06, 0.888, "Last {} months to {} · long only · risk-free rate {:.1%}{}".format(
+            d["months"], d["as_of"], d["rf"], "" if d["has_rf"] else " (no data: 0)"), fontsize=9, color=c["INK2"])
+    else:
+        top = 0.99
+    if footer:
+        fig.text(0.5, 0.03, "Expected returns are estimated from the past.", fontsize=7, color=c["INK2"], ha="center")
+        fig.text(0.5, 0.013, brand.DISCLAIMER, fontsize=7, color=c["INK2"], ha="center")
+    fig.tight_layout(rect=(0.01, 0.05 if footer else 0.0, 0.99, top))
+
+    # Labels last, once the layout is fixed, so overlaps can be measured.
+    bold = {"fontsize": 8.5, "color": c["INK"], "weight": "bold"}
+    small = {"fontsize": 8, "color": c["INK2"]}
+    right, left = [(9, -2, "left"), (-9, -2, "right"), (0, -12, "center"), (0, 12, "center")], \
+        [(-9, -2, "right"), (9, -2, "left"), (0, -12, "center"), (0, 12, "center")]
+    items = [("Maximum Sharpe", m["vol"] * 100, m["ret"] * 100, bold, right)]
+    items += [(label, p["vol"] * 100, p["ret"] * 100, bold, left if "ACWX" in label else right) for label, p, _ in points]
+    items.append(("Frontier of all {}".format(d["universe_size"]), ux[-1], uy[-1], small, [(-4, 8, "right"), (-4, -10, "right")]))
+    stock_offsets = [(6, 0, "left"), (-6, 0, "right"), (0, 8, "center"), (0, -8, "center"), (6, 7, "left"), (6, -7, "left")]
+    items += [(sym, s_ * 100, r_ * 100, small, stock_offsets) for sym, s_, r_ in zip(d["symbols"], d["vol"], d["mu"])]
+    avoid = [(p["vol"] * 100, p["ret"] * 100) for _, p, _ in points] + [(m["vol"] * 100, m["ret"] * 100)]
+    avoid += [(s_ * 100, r_ * 100) for s_, r_ in zip(d["vol"], d["mu"])]
+    place_labels(fig, ax, items, avoid)
+    return fig, plt
+
+
+def brand_colors():
+    import brand
+    return {"BG": brand.BG, "INK": brand.INK, "INK2": brand.INK2, "RULE": brand.RULE, "STOCK": brand.STOCK,
+            "LIST": brand.NAVY, "MARKET": brand.OXBLOOD, "MINVAR": brand.BRASS}
+
+
+def render_png(d, path, title="The efficient frontier of this month's list"):
+    """The image for sharing and for the record: white background, title and disclaimer."""
+    fig, plt = draw(d, brand_colors(), title=title)
+    fig.savefig(path, facecolor=fig.get_facecolor())
     plt.close(fig)
+
+
+def render_svg(d, path):
+    """The chart for the site: no title or footer (the page has them), colors from the page's theme."""
+    import io
+    import re
+    import matplotlib
+    keys = ["INK", "INK2", "RULE", "STOCK", "LIST", "MARKET", "MINVAR", "BG"]
+    sentinels = ["#010203", "#040506", "#070809", "#0a0b0c", "#0d0e0f", "#101112", "#131415", "#161718"]
+    with matplotlib.rc_context({"svg.fonttype": "none", "svg.hashsalt": "rankmean"}):
+        fig, plt = draw(d, dict(zip(keys, sentinels)), title=None, footer=False, size=(7.2, 5.6))
+        buf = io.StringIO()
+        fig.savefig(buf, format="svg", transparent=True)
+        plt.close(fig)
+    svg = buf.getvalue()
+    svg = svg[svg.index("<svg"):]  # inline-ready: no XML prolog or doctype
+    for hexcolor, var in SVG_THEME.items():
+        svg = svg.replace(hexcolor, var)
+    svg = re.sub(r'<svg([^>]*?) width="[^"]+" height="[^"]+"', r'<svg\1 class="chart" role="img" aria-label="Efficient frontier of the list"', svg, count=1)
+    open(path, "w", encoding="utf-8").write(svg)
 
 
 def main():

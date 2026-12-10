@@ -180,3 +180,29 @@ def test_available_fonts_keeps_order_and_falls_back():
     assert fonts and all(f in brand.SERIF for f in fonts)
     assert fonts == [f for f in brand.SERIF if f in fonts]
     assert brand.available_fonts(["No Such Font"]) == ["DejaVu Sans"]
+
+
+def test_frontier_svg_uses_theme_variables(tmp_path):
+    """The site's frontier chart takes every color from the page's CSS variables, with no fixed size."""
+    import re
+    import frontier
+    pt = lambda v, r: {"vol": v, "ret": r}
+    curve = [pt(0.12, 0.08), pt(0.14, 0.12), pt(0.18, 0.15)]
+    d = {"curve": curve, "universe_curve": [pt(0.11, 0.09), pt(0.2, 0.3)], "universe_size": 20,
+         "symbols": ["AAA", "BBB"], "vol": [0.2, 0.3], "mu": [0.1, 0.05],
+         "equal": pt(0.15, 0.08), "min_var": curve[0], "max_sharpe": curve[1], "market": pt(0.16, 0.07)}
+    path = tmp_path / "f.svg"
+    frontier.render_svg(d, str(path))
+    svg = path.read_text()
+    assert svg.startswith("<svg") and 'class="chart"' in svg and "viewBox" in svg
+    assert not re.search(r'<svg[^>]* width="', svg)
+    assert not any(h in svg for h in frontier.SVG_THEME)
+    assert "var(--fg)" in svg and "var(--list)" in svg
+
+
+def test_style_tables_matches_frontier_format():
+    """Tables get the frontier page's format; a name equal to its ticker is not linked twice."""
+    from build_site import link_tickers, style_tables
+    html = style_tables(link_tickers('<table><tr><td style="text-align: right;">1</td><td>GSK</td><td>GSK</td></tr></table>'))
+    assert '<table class="data">' in html and '<td class="r">1</td>' in html
+    assert html.count('class="ticker"') == 1 and '<td class="name">GSK</td>' in html

@@ -108,6 +108,16 @@ td { font-variant-numeric: tabular-nums; }
 th.r, td.r { text-align: right; }
 td:not(:first-child), th:not(:first-child) { white-space: nowrap; }
 th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+/* Data tables: the same format as the efficient frontier page (style_tables marks them) */
+table.data { font-size: 13.5px; }
+table.data th, table.data td { padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
+table.data .r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.data thead th { font: 600 11px var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--fg); }
+table.data thead th.r { font-family: var(--body); }
+table.data tbody tr:hover td { background: var(--grid); }
+table.data .tick { font-family: var(--mono); font-weight: 500; }
+table.data .name { color: var(--muted); }
+table.data .neg { color: var(--neg); }
 .body-md { display: grid; gap: 14px; }
 .body-md h1 { display: none; }
 .body-md h2 { margin-top: 10px; }
@@ -123,7 +133,15 @@ blockquote.alert { margin: 0; border-left: 3px solid var(--list); background: va
 blockquote.alert p { margin: 0; }
 pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
 .body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.share-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.share-row img { width: 132px; height: auto; border: 1px solid var(--line); border-radius: 8px; flex: none; }
+.share-row p { margin: 0 0 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
+.btn { display: inline-block; font: 600 13.5px var(--body); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 8px 16px; text-decoration: none; }
+.btn:hover { opacity: .88; }
+figure.frontier { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+figure.frontier figcaption { color: var(--muted); font-size: 13px; }
+svg.chart { display: block; width: 100%; max-width: 820px; height: auto; margin: 0 auto; }
+svg.chart text { font-family: var(--body) !important; }
 .archive { list-style: none; padding: 0; margin: 0; display: grid; }
 .archive li { display: grid; grid-template-columns: minmax(130px, 180px) auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
   padding: 9px 0; border-bottom: 1px solid var(--line); }
@@ -265,8 +283,21 @@ def link_tickers(html):
                   lambda m: "<td>{}</td>".format(ticker_link(m.group(1))) if m.group(1) in known else m.group(0), html)
 
 
+def style_tables(html):
+    """Give every data table the format of the efficient frontier page: class "data", numeric cells
+    right-aligned in the monospace face, tickers in monospace and names muted."""
+    html = html.replace("<table>", '<table class="data">')
+    html = re.sub(r'<(td|th) style="text-align: right;">', r'<\1 class="r">', html)
+    html = re.sub(r'<td>(<a class="ticker"[^<]*</a>)</td>\s*<td>', r'<td class="tick">\1</td><td class="name">', html)
+    # A name equal to its ticker (GSK) is text, not a second link.
+    html = re.sub(r'<td class="name"><a class="ticker"[^>]*>([^<]*)</a></td>', r'<td class="name">\1</td>', html)
+    return html
+
+
 def page(title, body, current, has_frontier):
     body = link_tickers(body)
+    if current != "methodology.html":  # the paper keeps its scientific table format
+        body = style_tables(body)
     nav = nav_html(current, has_frontier)
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -282,11 +313,30 @@ def page(title, body, current, has_frontier):
 """.format(title=title, icons=ICONS, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, ticker_css=TICKER_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
 
 
+def inline_frontier(html, md_path):
+    """Swap the frontier PNG (kept for sharing and the record) for the theme-aware SVG drawn at
+    publication, when there is one, so the chart follows the site's fonts and light or dark mode."""
+    slug = os.path.basename(md_path)[:-3]
+    svg_path = os.path.join("track", slug + "-frontier.svg")
+    m = re.search(r'<p><img alt="[^"]*" src="track/{}-frontier\.png" ?/?></p>'.format(re.escape(slug)), html)
+    if not m or not os.path.exists(svg_path):
+        return html
+    caption = ""
+    manifest = os.path.join("track", slug + ".json")
+    if os.path.exists(manifest):
+        mf = json.load(open(manifest, encoding="utf-8"))
+        caption = "<figcaption>Last {} months to {} · long only · expected returns estimated from the past</figcaption>".format(
+            mf.get("parameters", {}).get("frontier_window_months", 60), mf.get("as_of", ""))
+    figure = '<figure class="frontier">{}{}</figure>'.format(caption, open(svg_path, encoding="utf-8").read())
+    return html[:m.start()] + figure + html[m.end():]
+
+
 def render_month(path):
     text = open(path, encoding="utf-8").read()
     text = re.sub(r"\]\((?!https?://|track/)", "](track/", text)  # images live in docs/track/
     text = re.sub(r"^\*([^*].*)\*\s*$", "", text, flags=re.M)  # the disclaimer goes in every page footer
     html = markdown.markdown(text, extensions=["tables"])
+    html = inline_frontier(html, path)
     html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
     return '<div class="body-md">{}</div>'.format(html)
 
@@ -786,8 +836,10 @@ def main():
 
     if months:
         m = months[-1]
-        share = ('<section class="card share"><h2>Share this list</h2>'
-                 '<img src="track/{0}.png" alt="Summary card for the {1} list" width="1080" height="1350" loading="lazy"></section>'
+        share = ('<section class="card share"><h2>Share this list</h2><div class="share-row">'
+                 '<a href="track/{0}.png"><img src="track/{0}.png" alt="Summary card for the {1} list" width="1080" height="1350" loading="lazy"></a>'
+                 '<div><p>A ready-made image of this month\'s list, sized for Instagram and LinkedIn (1080 × 1350).</p>'
+                 '<a class="btn" href="track/{0}.png" download="rankmean-{0}.png">Download the image</a></div></div></section>'
                  .format(m, month_name(m)))
         body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + reproducibility(m) + share
     else:
