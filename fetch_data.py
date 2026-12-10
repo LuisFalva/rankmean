@@ -52,6 +52,8 @@ SYMBOLS = {
     "TOT US Equity": "TTE", "EWP US EQUITY": "EWP", "HMC US Equity": "HMC",
     "SAN US Equity": "SAN", "TEVA US Equity": "TEVA", "MUFG US Equity": "MUFG",
 }
+# Series que no son precios: la tasa libre de riesgo para Sharpe y Sortino.
+EXTRA = {"TREASURY_3M": {"function": "TREASURY_YIELD", "interval": "monthly", "maturity": "3month"}}
 CACHE = "cache"
 OUT = "prices_av.csv"
 PAUSE_S = 13  # el plan gratuito también limita las consultas por minuto
@@ -70,8 +72,8 @@ def api_key():
 
 
 def fetch(symbol, key):
-    q = urllib.parse.urlencode({"function": "TIME_SERIES_MONTHLY_ADJUSTED", "symbol": symbol,
-                                "datatype": "csv", "apikey": key})
+    params = EXTRA.get(symbol, {"function": "TIME_SERIES_MONTHLY_ADJUSTED", "symbol": symbol})
+    q = urllib.parse.urlencode({**params, "datatype": "csv", "apikey": key})
     with urllib.request.urlopen("https://www.alphavantage.co/query?" + q, timeout=60) as r:
         return r.read().decode("utf-8")
 
@@ -90,7 +92,7 @@ def main():
     key = api_key()
     missing = []
     # Las más viejas primero: si se acaba el límite del día, mañana sigue donde se quedó.
-    pending = [(c, s) for c, s in SYMBOLS.items() if is_stale(os.path.join(CACHE, s + ".csv"), max_age)]
+    pending = [(c, s) for c, s in list(SYMBOLS.items()) + [(k, k) for k in EXTRA] if is_stale(os.path.join(CACHE, s + ".csv"), max_age)]
     pending.sort(key=lambda cs: os.path.getmtime(os.path.join(CACHE, cs[1] + ".csv")) if os.path.exists(os.path.join(CACHE, cs[1] + ".csv")) else 0)
     for col, sym in pending:
         path = os.path.join(CACHE, sym + ".csv")
@@ -106,6 +108,7 @@ def main():
             break
         time.sleep(PAUSE_S)
 
+    missing += [k for k in EXTRA if is_stale(os.path.join(CACHE, k + ".csv"), max_age)]
     series = {}
     for col, sym in SYMBOLS.items():
         path = os.path.join(CACHE, sym + ".csv")

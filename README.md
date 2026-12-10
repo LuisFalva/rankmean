@@ -3,7 +3,7 @@
 Ranking de 70 acciones por *up/down capture* contra el MSCI (MXWDU) y backtest mensual de las 10 mejores.
 
 ```bash
-pip install pandas numpy openpyxl matplotlib
+pip install pandas numpy scipy openpyxl matplotlib
 python model1.py          # datos originales de data.xlsx (2007-2020)
 python fetch_data.py      # precios ajustados de Alpha Vantage (requiere ALPHAVANTAGE_API_KEY)
 python model1.py --av     # backtest con datos hasta hoy
@@ -26,3 +26,10 @@ python publish.py                        # escribe track/AAAA-MM.md (newsletter)
 ```
 
 `track/picks.csv` es el registro público: cada lista se agrega una sola vez, con su fecha, y nunca se reescribe. El historial de cada publicación se calcula con esas listas, no con el backtest. Solo publica cuando los precios ya llegan al cierre del mes anterior.
+
+## Riesgo: Sharpe, Sortino y frontera eficiente
+
+- `model1.py` reporta Sharpe y Sortino anualizados, con el bono del Tesoro de EE. UU. a 3 meses como tasa libre de riesgo (`fetch_data.py` la descarga; sin ella se usa 0). Sortino mide la desviación a la baja sobre todos los meses.
+- También compara la cartera con peso igual contra una variante de **mínima varianza** con las mismas acciones (covarianza de 36 meses, sin cortos, tope de 25% por posición). Solo usa covarianzas: estimar rendimientos esperados es lo que vuelve inestable a la frontera.
+- `python frontier.py` dibuja la frontera eficiente de la lista vigente (últimos 60 meses) y marca la cartera con peso igual, la de mínima varianza, la de máximo Sharpe y el mercado global. Es para análisis: la frontera depende mucho de los rendimientos pasados.
+- La publicación mensual agrega Sharpe y Sortino cuando el historial tiene al menos 12 meses.

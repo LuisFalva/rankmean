@@ -20,7 +20,9 @@ from datetime import date
 import pandas as pd
 
 from fetch_data import SYMBOLS
-from model1 import backtest, load_prices, top_picks
+from model1 import backtest, load_prices, load_rf, sharpe, sortino, top_picks
+
+MIN_MONTHS_RATIOS = 12  # Sharpe y Sortino con menos meses no dicen nada
 
 TRACK = "track"
 PICKS = os.path.join(TRACK, "picks.csv")
@@ -85,6 +87,7 @@ def build():
 
     # Historial real: cada lista publicada contra el mes siguiente.
     stocks, bmk = res["stocks"], res["bmk"]
+    rf, _ = load_rf(stocks.index)
     rows = []
     for a, g in log.groupby("as_of"):
         nxt = stocks.index[stocks.index > a]
@@ -92,12 +95,20 @@ def build():
             continue  # el mes todavía no termina
         m = nxt[0]
         rows.append({"periodo": m.to_period("M"), "modelo": stocks.loc[m, list(g["column"])].mean(),
-                     "benchmark": bmk.loc[m], "universo": stocks.loc[m].mean()})
+                     "benchmark": bmk.loc[m], "universo": stocks.loc[m].mean(), "rf": rf.loc[m]})
     return {
         "as_of": as_of, "holding": holding, "log": log, "n_universe": stocks.shape[1],
         "picks": [(SYMBOLS[c], NAMES.get(SYMBOLS[c], SYMBOLS[c])) for c in picks],
-        "hist": pd.DataFrame(rows, columns=["periodo", "modelo", "benchmark", "universo"]),
+        "hist": pd.DataFrame(rows, columns=["periodo", "modelo", "benchmark", "universo", "rf"]),
     }
+
+
+def ratios_of(hist, fn):
+    """Sharpe o Sortino de cada columna con la tasa del Tesoro a 3 meses; vacío si hay poco historial."""
+    if len(hist) < MIN_MONTHS_RATIOS:
+        return []
+    rf = pd.Series(hist["rf"].values)
+    return ["{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in ["modelo", "benchmark", "universo"]]
 
 
 def render_md(d):
@@ -120,7 +131,14 @@ def render_md(d):
         lines += ["| {} | {} | {} | {} |".format(mes(r["periodo"]), pct(r["modelo"]), pct(r["benchmark"]), pct(r["universo"]))
                   for _, r in hist.iterrows()]
         acc = (1 + hist[["modelo", "benchmark", "universo"]]).prod() - 1
-        lines += ["| **Acumulado** | **{}** | **{}** | **{}** |".format(pct(acc["modelo"]), pct(acc["benchmark"]), pct(acc["universo"])), ""]
+        lines.append("| **Acumulado** | **{}** | **{}** | **{}** |".format(pct(acc["modelo"]), pct(acc["benchmark"]), pct(acc["universo"])))
+        for name, fn in [("Sharpe", sharpe), ("Sortino", sortino)]:
+            ratios = ratios_of(hist, fn)
+            if ratios:
+                lines.append("| {} (anualizado) | {} | {} | {} |".format(name, *ratios))
+        lines.append("")
+        if len(hist) < MIN_MONTHS_RATIOS:
+            lines += ["Sharpe y Sortino se muestran a partir de {} meses de historial.".format(MIN_MONTHS_RATIOS), ""]
     lines += ["**Método:** " + METODO, "", "*{}*".format(DISCLAIMER), ""]
     return "\n".join(lines)
 
