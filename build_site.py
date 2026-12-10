@@ -38,15 +38,36 @@ NAV_CSS = """
 .site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
 .site-nav .links a.gh { display: inline-flex; align-items: center; gap: 6px; }
 .site-nav .links a.gh svg { flex: none; }
-@media (max-width: 640px) {
-  /* Phone: brand on its own row, links as one swipeable row of pills. */
-  .site-nav { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
-  .site-nav .links { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    margin-inline: -16px; padding-inline: 16px; }
-  .site-nav .links::-webkit-scrollbar { display: none; }
-  .site-nav .links a { flex: none; font-size: 13.5px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-  .site-nav .links a[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.menu-btn { display: none; }
+@media (max-width: 1100px) {
+  /* Smaller than a laptop: the tabs move into a hamburger menu. */
+  .site-nav { gap: 0; padding-bottom: 12px; }
+  .menu-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; margin: -4px -6px -4px 0; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--surface); color: var(--fg); cursor: pointer; }
+  .menu-btn span { display: block; width: 16px; height: 1.6px; background: currentColor; border-radius: 2px; transition: transform .2s ease, opacity .2s ease; }
+  .menu-btn i { display: grid; gap: 4px; }
+  .site-nav.open .menu-btn i span:nth-child(1) { transform: translateY(5.6px) rotate(45deg); }
+  .site-nav.open .menu-btn i span:nth-child(2) { opacity: 0; }
+  .site-nav.open .menu-btn i span:nth-child(3) { transform: translateY(-5.6px) rotate(-45deg); }
+  .menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .site-nav .links { flex-basis: 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; overflow: hidden; max-height: 0; opacity: 0;
+    transition: max-height .25s ease, opacity .2s ease, margin .25s ease; }
+  .site-nav.open .links { max-height: 420px; opacity: 1; margin-top: 12px; }
+  .site-nav .links a { font-size: 15px; padding: 12px 4px; border-top: 1px solid var(--line); }
+  .site-nav .links a[aria-current="page"] { color: var(--fg); font-weight: 600; }
 }
+@media (prefers-reduced-motion: reduce) { .site-nav .links, .menu-btn span { transition: none; } }
+"""
+
+NAV_JS = """
+(function () {
+  var nav = document.currentScript.previousElementSibling, btn = nav.querySelector(".menu-btn");
+  btn.addEventListener("click", function () {
+    var open = nav.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) btn.click(); });
+})();
 """
 
 STYLE = """
@@ -217,7 +238,10 @@ def nav_html(current, has_frontier):
     items = "".join('<a href="{}"{}{}>{}</a>'.format(
         h, ' aria-current="page"' if h == current else "", ' class="gh"' if h == REPO else "",
         (GITHUB_MARK + t) if h == REPO else t) for h, t in links)
-    return '<nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><div class="links">{}</div></nav>'.format(items)
+    return ('<nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a>'
+            '<button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-links" aria-label="Open menu">'
+            '<i><span></span><span></span><span></span></i></button>'
+            '<div class="links" id="site-links">{}</div></nav><script>{}</script>').format(items, NAV_JS)
 
 
 def page(title, body, current, has_frontier):

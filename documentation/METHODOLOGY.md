@@ -2,7 +2,7 @@
 
 **Methodology, publication protocol and validation of the rankmean monthly list**
 
-L. Vargas, D. Jaime, José C. Jaime and J. Vargas · December 2026 · revised with every change to the method (see [CHANGELOG](../CHANGELOG.md))
+[L. Vargas](https://www.linkedin.com/in/luis-vargas-78835692/), [D. Jaime](https://www.linkedin.com/in/david-jaime-6ab04a42/), [José C. Jaime](https://www.linkedin.com/in/jose-c-jaime/) and [J. Vargas](https://www.linkedin.com/in/jvfavero/) · December 2026 · revised with every change to the method (see [CHANGELOG](../CHANGELOG.md))
 
 ## Abstract
 

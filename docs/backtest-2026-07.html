@@ -140,18 +140,37 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 .site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
 .site-nav .links a.gh { display: inline-flex; align-items: center; gap: 6px; }
 .site-nav .links a.gh svg { flex: none; }
-@media (max-width: 640px) {
-  /* Phone: brand on its own row, links as one swipeable row of pills. */
-  .site-nav { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
-  .site-nav .links { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    margin-inline: -16px; padding-inline: 16px; }
-  .site-nav .links::-webkit-scrollbar { display: none; }
-  .site-nav .links a { flex: none; font-size: 13.5px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-  .site-nav .links a[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.menu-btn { display: none; }
+@media (max-width: 1100px) {
+  /* Smaller than a laptop: the tabs move into a hamburger menu. */
+  .site-nav { gap: 0; padding-bottom: 12px; }
+  .menu-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; margin: -4px -6px -4px 0; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--surface); color: var(--fg); cursor: pointer; }
+  .menu-btn span { display: block; width: 16px; height: 1.6px; background: currentColor; border-radius: 2px; transition: transform .2s ease, opacity .2s ease; }
+  .menu-btn i { display: grid; gap: 4px; }
+  .site-nav.open .menu-btn i span:nth-child(1) { transform: translateY(5.6px) rotate(45deg); }
+  .site-nav.open .menu-btn i span:nth-child(2) { opacity: 0; }
+  .site-nav.open .menu-btn i span:nth-child(3) { transform: translateY(-5.6px) rotate(-45deg); }
+  .menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .site-nav .links { flex-basis: 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; overflow: hidden; max-height: 0; opacity: 0;
+    transition: max-height .25s ease, opacity .2s ease, margin .25s ease; }
+  .site-nav.open .links { max-height: 420px; opacity: 1; margin-top: 12px; }
+  .site-nav .links a { font-size: 15px; padding: 12px 4px; border-top: 1px solid var(--line); }
+  .site-nav .links a[aria-current="page"] { color: var(--fg); font-weight: 600; }
 }
+@media (prefers-reduced-motion: reduce) { .site-nav .links, .menu-btn span { transition: none; } }
 </style></head>
 <body><div class="wrap">
-<nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><div class="links"><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean" class="gh"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source</a></div></nav>
+<nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-links" aria-label="Open menu"><i><span></span><span></span><span></span></i></button><div class="links" id="site-links"><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean" class="gh"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source</a></div></nav><script>
+(function () {
+  var nav = document.currentScript.previousElementSibling, btn = nav.querySelector(".menu-btn");
+  btn.addEventListener("click", function () {
+    var open = nav.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) btn.click(); });
+})();
+</script>
 <p class="banner"><strong>Backtest.</strong> This list was not published at the time. It is what the current model,
 run on today's data, would have chosen at the close of June 30, 2026. Published lists are recorded in
 <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a> and tagged <em>Published</em> in the archive.</p>
