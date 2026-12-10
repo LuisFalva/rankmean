@@ -166,6 +166,17 @@ def test_check_published_alarm():
     assert alarm(date(2027, 1, 3), published=True) is None            # published
     assert alarm(date(2026, 12, 3), published=False) is None          # before the public record
     assert alarm(date(2027, 1, 8), published=False) is None           # after the publication week
-    msg = alarm(date(2027, 1, 3), published=False, reason="Not published: GLD: 2026-12 not yet confirmed")
+    msg = alarm(date(2027, 1, 3), published=False,
+                reason="Not published: GLD: 2026-12 not yet confirmed\n" + "findfont: Font family 'Arial' not found.\n" * 20)
+    assert "findfont" not in msg
     assert "can still be published until day 5" in msg and "GLD" in msg
     assert "skipped" in alarm(date(2027, 1, 6), published=False)
+
+
+def test_available_fonts_keeps_order_and_falls_back():
+    """Only installed fonts are passed to matplotlib, in the stack's order; DejaVu Sans as the last resort."""
+    import brand
+    fonts = brand.available_fonts()
+    assert fonts and all(f in brand.SERIF for f in fonts)
+    assert fonts == [f for f in brand.SERIF if f in fonts]
+    assert brand.available_fonts(["No Such Font"]) == ["DejaVu Sans"]

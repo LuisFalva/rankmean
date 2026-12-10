@@ -30,8 +30,17 @@ DISCLAIMER = ("For educational purposes only. Not investment advice or an adviso
               "Past performance does not guarantee future results.")
 
 
+def available_fonts(stack=SERIF):
+    """The fonts of the stack installed on this machine, in order. Passing only these to
+    matplotlib avoids one "findfont: not found" warning per text element on Linux runners
+    (Helvetica and Arial are macOS fonts; GitHub's runners use Liberation Sans)."""
+    from matplotlib import font_manager
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    return [f for f in stack if f in installed] or ["DejaVu Sans"]
+
+
 def setup(plt):
-    plt.rcParams["font.family"] = SERIF
+    plt.rcParams["font.family"] = available_fonts()
     plt.rcParams["axes.unicode_minus"] = True
 
 

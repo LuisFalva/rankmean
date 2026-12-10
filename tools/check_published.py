@@ -18,6 +18,8 @@ import pandas as pd
 sys.path.insert(0, os.getcwd())
 import publish  # noqa: E402
 
+NOISE = ("findfont:",)  # library warnings that would push the real reason out of the message
+
 
 def alarm(today, published, reason=""):
     """The alarm message for `today`, or None when there is nothing to report."""
@@ -28,7 +30,8 @@ def alarm(today, published, reason=""):
             else "the publication window closed on day {}, so this month is skipped".format(publish.PUBLISH_BY_DAY))
     msg = "The {} list is not published on day {}: {}.".format(month, today.day, when)
     if reason.strip():
-        msg += "\nLast attempt (publish.py):\n" + "\n".join(reason.strip().splitlines()[-12:])
+        lines = [l for l in reason.strip().splitlines() if not l.startswith(NOISE)]  # keep the reason readable
+        msg += "\nLast attempt (publish.py):\n" + "\n".join(lines[-12:])
     return msg
 
 
