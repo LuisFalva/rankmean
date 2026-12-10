@@ -547,6 +547,7 @@ def methodology_page(has_frontier):
              '<a href="{0}/blob/master/documentation/ARCHITECTURE.md">Architecture</a>'
              '<a href="{0}/blob/master/documentation/DATA.md">Data</a>'
              '<a href="{0}/blob/master/documentation/VALIDATION.md">Validation</a>'
+             '<a href="{0}/blob/master/documentation/EXPERIMENTS.md">Experiments</a>'
              '<a href="{0}/actions/workflows/tests.yml">Test runs</a></p>').format(REPO)
     head = ('<link rel="stylesheet" href="{k}katex.min.css">'
             '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">'

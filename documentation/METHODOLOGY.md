@@ -149,6 +149,7 @@ The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS
 - **Selection and overfitting.** A single rule tested on one history can look better than it is; the published record, not the backtest, is the evidence that matters [8].
 - **Execution.** Returns assume trading at the month-end close used for the signal. The published track record excludes transaction costs; the backtest also reports them net of costs, Eq. (6).
 - **Delistings.** The return of a held security that stops trading is omitted from the average rather than counted as a loss.
+- **Alternatives tested.** Variations of the method that were backtested and not adopted, such as widening the universe to bonds, commodities, real estate and bitcoin, are documented with their results in [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## References
 
