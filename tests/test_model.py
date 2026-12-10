@@ -81,3 +81,15 @@ def test_net_of_costs_charges_turnover(prices):
     assert ((turnover >= 0) & (turnover <= 1)).all()
     assert (net - (gross - 2 * turnover * 0.001)).abs().max() < 1e-12
     assert backtest(prices, top_n=5, est_window=0, cost_bps=0)["port_net"].equals(gross)
+
+
+def test_publication_window():
+    """No list before the first public month, none after day 5, none for a month that is not current."""
+    from datetime import date
+    from publish import publication_window
+    jan = pd.Period("2027-01", "M")
+    assert publication_window(jan, date(2027, 1, 1)) is None
+    assert publication_window(jan, date(2027, 1, 5)) is None
+    assert "Too late" in publication_window(jan, date(2027, 1, 6))
+    assert "starts with" in publication_window(pd.Period("2026-12", "M"), date(2026, 12, 2))
+    assert publication_window(jan, date(2027, 2, 1)) is not None

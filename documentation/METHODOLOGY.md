@@ -120,7 +120,7 @@ A research variant weights the same ten names to minimize variance, using only t
 
 ## 8. Publication protocol
 
-Each list is published once, within the first days of the month, after prices reach the previous month-end (Figure 1).
+Each list is published once, by the fifth day of its month, after prices reach the previous month-end (Figure 1). A list that could not be published by then is skipped rather than published late, since its returns are measured from the previous month-end close.
 
 ```mermaid
 flowchart LR

@@ -2,7 +2,8 @@ name: update
 
 # Recalculates and publishes everything on GitHub's servers, every day:
 # - daily: FRED risk-free rate and up to 25 Alpha Vantage series (cross-check vendor)
-# - days 1-7 of each month: Tiingo prices and, once they reach the previous month-end, the new list
+# - days 1-7 of each month: Tiingo prices; the new list is published once they reach the previous
+#   month-end, and only by day 5 (publish.py refuses later dates to avoid look-ahead)
 # - Mondays: news headlines
 # Then rebuilds the site and, if anything changed, commits and publishes it.
 # Vendor data lives only in the Actions cache, never in the repository.
@@ -72,7 +73,8 @@ jobs:
 
       - name: Primary prices (Tiingo)
         if: steps.plan.outputs.tiingo == 'true'
-        run: python fetch_data.py --source tiingo --max-age-days 20
+        # Refetch anything older than a day, so a month-end close missing on day 1 is picked up on day 2.
+        run: python fetch_data.py --source tiingo --max-age-days 1
 
       - name: Rebuild the price tables from the cache
         run: |

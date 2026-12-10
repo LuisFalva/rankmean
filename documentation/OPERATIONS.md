@@ -7,7 +7,7 @@ Everything runs on GitHub's servers through the [`update`](../.github/workflows/
 | When | What runs | Output |
 |---|---|---|
 | Every day | FRED risk-free rate and up to 25 Alpha Vantage series (the cross-check vendor, limited to 25 requests a day) | Actions cache |
-| Days 1-7 of each month | Tiingo prices (about an hour: 50 at once, the rest when the hourly allowance renews); once they reach the previous month-end, `publish.py` | `track/YYYY-MM.*` |
+| Days 1-7 of each month | Tiingo prices (about an hour: 50 at once, the rest when the hourly allowance renews); once they reach the previous month-end, `publish.py`, which only publishes by day 5 | `track/YYYY-MM.*` |
 | Mondays | `fetch_news.py` | `news/news.json` |
 | After any change | `build_site.py`, then a commit and a GitHub Pages build | `docs/` |
 
@@ -15,7 +15,7 @@ Vendor data is kept in the Actions cache between runs and is never committed. Ev
 
 ## Guarantees
 
-1. **A list is published only after its data is complete.** `publish.py` stops unless prices reach the close of the previous month.
+1. **A list is published only after its data is complete, and only by day 5 of its month.** `publish.py` stops unless prices reach the close of the previous month, and refuses to publish later in the month: returns run from the previous month-end close, so a late list would count days already known. The first public list is January 2027.
 2. **A published list is never rewritten.** `publish.py` refuses to overwrite a month, and the continuous-integration check `tools/check_append_only.py` fails any commit that alters an existing row of `track/picks.csv`.
 3. **Every list can be reproduced.** `track/YYYY-MM.json` records the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. Checking out that commit with the same data reproduces the list.
 4. **Prices are confirmed by a second vendor.** Before each publication the Tiingo series are compared with Alpha Vantage; the manifest records how many series were compared and which, if any, were flagged.

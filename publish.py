@@ -33,6 +33,23 @@ import crosscheck
 from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
+FIRST_LIST = pd.Period("2027-01", "M")  # the public record starts here
+PUBLISH_BY_DAY = 5  # a list is only published in the first days of its month
+
+
+def publication_window(holding, today):
+    """Why a list for `holding` cannot be published on `today`, or None if it can.
+
+    Returns are measured from the previous month-end close, so a list published late in
+    its month would count days already known at publication: that would be look-ahead."""
+    if holding < FIRST_LIST:
+        return "The public record starts with the {} list.".format(FIRST_LIST)
+    if pd.Period(today, "M") != holding:
+        return "Prices end before the {} list is due.".format(holding)
+    if today.day > PUBLISH_BY_DAY:
+        return ("Too late to publish the {} list: lists are published by day {} of their month, "
+                "because returns run from the previous month-end close.".format(holding, PUBLISH_BY_DAY))
+    return None
 
 TRACK = "track"
 PICKS = os.path.join(TRACK, "picks.csv")
@@ -78,9 +95,9 @@ def build():
     res = backtest(load_prices(av=True))
     as_of = res["rank_now"].index[-1]
     holding = as_of.to_period("M") + 1  # the month the list is held
-    current = pd.Period(date.today(), "M")
-    if holding != current:
-        sys.exit("Prices end on {}: last month's close is missing. Run fetch_data.py.".format(as_of.date()))
+    blocked = publication_window(holding, date.today())
+    if blocked and "--dry-run" not in sys.argv:
+        sys.exit(blocked)
 
     log = pd.read_csv(PICKS, parse_dates=["as_of"]) if os.path.exists(PICKS) else pd.DataFrame(columns=["as_of", "rank", "column", "symbol"])
     picks = top_picks(res["rank_now"])
