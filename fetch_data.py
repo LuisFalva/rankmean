@@ -167,6 +167,9 @@ def update_vendor(source, max_age):
         return
     pending = [s for s in SYMBOLS.values() if is_stale(os.path.join(folder, s + ".csv"), max_age)]
     pending.sort(key=lambda s: os.path.getmtime(os.path.join(folder, s + ".csv")) if os.path.exists(os.path.join(folder, s + ".csv")) else 0)
+    if "--first" in sys.argv:  # e.g. the benchmark and the current list, so they are verified first
+        first = [s for s in sys.argv[sys.argv.index("--first") + 1].split(",") if s in pending]
+        pending = first + [s for s in pending if s not in first]
     waits = 0
     i = 0
     while i < len(pending):  # oldest first: when the allowance runs out, the next run resumes here

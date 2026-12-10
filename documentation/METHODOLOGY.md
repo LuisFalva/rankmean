@@ -141,7 +141,7 @@ The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS
 
 **Implementation.** The test suite runs on every change. Performance measures are compared with the independent `empyrical` library to a tolerance of $10^{-9}$; frontier portfolios with the convex solver `cvxpy`, and the grid's maximum Sharpe lies within 1% of the exact tangency portfolio. A look-ahead test alters every price after a given date and confirms that no ranking or return computed before that date changes.
 
-**Data.** Each Tiingo series is compared with Alpha Vantage on monthly returns; a series is flagged if the correlation falls below 0.98 or the median absolute difference exceeds 0.5 percentage points. Both vendors were also compared with the original Bloomberg study data for 2008–2020; U.S.-listed securities matched with a correlation of 1.00, and the over-the-counter ADRs that did not were removed. Details are in [VALIDATION.md](VALIDATION.md).
+**Data.** Each Tiingo series is compared with Alpha Vantage on monthly returns; a series is flagged if the correlation falls below 0.98 or the median absolute difference exceeds 0.5 percentage points. A list is published only if no series is flagged and the second vendor confirms, within 1 percentage point, the latest month of the benchmark and of each of the 10 names; otherwise publication waits, and is skipped after the fifth day of the month. Both vendors were also compared with the original Bloomberg study data for 2008–2020; U.S.-listed securities matched with a correlation of 1.00, and the over-the-counter ADRs that did not were removed. Details are in [VALIDATION.md](VALIDATION.md).
 
 ## 10. Limitations
 

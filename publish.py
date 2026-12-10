@@ -90,6 +90,15 @@ def pct(x):
     return "{:+.1f}%".format(x * 100).replace("-", "−")
 
 
+def cross_check_gate(res, picks, as_of):
+    """Reasons not to publish: a flagged series anywhere in the universe, or a latest month of the
+    benchmark or a list member that the second vendor does not confirm (crosscheck.py)."""
+    primary = pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True)
+    flagged = crosscheck.summary(crosscheck.compare(primary))["series_flagged"]
+    problems = ["{}: history does not match the second vendor".format(s) for s in flagged]
+    return problems + crosscheck.verify_list(primary, [res["bmk"].name] + picks, as_of)
+
+
 def build():
     """Computes this month's list and the real track record."""
     res = backtest(load_prices(av=True))
@@ -98,9 +107,12 @@ def build():
     blocked = publication_window(holding, date.today())
     if blocked and "--dry-run" not in sys.argv:
         sys.exit(blocked)
+    picks = top_picks(res["rank_now"])
+    check = cross_check_gate(res, picks, as_of)
+    if check and "--dry-run" not in sys.argv:
+        sys.exit("Not published: the second price vendor does not confirm the data yet.\n- " + "\n- ".join(check))
 
     log = pd.read_csv(PICKS, parse_dates=["as_of"]) if os.path.exists(PICKS) else pd.DataFrame(columns=["as_of", "rank", "column", "symbol"])
-    picks = top_picks(res["rank_now"])
     if (log["as_of"] == as_of).any():
         published = list(log.loc[log["as_of"] == as_of].sort_values("rank")["column"])
         if published != picks:
@@ -159,7 +171,8 @@ def manifest(d):
                  "prices_sha256": hashlib.sha256(prices).hexdigest(),
                  "first_month": str(res["stocks"].index[0].date()), "last_month": str(res["stocks"].index[-1].date()),
                  "risk_free_rate": "FRED TB3MS (3-month U.S. Treasury bill)" if load_rf(res["stocks"].index)[1] else "not available (0 used)",
-                 "cross_check": crosscheck.summary(crosscheck.compare(pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True)))},
+                 "cross_check": {**crosscheck.summary(crosscheck.compare(pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True))),
+                                 "latest_month_confirmed": "benchmark and every list member, within {:.0f} pp".format(crosscheck.MAX_LAST_GAP * 100)}},
         "parameters": {"top_n": capture_model.TOP_N, "estimation_window_months": capture_model.EST_WINDOW,
                        "cost_bps_per_side": capture_model.COST_BPS, "frontier_window_months": frontier.FRONTIER_WINDOW},
         "signal": {"benchmark": "ACWX", "benchmark_return_in_as_of_month": round(bmk_ret, 6), "regime": regime,

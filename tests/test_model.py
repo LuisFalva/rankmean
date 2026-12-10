@@ -101,3 +101,20 @@ def test_link_tickers():
     out = link_tickers("<td>TSM</td><td>Taiwan</td><td>ZZZZ</td>")
     assert 'href="https://finance.yahoo.com/quote/TSM"' in out and 'rel="noopener noreferrer"' in out
     assert "<td>Taiwan</td>" in out and "<td>ZZZZ</td>" in out
+
+
+def test_verify_list_blocks_unconfirmed_or_different_months():
+    """The latest month of the benchmark and each list member must be confirmed by the second vendor."""
+    import crosscheck
+    idx = pd.date_range("2024-01-31", periods=4, freq="BME")
+    primary = pd.DataFrame({"A": [100, 101, 102, 103.0], "B": [50, 51, 52, 53.0]}, index=idx)
+    same = lambda sym: primary[sym].pct_change(fill_method=None)
+    assert crosscheck.verify_list(primary, ["A", "B"], idx[-1], same) == []
+
+    stale = lambda sym: same(sym).iloc[:-1]  # second vendor has not reached the last month
+    assert all("not yet confirmed" in p for p in crosscheck.verify_list(primary, ["A", "B"], idx[-1], stale))
+    assert len(crosscheck.verify_list(primary, ["A"], idx[-1], lambda sym: None)) == 1
+
+    off = lambda sym: same(sym).where(same(sym).index != idx[-1], same(sym).iloc[-1] + 0.02)  # 2 pp apart
+    problems = crosscheck.verify_list(primary, ["A", "B"], idx[-1], off)
+    assert len(problems) == 2 and "differs by 2.00 pp" in problems[0]

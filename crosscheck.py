@@ -8,7 +8,12 @@ Cross-checks the primary prices (Tiingo, prices.csv) against an independent vend
 Both vendors adjust for dividends and splits, so their monthly returns should agree
 almost exactly. A series is flagged when the correlation falls below MIN_CORR or the
 typical (median) monthly gap exceeds MAX_TYPICAL_GAP. Each publication records the
-summary in its manifest.
+summary in its manifest, and publish.py refuses to publish while:
+- any series in the universe is flagged, or
+- the latest month of the benchmark or of a list member is not confirmed by the second
+  vendor, or differs by more than MAX_LAST_GAP (verify_list).
+
+    python crosscheck.py --list-symbols   # benchmark and current list, to fetch first
 """
 
 import os
@@ -22,6 +27,7 @@ from fetch_data import CACHE, SYMBOLS, monthly
 MIN_CORR = 0.98
 MAX_TYPICAL_GAP = 0.005  # 0.5 percentage points a month
 MIN_MONTHS = 24
+MAX_LAST_GAP = 0.01  # 1 percentage point in the month that sets the list
 
 
 def secondary_returns(symbol, folder=os.path.join(CACHE, "alphavantage")):
@@ -57,6 +63,33 @@ def compare(primary, secondary_of=secondary_returns):
     return rep
 
 
+def verify_list(primary, columns, as_of, secondary_of=secondary_returns):
+    """Problems that block publication: for each column (benchmark and list members), the
+    second vendor must have the return of the month `as_of` and agree within MAX_LAST_GAP."""
+    problems = []
+    for col in columns:
+        sym = SYMBOLS.get(col, col)
+        sec = secondary_of(sym)
+        prim = primary[col].pct_change(fill_method=None)
+        month = pd.Period(as_of, "M")
+        s = sec[sec.index.to_period("M") == month] if sec is not None else pd.Series(dtype=float)
+        p = prim[prim.index.to_period("M") == month]
+        if s.dropna().empty or p.dropna().empty:
+            problems.append("{}: {} not yet confirmed by the second vendor".format(sym, month))
+            continue
+        gap = abs(float(p.dropna().iloc[-1]) - float(s.dropna().iloc[-1]))
+        if gap > MAX_LAST_GAP:
+            problems.append("{}: {} return differs by {:.2f} pp between vendors".format(sym, month, gap * 100))
+    return problems
+
+
+def list_symbols():
+    """Benchmark and the current top list (vendor tickers), in that order."""
+    res = capture_model.backtest(capture_model.load_prices(av=True))
+    cols = [res["bmk"].name] + capture_model.top_picks(res["rank_now"])
+    return [SYMBOLS.get(c, c) for c in cols]
+
+
 def summary(rep):
     checked = rep[rep["correlation"].notna()]
     return {
@@ -71,6 +104,9 @@ def summary(rep):
 
 
 def main():
+    if "--list-symbols" in sys.argv:
+        print(",".join(list_symbols()))
+        return
     primary = pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True)
     rep = compare(primary)
     pd.set_option("display.width", 200)

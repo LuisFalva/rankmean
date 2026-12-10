@@ -16,11 +16,12 @@ Run with `python -m pytest tests`. They use synthetic data, so they need no API 
 | `test_min_variance_matches_cvxpy`, `test_frontier_points_match_cvxpy` | Frontier portfolios match the independent `cvxpy` solver. |
 | `test_monthly_keeps_one_row_per_closed_month` | Vendor data becomes one month-end value per closed month; the current month never enters. |
 | `test_crosscheck_flags_a_diverging_series` | The vendor cross-check flags a series that diverges and passes one that matches. |
+| `test_verify_list_blocks_unconfirmed_or_different_months` | Publication is blocked when the second vendor lacks the latest month of a list member, or differs by more than 1 point in it. |
 | `test_max_sharpe_close_to_cvxpy` | The grid's maximum Sharpe is within 1% of the exact tangency portfolio. |
 
 ## Second-source cross-check (`crosscheck.py`)
 
-Every Tiingo series is compared with Alpha Vantage, an independent vendor, on monthly returns. A series is flagged below a 0.98 correlation or above a 0.5-point typical monthly gap. The result is stored in each publication's manifest and shown on its page.
+Every Tiingo series is compared with Alpha Vantage, an independent vendor, on monthly returns. A series is flagged below a 0.98 correlation or above a 0.5-point typical monthly gap. In addition, the latest month of the benchmark and of each list member must be present at both vendors and agree within 1 percentage point (`crosscheck.verify_list`). Either failure blocks publication. The result is stored in each publication's manifest and shown on its page.
 
 ## Data validation against Bloomberg (`validate_data.py`)
 

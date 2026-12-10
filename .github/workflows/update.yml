@@ -2,8 +2,10 @@ name: update
 
 # Recalculates and publishes everything on GitHub's servers, every day:
 # - daily: FRED risk-free rate and up to 25 Alpha Vantage series (cross-check vendor)
-# - days 1-7 of each month: Tiingo prices; the new list is published once they reach the previous
-#   month-end, and only by day 5 (publish.py refuses later dates to avoid look-ahead)
+# - days 1-7 of each month: Tiingo prices, then Alpha Vantage for the benchmark and the new list
+#   first; the list is published once Tiingo reaches the previous month-end AND Alpha Vantage
+#   confirms that month for the benchmark and every list member, and only by day 5
+#   (publish.py refuses later dates to avoid look-ahead)
 # - Mondays: news headlines
 # Then rebuilds the site and, if anything changed, commits and publishes it.
 # Vendor data lives only in the Actions cache, never in the repository.
@@ -66,10 +68,8 @@ jobs:
           echo "tiingo=$([ "$day" -le 7 ] || [ "${{ inputs.force_tiingo }}" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "news=$([ "$weekday" = 1 ] || [ "${{ inputs.force_news }}" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-      - name: Risk-free rate (FRED) and cross-check vendor (Alpha Vantage)
-        run: |
-          python fetch_data.py --source fred --max-age-days 20
-          python fetch_data.py --source alphavantage --max-age-days 20
+      - name: Risk-free rate (FRED)
+        run: python fetch_data.py --source fred --max-age-days 20
 
       - name: Primary prices (Tiingo)
         if: steps.plan.outputs.tiingo == 'true'
@@ -82,10 +82,21 @@ jobs:
           python fetch_data.py --offline --max-age-days 45
           ls -la prices.csv 2>/dev/null || echo "prices.csv not available yet"
 
+      - name: Cross-check vendor (Alpha Vantage)
+        run: |
+          if [ "${{ steps.plan.outputs.tiingo }}" = "true" ] && [ -f prices.csv ]; then
+            # Publication week: refresh daily, the benchmark and the current list first.
+            first=$(python crosscheck.py --list-symbols 2>/dev/null || true)
+            python fetch_data.py --source alphavantage --max-age-days 1 --first "$first"
+          else
+            python fetch_data.py --source alphavantage --max-age-days 20
+          fi
+
       - name: Publish this month's list
         if: hashFiles('prices.csv') != ''
         run: |
-          # Stops without changes when prices do not reach last month-end or the month is already published.
+          # Stops without changes when prices do not reach last month-end, the second vendor does not
+          # confirm the data yet, the publication window has passed or the month is already published.
           python publish.py || echo "No new list today."
 
       - name: News

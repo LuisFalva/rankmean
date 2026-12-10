@@ -4,6 +4,7 @@ All changes that affect how lists are computed or published. Dates are when the 
 
 ## 2026-12-10
 
+- **Changed:** the Alpha Vantage cross-check now blocks publication: no list is published while any series is flagged, or while the latest month of the benchmark or of a list member is unconfirmed or differs by more than 1 percentage point. During days 1-7 Alpha Vantage is refreshed daily, benchmark and list first.
 - **Added:** every ticker in the site's tables links to its Yahoo Finance quote page (opens in a new tab).
 - **Changed:** lists are published only by day 5 of their month, and the public record starts with January 2027 (`publish.publication_window`).
 - **Added:** Sortino ratio on the efficient frontier page (cards, panel, tables, tooltips), computed with the same formula as the backtest. It does not affect how lists are chosen.

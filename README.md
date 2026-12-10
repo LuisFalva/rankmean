@@ -27,7 +27,7 @@ The full specification, with every formula and the function that implements it, 
 | **Reproducible publications.** Each list ships a manifest with the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. | `track/YYYY-MM.json`, [OPERATIONS.md](documentation/OPERATIONS.md) |
 | **Real track record.** Results shown on the site come from the published lists, never from the backtest. | [`publish.py`](publish.py) |
 | **Independent checks.** Metrics are tested against `empyrical` and the efficient frontier against `cvxpy`; a look-ahead test proves no future data is used. Tests run on every push. | [`tests/`](tests), [VALIDATION.md](documentation/VALIDATION.md) |
-| **Two independent price sources.** Tiingo prices are confirmed against Alpha Vantage before every publication, and both were validated against Bloomberg; series that fail are removed and documented. | [`crosscheck.py`](crosscheck.py), [`validate_data.py`](validate_data.py), [DATA.md](documentation/DATA.md) |
+| **Two independent price sources.** Tiingo prices must be confirmed by Alpha Vantage, or the list is not published; and both were validated against Bloomberg; series that fail are removed and documented. | [`crosscheck.py`](crosscheck.py), [`validate_data.py`](validate_data.py), [DATA.md](documentation/DATA.md) |
 | **Documented changes.** Every change to how lists are computed is logged. | [CHANGELOG.md](CHANGELOG.md) |
 | **Fixed schedule.** Prices are refreshed and the list published in the first days of every month. | [OPERATIONS.md](documentation/OPERATIONS.md) |
 
