@@ -20,6 +20,7 @@ from datetime import date
 import pandas as pd
 
 from fetch_data import SYMBOLS
+import frontier
 from model1 import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe y Sortino con menos meses no dicen nada
@@ -100,6 +101,7 @@ def build():
         "as_of": as_of, "holding": holding, "log": log, "n_universe": stocks.shape[1],
         "picks": [(SYMBOLS[c], NAMES.get(SYMBOLS[c], SYMBOLS[c])) for c in picks],
         "hist": pd.DataFrame(rows, columns=["periodo", "modelo", "benchmark", "universo", "rf"]),
+        "frontier": frontier.compute(res),
     }
 
 
@@ -139,6 +141,14 @@ def render_md(d):
         lines.append("")
         if len(hist) < MIN_MONTHS_RATIOS:
             lines += ["Sharpe y Sortino se muestran a partir de {} meses de historial.".format(MIN_MONTHS_RATIOS), ""]
+    f = d["frontier"]
+    sh = {k: frontier.sharpe_of(f[k], f["rf"]) for k in ["equal", "max_sharpe", "market"]}
+    lines += ["## Frontera eficiente", "",
+              "![Frontera eficiente de la lista]({}-frontera.png)".format(d["holding"]), "",
+              "Con los últimos {} meses, la lista con peso igual tiene un Sharpe esperado de **{:.2f}**, contra **{:.2f}** "
+              "de la mejor combinación posible de las mismas acciones (máximo Sharpe) y **{:.2f}** del mercado global. "
+              "Los rendimientos esperados salen del pasado: la frontera sirve para comparar riesgo y rendimiento, "
+              "no para fijar pesos.".format(f["months"], sh["equal"], sh["max_sharpe"], sh["market"]).replace("-", "−"), ""]
     lines += ["**Método:** " + METODO, "", "*{}*".format(DISCLAIMER), ""]
     return "\n".join(lines)
 
@@ -239,7 +249,8 @@ def main():
     if dry:
         print(text)
         render_png(d, "muestra.png")
-        print("imagen: muestra.png")
+        frontier.render_png(d["frontier"], "muestra-frontera.png")
+        print("imagen: muestra.png, muestra-frontera.png")
         return
     os.makedirs(TRACK, exist_ok=True)
     out = os.path.join(TRACK, "{}.md".format(d["holding"]))
@@ -248,6 +259,7 @@ def main():
         return
     d["log"].assign(as_of=pd.to_datetime(d["log"]["as_of"]).dt.date).to_csv(PICKS, index=False)
     render_png(d, os.path.join(TRACK, "{}.png".format(d["holding"])))
+    frontier.render_png(d["frontier"], os.path.join(TRACK, "{}-frontera.png".format(d["holding"])))
     open(out, "w").write(text)
     print("publicado", out)
 

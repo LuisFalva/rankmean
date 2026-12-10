@@ -1,0 +1,483 @@
+<title>Frontera rankmean</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una sola lámina de análisis; gráfica grande a la izquierda, panel de la cartera a la derecha, lectura y datos abajo. */
+:root {
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --fg: #151a22;
+  --muted: #5b6372;
+  --faint: #9aa2b1;
+  --line: #e2e6ee;
+  --grid: #edf0f5;
+  --list: #257de0;
+  --market: #f47230;
+  --minvar: #00b894;
+  --stock: #a7afbd;
+  --cloud-lo: #e6e1f7;
+  --cloud-hi: #4b3aa8;
+  --focus: #257de0;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --faint: #6b7381;
+    --line: #262c36; --grid: #1d222a; --list: #338ced; --market: #e76624; --minvar: #00a888;
+    --stock: #6f7888; --cloud-lo: #2a2542; --cloud-hi: #b5a8f6; --focus: #338ced; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --faint: #6b7381;
+  --line: #262c36; --grid: #1d222a; --list: #338ced; --market: #e76624; --minvar: #00a888;
+  --stock: #6f7888; --cloud-lo: #2a2542; --cloud-hi: #b5a8f6; --focus: #338ced; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1240px; margin: 0 auto;
+  padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 10px; max-width: 70ch; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); font-size: 16px; }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+
+/* Las tres carteras de referencia: hacen de leyenda y de resumen. */
+.refs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ref { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
+.ref-head { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.dot.ring { background: transparent; border: 2.5px solid var(--fg); }
+.ref-value { font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.ref-value small { font-family: var(--body); font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+.ref-sub { font-size: 12.5px; color: var(--muted); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 3px; gap: 2px; }
+.seg button { font: 500 13px var(--body); color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.toggle input { accent-color: var(--fg); width: 15px; height: 15px; }
+.ctl-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 10px; min-width: 0; }
+.plot { position: relative; width: 100%; aspect-ratio: 4 / 3; max-width: 100%; }
+.plot canvas, .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plot svg { overflow: visible; touch-action: none; }
+.chart figcaption { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 12px; color: var(--muted); padding: 8px 4px 0; }
+.ramp { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--cloud-lo), var(--cloud-hi)); vertical-align: middle; margin: 0 6px; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.key svg { width: 26px; height: 8px; overflow: visible; }
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 2; min-width: 170px;
+  background: var(--fg); color: var(--bg); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.4;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18); transform: translate(-50%, calc(-100% - 14px));
+}
+.tip b { display: block; font-family: var(--display); font-size: 14px; }
+.tip .row { display: flex; justify-content: space-between; gap: 14px; }
+.tip .row span:first-child { opacity: .72; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel p { margin: 0; font-size: 13px; color: var(--muted); }
+.slider-row { display: grid; gap: 6px; }
+.slider-row label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+input[type="range"] { width: 100%; accent-color: var(--fg); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { font: 500 12.5px var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.quick button[aria-pressed="true"] { border-color: var(--fg); background: var(--grid); }
+.quick .dot { width: 9px; height: 9px; }
+.quick .dot.ring { border-width: 2px; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-block: 1px solid var(--line); padding-block: 12px; }
+.metric span { display: block; font-size: 11.5px; color: var(--muted); }
+.metric strong { font-family: var(--mono); font-size: 18px; font-weight: 500; }
+.weights { display: grid; gap: 7px; }
+.w-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 48px; gap: 8px; align-items: center; font-size: 12.5px; }
+.w-row .sym { font-weight: 600; }
+.w-row .bar { height: 16px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; }
+.w-row .bar i { position: absolute; inset: 0 auto 0 0; background: var(--fg); border-radius: 0 3px 3px 0; transition: width .25s ease; }
+.w-row .bar em { position: absolute; left: 6px; top: 0; font-style: normal; font-size: 11px; line-height: 16px; color: var(--muted); mix-blend-mode: normal; white-space: nowrap; }
+.w-row .pct { text-align: right; }
+.w-row.zero { opacity: .45; }
+
+.read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.read div { display: grid; gap: 6px; min-width: 0; }
+.read h3 { margin: 0; font-family: var(--display); font-size: 16px; }
+.read p { margin: 0; font-size: 14px; color: var(--muted); max-width: 46ch; }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 620px; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; }
+footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
+
+@media (max-width: 960px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .read { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .refs { grid-template-columns: minmax(0, 1fr); }
+  .plot { aspect-ratio: 4 / 4.4; }
+  .ref-value { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .w-row .bar i { transition: none; } }
+</style>
+
+<main class="wrap">
+  <header>
+    <p class="eyebrow">rankmean · <span id="asof"></span></p>
+    <h1>¿Qué tan lejos está la lista de su mejor combinación?</h1>
+    <p class="lede">Cada punto de la nube es una forma distinta de repartir el dinero entre las <span id="n-list"></span> acciones de la lista del mes. La línea continua es la frontera eficiente: para cada nivel de riesgo, el mayor rendimiento esperado posible con esas acciones.</p>
+  </header>
+
+  <section class="refs" aria-label="Carteras de referencia">
+    <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--list)"></span>Lista con peso igual</div><div class="ref-value num" id="ref-equal"></div><div class="ref-sub num" id="ref-equal-sub"></div></div>
+    <div class="ref"><div class="ref-head"><span class="dot ring"></span>Máximo Sharpe (mismas acciones)</div><div class="ref-value num" id="ref-max"></div><div class="ref-sub num" id="ref-max-sub"></div></div>
+    <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--market)"></span>Mercado global (ACWX)</div><div class="ref-value num" id="ref-market"></div><div class="ref-sub num" id="ref-market-sub"></div></div>
+  </section>
+
+  <div class="controls">
+    <span class="ctl-label">Datos de</span>
+    <div class="seg" role="group" aria-label="Ventana de estimación" id="win"></div>
+    <label class="toggle"><input type="checkbox" id="t-cloud" checked> Nube de carteras</label>
+    <label class="toggle"><input type="checkbox" id="t-uni" checked> Frontera del universo</label>
+    <label class="toggle"><input type="checkbox" id="t-cml" checked> Línea del mercado de capitales</label>
+  </div>
+
+  <div class="stage">
+    <figure class="chart">
+      <div class="plot" id="plot">
+        <canvas id="cloud" aria-hidden="true"></canvas>
+        <svg id="svg" role="img" aria-label="Frontera eficiente: rendimiento anual esperado contra volatilidad anual"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <figcaption>
+        <span class="key" id="key-cloud">Sharpe de cada combinación: bajo<span class="ramp"></span>alto</span>
+        <span class="key"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--fg)" stroke-width="2"></line></svg>Frontera de la lista</span>
+        <span class="key" id="key-uni"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"></line></svg><span id="uni-label"></span></span>
+        <span class="key" id="key-cml"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3"></line></svg>Mercado de capitales</span>
+      </figcaption>
+    </figure>
+
+    <aside class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title">Recorre la frontera</h2>
+      <p>Mueve el riesgo para ver cómo cambia el reparto. Hacia la derecha, más rendimiento esperado a cambio de más volatilidad.</p>
+      <div class="slider-row">
+        <label for="risk"><span>Riesgo objetivo</span><span class="num" id="risk-out"></span></label>
+        <input type="range" id="risk" min="0" max="1" step="1" value="0">
+      </div>
+      <div class="quick" role="group" aria-label="Carteras de referencia">
+        <button type="button" data-pick="min"><span class="dot" style="background:var(--minvar)"></span>Mínima varianza</button>
+        <button type="button" data-pick="max"><span class="dot ring"></span>Máximo Sharpe</button>
+        <button type="button" data-pick="equal"><span class="dot" style="background:var(--list)"></span>Peso igual</button>
+      </div>
+      <div class="metrics">
+        <div class="metric"><span>Rend. esperado</span><strong id="m-ret"></strong></div>
+        <div class="metric"><span>Volatilidad</span><strong id="m-vol"></strong></div>
+        <div class="metric"><span>Sharpe</span><strong id="m-sharpe"></strong></div>
+      </div>
+      <div class="weights" id="weights" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <section class="read" aria-label="Cómo leer la gráfica">
+    <div><h3>La nube</h3><p>Miles de repartos al azar entre las acciones de la lista. Los más oscuros pagan más rendimiento por cada punto de volatilidad, es decir, tienen mayor Sharpe.</p></div>
+    <div><h3>La frontera</h3><p>Nada queda por encima de la línea continua. La línea punteada es la frontera de todo el universo: si está muy por arriba, la lista deja fuera combinaciones mejores.</p></div>
+    <div><h3>El mercado de capitales</h3><p>La recta que sale de la tasa libre de riesgo y toca la frontera en el máximo Sharpe. Combinar esa cartera con bonos da cualquier punto de la recta.</p></div>
+  </section>
+
+  <details>
+    <summary>Ver los datos en tabla</summary>
+    <div class="table-wrap"><table id="table"></table></div>
+  </details>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = (id) => document.getElementById(id);
+const pct = (x, d = 1) => (x * 100).toFixed(d).replace("-", "−") + "%";
+const sig = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%";
+const fix2 = (x) => x.toFixed(2).replace("-", "−");
+const WIN_LABEL = { "36": "3 años", "60": "5 años", "120": "10 años" };
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const state = { win: DATA.windows["60"] ? "60" : Object.keys(DATA.windows)[0], cloud: true, uni: true, cml: true, sel: "frontier", idx: 0 };
+let D, cloudCache = {}, geom = null, hoverIdx = null;
+
+/* ---------- datos derivados ---------- */
+function sharpe(p) { return (p.ret - D.rf) / p.vol; }
+function maxIdx() { let b = 0; D.curve.forEach((p, i) => { if (sharpe(p) > sharpe(D.curve[b])) b = i; }); return b; }
+
+// Generador con semilla: la nube no cambia entre recargas.
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gamma(a, r) {
+  if (a < 1) return gamma(a + 1, r) * Math.pow(r(), 1 / a);
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    let x, v;
+    do { x = Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r()); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v; const u = r();
+    if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+function cloud() {
+  if (cloudCache[state.win]) return cloudCache[state.win];
+  const r = rng(Number(state.win) * 7919), n = D.mu.length, pts = [];
+  for (let k = 0; k < 4000; k++) {
+    const a = k % 3 === 0 ? 0.25 : 1; // una parte concentrada para llenar los bordes
+    const w = Array.from({ length: n }, () => gamma(a, r)); const s = w.reduce((x, y) => x + y, 0);
+    let ret = 0, v = 0;
+    for (let i = 0; i < n; i++) { w[i] /= s; ret += w[i] * D.mu[i]; }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) v += w[i] * w[j] * D.cov[i][j];
+    pts.push({ vol: Math.sqrt(v), ret });
+  }
+  return (cloudCache[state.win] = pts);
+}
+function selected() {
+  if (state.sel === "equal") return { ...D.equal, label: "Lista con peso igual" };
+  const p = D.curve[state.idx];
+  const label = state.idx === 0 ? "Mínima varianza" : state.idx === maxIdx() ? "Máximo Sharpe" : "Punto de la frontera";
+  return { ...p, label };
+}
+
+/* ---------- escalas ---------- */
+function nice(lo, hi, n) {
+  const span = hi - lo, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || 10 * mag;
+  const ticks = []; for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(+t.toFixed(10));
+  return ticks;
+}
+function extents() {
+  const pts = [...D.curve, D.equal, D.market, ...D.vol.map((v, i) => ({ vol: v, ret: D.mu[i] }))];
+  if (state.uni) pts.push(...D.universe_curve);
+  let x0 = Math.min(...pts.map((p) => p.vol)), x1 = Math.max(...pts.map((p) => p.vol));
+  let y0 = Math.min(...pts.map((p) => p.ret)), y1 = Math.max(...pts.map((p) => p.ret));
+  if (state.cml) x0 = Math.min(x0, 0);
+  const px = (x1 - x0) * 0.06, py = (y1 - y0) * 0.08;
+  return { x0: Math.max(0, x0 - px), x1: x1 + px, y0: Math.min(y0 - py, state.cml ? D.rf : y0), y1: y1 + py };
+}
+
+/* ---------- dibujo ---------- */
+function draw() {
+  D = DATA.windows[state.win];
+  const box = $("plot").getBoundingClientRect(), W = box.width, H = box.height;
+  const narrow = W < 520;
+  const m = { t: 14, r: narrow ? 64 : 120, b: 40, l: 46 };
+  const e = extents();
+  const sx = (v) => m.l + ((v - e.x0) / (e.x1 - e.x0)) * (W - m.l - m.r);
+  const sy = (v) => H - m.b - ((v - e.y0) / (e.y1 - e.y0)) * (H - m.t - m.b);
+  geom = { sx, sy, W, H, m, e };
+
+  // Nube en canvas.
+  const cv = $("cloud"), dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (state.cloud) {
+    const pts = cloud(), sh = pts.map(sharpe), lo = Math.min(...sh), hi = Math.max(...sh);
+    const c0 = hex(css("--cloud-lo")), c1 = hex(css("--cloud-hi"));
+    pts.map((p, i) => [p, (sh[i] - lo) / (hi - lo || 1)]).sort((a, b) => a[1] - b[1]).forEach(([p, t]) => {
+      ctx.fillStyle = `rgba(${mix(c0, c1, t).join(",")},0.75)`;
+      ctx.beginPath(); ctx.arc(sx(p.vol), sy(p.ret), 2.1, 0, 2 * Math.PI); ctx.fill();
+    });
+  }
+
+  const s = [];
+  s.push(`<defs><clipPath id="clip"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"></rect></clipPath></defs>`);
+  // Rejilla y ejes.
+  nice(e.x0 * 100, e.x1 * 100, narrow ? 5 : 8).forEach((t) => {
+    const x = sx(t / 100);
+    s.push(`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"></line>`);
+    s.push(`<text x="${x}" y="${H - m.b + 18}" text-anchor="middle" font-size="11" fill="var(--muted)" class="num">${t}%</text>`);
+  });
+  nice(e.y0 * 100, e.y1 * 100, 6).forEach((t) => {
+    const y = sy(t / 100);
+    s.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${t === 0 ? "var(--faint)" : "var(--grid)"}"></line>`);
+    s.push(`<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)" class="num">${String(t).replace("-", "−")}%</text>`);
+  });
+  s.push(`<text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11.5" fill="var(--muted)">Volatilidad anual →</text>`);
+  s.push(`<text x="${m.l}" y="${m.t - 2}" font-size="11.5" fill="var(--muted)" dy="-2">↑ Rendimiento anual esperado</text>`);
+
+  s.push(`<g clip-path="url(#clip)">`);
+  // Universo: acciones y frontera.
+  if (state.uni) {
+    D.universe_points.forEach((p) => {
+      if (D.symbols.includes(p.sym)) return;
+      s.push(`<circle cx="${sx(p.vol)}" cy="${sy(p.ret)}" r="2.6" fill="none" stroke="var(--faint)" stroke-width="1"></circle>`);
+    });
+    s.push(`<path d="${path(D.universe_curve)}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"></path>`);
+  }
+  // Línea del mercado de capitales: de (0, rf) por el máximo Sharpe.
+  if (state.cml) {
+    const p = D.curve[maxIdx()], slope = (p.ret - D.rf) / p.vol;
+    s.push(`<line x1="${sx(0)}" y1="${sy(D.rf)}" x2="${sx(e.x1)}" y2="${sy(D.rf + slope * e.x1)}" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3.5"></line>`);
+  }
+  // Frontera de la lista.
+  s.push(`<path d="${path(D.curve)}" fill="none" stroke="var(--fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>`);
+  s.push(`</g>`);
+
+  // Acciones de la lista.
+  D.symbols.forEach((sym, i) => {
+    const x = sx(D.vol[i]), y = sy(D.mu[i]);
+    s.push(`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--stock)" stroke="var(--surface)" stroke-width="1.5"></circle>`);
+    s.push(`<text class="halo" x="${x + 7}" y="${y + 4}" font-size="11" fill="var(--muted)">${sym}</text>`);
+  });
+
+  // Carteras de referencia, con etiquetas que no se enciman.
+  const refs = [
+    { p: D.curve[0], label: "Mínima varianza", fill: "var(--minvar)" },
+    { p: D.equal, label: "Peso igual", fill: "var(--list)" },
+    { p: D.market, label: "Mercado (ACWX)", fill: "var(--market)" },
+    { p: D.curve[maxIdx()], label: "Máximo Sharpe", ring: true },
+  ].map((r) => ({ ...r, x: sx(r.p.vol), y: sy(r.p.ret) }));
+  const leftSide = refs.filter((r) => r.label.startsWith("Mercado"));
+  const rightSide = refs.filter((r) => !r.label.startsWith("Mercado"));
+  [rightSide, leftSide].forEach((group) => {
+    group.sort((a, b) => a.y - b.y); let last = -Infinity;
+    group.forEach((r) => { r.ly = Math.max(r.y, last + 15); last = r.ly; });
+  });
+  refs.forEach((r) => {
+    s.push(r.ring
+      ? `<circle cx="${r.x}" cy="${r.y}" r="7" fill="var(--surface)" stroke="var(--fg)" stroke-width="2.5"></circle>`
+      : `<circle cx="${r.x}" cy="${r.y}" r="7" fill="${r.fill}" stroke="var(--surface)" stroke-width="2"></circle>`);
+    const left = r.label.startsWith("Mercado");
+    s.push(`<text x="${r.x + (left ? -12 : 12)}" y="${r.ly + 4}" text-anchor="${left ? "end" : "start"}" font-size="12" font-weight="600" fill="var(--fg)" class="halo">${r.label}</text>`);
+  });
+
+  // Cartera seleccionada.
+  const sel = selected();
+  const x = sx(sel.vol), y = sy(sel.ret);
+  s.push(`<line x1="${x}" x2="${x}" y1="${y}" y2="${H - m.b}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"></line>`);
+  s.push(`<line x1="${m.l}" x2="${x}" y1="${y}" y2="${y}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"></line>`);
+  s.push(`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="var(--fg)" stroke-width="1.5" opacity=".9"></circle>`);
+  if (hoverIdx !== null && state.sel !== "equal" && hoverIdx !== state.idx) {
+    const h = D.curve[hoverIdx];
+    s.push(`<circle cx="${sx(h.vol)}" cy="${sy(h.ret)}" r="5" fill="var(--fg)"></circle>`);
+  }
+  s.push(`<rect id="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"></rect>`);
+  $("svg").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  $("svg").innerHTML = s.join("");
+}
+function path(pts) { return pts.map((p, i) => `${i ? "L" : "M"}${geom.sx(p.vol).toFixed(1)},${geom.sy(p.ret).toFixed(1)}`).join(""); }
+function hex(h) { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+
+/* ---------- panel ---------- */
+function panel() {
+  const sel = selected(), n = D.symbols.length;
+  const w = state.sel === "equal" ? Array(n).fill(1 / n) : D.curve[state.idx].w;
+  $("m-ret").textContent = sig(sel.ret);
+  $("m-vol").textContent = pct(sel.vol);
+  $("m-sharpe").textContent = fix2(sharpe(sel));
+  $("risk").max = D.curve.length - 1;
+  $("risk").value = state.idx;
+  $("risk-out").textContent = pct((state.sel === "equal" ? D.equal : D.curve[state.idx]).vol);
+  const mi = maxIdx();
+  document.querySelectorAll("[data-pick]").forEach((b) => {
+    const k = b.dataset.pick;
+    b.setAttribute("aria-pressed", String(k === "equal" ? state.sel === "equal" : state.sel !== "equal" && state.idx === (k === "min" ? 0 : mi)));
+  });
+  const rows = D.symbols.map((s, i) => ({ s, name: DATA.names[s] || s, w: w[i] })).sort((a, b) => b.w - a.w);
+  $("weights").innerHTML = rows.map((r) => `
+    <div class="w-row${r.w < 0.005 ? " zero" : ""}">
+      <span class="sym">${r.s}</span>
+      <span class="bar" title="${r.name}"><i style="width:${(r.w * 100).toFixed(1)}%"></i><em style="left:${Math.min(r.w * 100 + 2, 60).toFixed(1)}%">${r.name}</em></span>
+      <span class="pct num">${(r.w * 100).toFixed(1)}%</span>
+    </div>`).join("");
+}
+
+function summary() {
+  $("asof").textContent = `datos al ${D.as_of} · ${D.months} meses`;
+  $("n-list").textContent = D.symbols.length;
+  const set = (id, p) => { $(id).innerHTML = `${fix2(sharpe(p))}<small>Sharpe</small>`; $(id + "-sub").textContent = `${sig(p.ret)} al año · volatilidad ${pct(p.vol)}`; };
+  set("ref-equal", D.equal); set("ref-max", D.curve[maxIdx()]); set("ref-market", D.market);
+  $("uni-label").textContent = `Frontera de las ${D.universe_size} del universo`;
+  $("foot").textContent = `Rendimientos y covarianzas estimados con los últimos ${D.months} meses de precios mensuales ajustados por dividendos; sin ventas en corto; tasa libre de riesgo ${pct(D.rf)}${D.has_rf ? " (bono del Tesoro de EE. UU. a 3 meses)" : " (sin datos de tasa: se usa 0)"}. La frontera depende mucho de los rendimientos pasados: sirve para comparar riesgo y rendimiento, no para fijar pesos. Contenido educativo; no es una recomendación de inversión.`;
+  const mi = maxIdx();
+  const port = [["Lista con peso igual", D.equal], ["Mínima varianza", D.curve[0]], ["Máximo Sharpe", D.curve[mi]], ["Mercado global (ACWX)", D.market]];
+  $("table").innerHTML = `<thead><tr><th>Símbolo</th><th>Nombre</th><th>Rend. esperado</th><th>Volatilidad</th><th>Sharpe</th><th>Peso mín. varianza</th><th>Peso máx. Sharpe</th></tr></thead><tbody>` +
+    D.symbols.map((s, i) => `<tr><td>${s}</td><td>${DATA.names[s] || s}</td><td class="num">${sig(D.mu[i])}</td><td class="num">${pct(D.vol[i])}</td><td class="num">${fix2((D.mu[i] - D.rf) / D.vol[i])}</td><td class="num">${pct(D.curve[0].w[i])}</td><td class="num">${pct(D.curve[mi].w[i])}</td></tr>`).join("") +
+    port.map(([n, p]) => `<tr><td colspan="2"><strong>${n}</strong></td><td class="num">${sig(p.ret)}</td><td class="num">${pct(p.vol)}</td><td class="num">${fix2(sharpe(p))}</td><td></td><td></td></tr>`).join("") + `</tbody>`;
+}
+
+/* ---------- interacción ---------- */
+function targets() {
+  const t = D.symbols.map((s, i) => ({ vol: D.vol[i], ret: D.mu[i], title: `${s} · ${DATA.names[s] || s}`, note: "Acción de la lista" }));
+  t.push({ ...D.equal, title: "Lista con peso igual", note: `${D.symbols.length} acciones al mismo peso` });
+  t.push({ ...D.market, title: "Mercado global (ACWX)", note: "Referencia" });
+  t.push({ ...D.curve[0], title: "Mínima varianza", note: "Inicio de la frontera" });
+  t.push({ ...D.curve[maxIdx()], title: "Máximo Sharpe", note: "Mejor rendimiento por unidad de riesgo" });
+  if (state.uni) D.universe_points.forEach((p) => { if (!D.symbols.includes(p.sym)) t.push({ ...p, title: `${p.sym} · ${DATA.names[p.sym] || p.sym}`, note: "Fuera de la lista" }); });
+  return t;
+}
+function showTip(px, py, title, note, p) {
+  const tip = $("tip");
+  tip.innerHTML = `<b>${title}</b>${note ? `<div style="opacity:.72">${note}</div>` : ""}<div class="row"><span>Rend. esperado</span><span class="num">${sig(p.ret)}</span></div><div class="row"><span>Volatilidad</span><span class="num">${pct(p.vol)}</span></div><div class="row"><span>Sharpe</span><span class="num">${fix2(sharpe(p))}</span></div>`;
+  tip.hidden = false;
+  const W = geom.W;
+  tip.style.left = Math.min(Math.max(px, 95), W - 95) + "px";
+  tip.style.top = py + "px";
+}
+function onMove(ev) {
+  const r = $("svg").getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+  let best = null, bd = 14;
+  targets().forEach((t) => { const d = Math.hypot(geom.sx(t.vol) - px, geom.sy(t.ret) - py); if (d < bd) { bd = d; best = t; } });
+  let fi = null, fd = 16;
+  D.curve.forEach((p, i) => { const d = Math.hypot(geom.sx(p.vol) - px, geom.sy(p.ret) - py); if (d < fd) { fd = d; fi = i; } });
+  const prev = hoverIdx;
+  if (best) { hoverIdx = null; showTip(geom.sx(best.vol), geom.sy(best.ret), best.title, best.note, best); $("svg").style.cursor = "default"; }
+  else if (fi !== null) { hoverIdx = fi; const p = D.curve[fi]; showTip(geom.sx(p.vol), geom.sy(p.ret), "Frontera eficiente", "Haz clic para ver sus pesos", p); $("svg").style.cursor = "pointer"; }
+  else { hoverIdx = null; $("tip").hidden = true; $("svg").style.cursor = "default"; }
+  if (prev !== hoverIdx) draw();
+}
+function onClick() { if (hoverIdx !== null) { state.sel = "frontier"; state.idx = hoverIdx; hoverIdx = null; render(); } }
+
+function render() { D = DATA.windows[state.win]; draw(); panel(); summary(); }
+
+function init() {
+  $("win").innerHTML = Object.keys(DATA.windows).map((w) => `<button type="button" data-win="${w}" aria-pressed="${w === state.win}">${WIN_LABEL[w] || w + " meses"}</button>`).join("");
+  $("win").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    state.win = b.dataset.win;
+    document.querySelectorAll("#win button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    D = DATA.windows[state.win];
+    if (state.sel !== "equal") state.idx = maxIdx();
+    render();
+  });
+  [["t-cloud", "cloud", "key-cloud"], ["t-uni", "uni", "key-uni"], ["t-cml", "cml", "key-cml"]].forEach(([id, k, key]) => {
+    $(id).addEventListener("change", (e) => { state[k] = e.target.checked; $(key).style.opacity = e.target.checked ? 1 : 0.35; draw(); });
+  });
+  $("risk").addEventListener("input", (e) => { state.sel = "frontier"; state.idx = Number(e.target.value); draw(); panel(); });
+  document.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.pick;
+    if (k === "equal") state.sel = "equal"; else { state.sel = "frontier"; state.idx = k === "min" ? 0 : maxIdx(); }
+    draw(); panel();
+  }));
+  $("svg").addEventListener("pointermove", onMove);
+  $("svg").addEventListener("pointerleave", () => { $("tip").hidden = true; if (hoverIdx !== null) { hoverIdx = null; draw(); } });
+  $("svg").addEventListener("click", onClick);
+  new ResizeObserver(() => draw()).observe($("plot"));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw());
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  D = DATA.windows[state.win];
+  state.idx = maxIdx();
+  render();
+}
+init();
+</script>
