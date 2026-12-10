@@ -297,8 +297,40 @@ PAPER_CSS = """
   .paper table { font-size: 14px; }
   .paper th, .paper td { padding: 4px 6px; }
 }
+/* Full-width layout: contents | text at reading measure | margin column. */
+.paper-top .paper { max-width: 46rem; }
+.paper-layout { display: grid; grid-template-columns: 200px minmax(0, 37.5rem) 220px; justify-content: space-between; gap: 40px; align-items: start; margin-top: 8px; }
+.paper-layout .paper-body { max-width: none; margin: 0; }
+.paper-layout .paper-body > h2:first-child { margin-top: 0.4em; }
+.paper-toc, .paper-margin { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); font-family: var(--body); font-size: 13.5px; line-height: 1.45; }
+.paper-toc h3, .paper-margin h3 { font: 600 11.5px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.paper-toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; border-left: 1px solid var(--line); }
+.paper-toc a { display: block; padding: 4px 0 4px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; }
+.paper-toc a:hover { color: var(--fg); }
+.paper-toc a[aria-current] { color: var(--fg); border-left-color: var(--fg); }
+.paper-margin { display: grid; gap: 22px; }
+.margin-block { display: grid; gap: 8px; }
+.cite-text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); max-width: none; overflow-wrap: anywhere; }
+.paper-margin, .paper-toc { min-width: 0; }
+.cite-text em { font-style: italic; }
+.copy-cite { justify-self: start; font: 500 12.5px var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.copy-cite:hover { border-color: var(--fg); }
+.doc-links { display: grid !important; gap: 6px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; justify-content: start !important; text-align: left !important; font-size: 13.5px !important; }
+.doc-links a { color: var(--muted); }
+.doc-links a:hover { color: var(--fg); }
+@media (max-width: 1180px) {
+  .paper-layout { grid-template-columns: 190px minmax(0, 37.5rem); justify-content: center; gap: 36px; }
+  .paper-margin { grid-column: 2; position: static; grid-template-columns: 1fr 1fr; gap: 24px; border-top: 0.75px solid var(--line); padding-top: 18px; }
+}
+@media (max-width: 860px) {
+  .paper-layout { grid-template-columns: minmax(0, 1fr); }
+  .paper-toc { display: none; }
+  .paper-margin { grid-column: 1; grid-template-columns: 1fr; }
+}
 @media print {
   @page { margin: 2.5cm; }
+  .paper-toc, .paper-margin { display: none !important; }
+  .paper-layout { display: block; }
   .site-nav, footer, .paper-tools { display: none !important; }
   .paper { font-size: 11pt; max-width: none; --ink: #000; --ink2: #333; --rule: #000; --link: #000; }
   .paper h2 { break-after: avoid; }
@@ -382,6 +414,39 @@ def paper_html():
     return html
 
 
+def paper_layout(html, tools):
+    """Full-width layout: title and abstract across the top; below, a sticky table of contents,
+    the text at reading measure, and a margin column with the citation and the technical documents."""
+    head_end = html.index("</section>", html.index('<section class="abstract">')) + len("</section>")
+    top, body = html[:head_end], html[head_end:]
+    toc = "".join('<li><a href="#{}">{}</a></li>'.format(i, re.sub("<[^>]+>", "", t).replace("&ensp;", " "))
+                  for i, t in re.findall(r'<h2 id="(s\d+)">(.*?)</h2>', body))
+    toc += '<li><a href="#references">References</a></li>'
+    cite = ("Vargas, L., Jaime, D., Jaime, J. C., &amp; Vargas, J. (2026). <em>A regime-conditional capture ranking "
+            "for global equities: Methodology, publication protocol and validation of the rankmean monthly list</em>. "
+            "https://luisfalva.github.io/rankmean/methodology.html")
+    margin = ('<div class="margin-block"><h3>Cite this work</h3><p class="cite-text">{}</p>'
+              '<button type="button" class="copy-cite" data-cite="{}">Copy citation</button></div>'
+              '<div class="margin-block"><h3>Documents</h3>{}</div>').format(
+        cite, html_lib.escape(re.sub("<[^>]+>", "", cite).replace("&amp;", "&")), tools.replace('class="paper-tools"', 'class="doc-links"'))
+    return ('<div class="paper-top"><article class="paper paper-head-wrap">{top}</article></div>'
+            '<div class="paper-layout"><nav class="paper-toc" aria-label="Contents"><h3>Contents</h3><ol>{toc}</ol></nav>'
+            '<article class="paper paper-body">{body}</article>'
+            '<aside class="paper-margin" aria-label="Citation and documents">{margin}</aside></div>'
+            '<script>document.querySelectorAll(".copy-cite").forEach(function (b) {{ b.addEventListener("click", function () {{'
+            ' var t = b.getAttribute("data-cite"); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())'
+            '.then(function () {{ b.textContent = "Copied"; setTimeout(function () {{ b.textContent = "Copy citation"; }}, 1800); }})'
+            '.catch(function () {{ var r = document.createRange(); r.selectNodeContents(b.previousElementSibling);'
+            ' var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }}); }}); }});'
+            '(function () {{ var links = document.querySelectorAll(".paper-toc a"); var map = {{}};'
+            ' links.forEach(function (a) {{ map[a.getAttribute("href").slice(1)] = a; }});'
+            ' var io = new IntersectionObserver(function (es) {{ es.forEach(function (e) {{ if (e.isIntersecting) {{'
+            ' links.forEach(function (a) {{ a.removeAttribute("aria-current"); }}); var a = map[e.target.id]; if (a) a.setAttribute("aria-current", "true"); }} }}); }},'
+            ' {{ rootMargin: "0px 0px -70% 0px" }});'
+            ' Object.keys(map).forEach(function (id) {{ var el = document.getElementById(id); if (el) io.observe(el); }}); }})();</script>'
+            ).format(top=top, toc=toc, body=body, margin=margin)
+
+
 def methodology_page(has_frontier):
     tools = ('<p class="paper-tools"><a href="{0}/blob/master/documentation/METHODOLOGY.md">Source (Markdown + LaTeX)</a>'
              '<a href="{0}/blob/master/documentation/ARCHITECTURE.md">Architecture</a>'
@@ -392,14 +457,14 @@ def methodology_page(has_frontier):
             '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">'
             '<style>{css}</style>').format(k=KATEX, css=PAPER_CSS)
     scripts = ('<script defer src="{k}katex.min.js"></script>'
-               '<script defer src="{k}contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector(\'.paper\'),'
+               '<script defer src="{k}contrib/auto-render.min.js" onload="renderMathInElement(document.body,'
                '{{delimiters:[{{left:\'\\\\[\',right:\'\\\\]\',display:true}},{{left:\'\\\\(\',right:\'\\\\)\',display:false}}],throwOnError:false}})"></script>'
                '<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>'
                '<script>mermaid.initialize({{startOnLoad: true, securityLevel: "strict", theme: '
                'window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral", '
                'themeVariables: {{fontFamily: "STIX Two Text, Times New Roman, serif", fontSize: "13.5px"}}, '
                'flowchart: {{useMaxWidth: true, nodeSpacing: 14, rankSpacing: 18, padding: 4, diagramPadding: 2}}}});</script>').format(k=KATEX)
-    body = head + '<article class="paper">{}{}</article>'.format(paper_html(), tools) + scripts
+    body = head + paper_layout(paper_html(), tools) + scripts
     return page("rankmean · Methodology", body, "methodology.html", has_frontier)
 
 
