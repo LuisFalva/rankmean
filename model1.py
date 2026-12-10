@@ -3,127 +3,103 @@
 Created on Tue Jan 21 09:55:19 2020
 
 @author: s4661708
+
+Ranking de acciones por up/down capture contra el benchmark (MXWDU) y
+backtest mensual de las TOP_N mejores, sin usar información del futuro:
+
+- El capture de cada acción es la mediana acumulada de (rend. acción / rend.
+  benchmark) en los meses de alza (up) o de baja (down) del benchmark.
+- Al cierre del mes t-1 se ordenan las acciones con lo conocido hasta t-1:
+  si t-1 fue de alza, por up capture (mayor = mejor); si fue de baja, por
+  down capture (menor = mejor). Se compran las TOP_N y se mantienen en t.
+
+    python model1.py        # datos originales (data.xlsx)
+    python model1.py --av   # precios de Alpha Vantage (fetch_data.py)
 """
 
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import math
-from pandas import Series, DataFrame
-from pandas.tseries.offsets import Day, MonthEnd
 import sys
-import matplotlib.pyplot as plt
-from scipy.stats import rankdata
-from scipy.stats import stats
-from scipy.optimize import minimize
-from mpl_toolkits.mplot3d import Axes3D
-from matplotlib import cm
-import matplotlib
-from pylab import *
-from matplotlib.ticker import LinearLocator, FormatStrFormatter
-from numpy import *
-import seaborn as sns
+
+import numpy as np
+import pandas as pd
+
+TOP_N = 10
+EST_WINDOW = 24  # meses de historia antes de empezar a invertir
 
 
-monthly = pd.read_excel("data.xlsx", "Hoja3")
-daily = pd.read_excel("data.xlsx", "Hoja4")
-bmkm = monthly.loc[0:monthly.shape[0],monthly.columns[1]]
-bmkd = daily.loc[0:daily.shape[0],daily.columns[1]]
-bmkm = bmkm.pct_change(1)
-bmkd = bmkd.pct_change(1)
-bmkm = np.array(bmkm)
-bmkd = np.array(bmkd)
-
-
-invunim = monthly.loc[0:monthly.shape[0],monthly.columns[2:monthly.shape[1]]]
-invunid = daily.loc[0:daily.shape[0],daily.columns[2:daily.shape[1]]]
-invunim = invunim.pct_change(1)
-invunid = invunid.pct_change(1)
-invunim = np.array(invunim)
-invunid = np.array(invunid)
-
-upm = np.zeros((bmkm.shape[0]+1,1))
-downm = np.zeros((bmkm.shape[0]+1,1))
-upmove = np.zeros((bmkm.shape[0]+1, invunim.shape[1]))
-downmove = np.zeros((bmkm.shape[0]+1, invunim.shape[1]))
-
-for i in range (1,bmkm.shape[0]):
-    if bmkm[i] > 0:
-        upm[i] = bmkm[i]
-        upmove[i] = invunim[i,0:invunim.shape[1]]
+def load_prices(av):
+    if av:
+        # Precios ajustados de Alpha Vantage hasta hoy (generar con fetch_data.py).
+        monthly = pd.read_csv("prices_av.csv", index_col=0, parse_dates=True)
     else:
-        downm[i] = bmkm[i]
-        downmove[i] = invunim[i,0:invunim.shape[1]]
-
-np.seterr(divide='ignore', invalid='ignore')
-downcapt = downmove/downm # THE GREATER THE WORSE
-upcapt = upmove/upm*-1 #THE GREATER THE BETTER
-dfup = pd.DataFrame(data=upcapt) 
-dfup = dfup.dropna()
-dfdown = pd.DataFrame(data=downcapt)
-dfdown = dfdown.dropna()
-#### mediana acumulada
+        # Datos originales de Bloomberg (2007-2020, sin dividendos).
+        monthly = pd.read_excel("data.xlsx", "Hoja3", index_col=0)
+    # El último renglón puede ser un mes incompleto (p. ej. 2020-01-16): se descarta.
+    last = monthly.index[-1]
+    if (last + pd.offsets.BMonthEnd(0) - last).days > 3:
+        monthly = monthly.iloc[:-1]
+    # El backtest empieza cuando hay datos del benchmark (ACWX cotiza desde 2008).
+    return monthly.loc[monthly.iloc[:, 0].first_valid_index():]
 
 
+def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW):
+    # Algunas series empiezan después o dejan de cotizar: sus meses sin precio quedan en NaN.
+    returns = monthly.pct_change(fill_method=None).iloc[1:]
+    bmk = returns.iloc[:, 0]
+    stocks = returns.iloc[:, 1:]
 
-mediandown = dfdown.expanding().median()
-medianup = dfup.expanding().median()
+    up = bmk > 0
+    down = bmk < 0  # con rendimiento 0 la razón no está definida: no cuenta en ninguno
 
-downtranspose = transpose(mediandown)
-uptranspose = transpose(medianup)
+    ratio = stocks.div(bmk, axis=0)
+    # expanding() ignora los NaN: cada mes lleva la mediana de los meses up (o down) vistos hasta ahí.
+    up_capt = ratio.where(up, axis=0).expanding().median()      # mayor = mejor
+    down_capt = ratio.where(down, axis=0).expanding().median()  # menor = mejor
 
-indexdown = np.zeros((69,10))
-for x in range(0,69):
-    indexdown = mediandown.nlargest(10,x)
+    rank_up = up_capt.rank(axis=1, ascending=False, method="first")
+    rank_down = down_capt.rank(axis=1, ascending=True, method="first")
+    rank_now = rank_up.where(up, rank_down, axis=0)
 
+    # Ranking calculado al cierre de t-1 → cartera que se mantiene durante t.
+    selected = rank_now.shift(1) <= top_n
 
-rankeddown = downtranspose.rank()
-rankeddown = transpose(rankeddown)
-rankedup = uptranspose.rank()
-rankedup = transpose(rankedup)
-
-
-est_window = 24
-modelport = np.zeros((bmkm.shape[0]+1,invunim.shape[1]))
-model_perf = np.zeros((bmkm.shape[0]+1,1))
-
-
-#choose_matrix = []
-#for j in range (0,bmkm.shape[0]):
-#    #print(j)
-#    choose_matrix.append(j)
-#    if bmkm[i] > 0:
-#        choose_matrix[j] = rankedup[j]
-#    else:
-#        choose_matrix[j] = rankeddown[j]
-
-
-ranked = [rankedup, rankeddown]
-finalmat = pd.concat(ranked)
-
-finalmat = finalmat.sort_index()
-finalmat = transpose(finalmat)
+    port = stocks.where(selected).mean(axis=1).iloc[est_window:]
+    return {
+        "stocks": stocks,
+        "bmk": bmk,
+        "rank_now": rank_now,
+        "port": port,
+        "bench": bmk.loc[port.index],
+        # Todo el universo con peso igual: separa el valor del ranking del valor del universo elegido.
+        "universe": stocks.mean(axis=1).loc[port.index],
+    }
 
 
-for z in range (1,70):
-    month = finalmat.sort_values(by=[z])
-#    month = finalmat.nsmallest(10,[z])
-#    for a in range (0,70):
-#        print(a)
-##    month.append(z)
-#    month[a,z] = finalmat.nlargest(10,[z])
-##    print(month[z])
-##    month[z] = month[z].sort()
-#    
-     
-
-month = transpose(month)
+def top_picks(rank_now, top_n=TOP_N):
+    """Las top_n del último cierre de mes (las que se mantienen el mes siguiente)."""
+    return list(rank_now.iloc[-1].dropna().sort_values().index[:top_n])
 
 
+def stats(r):
+    growth = (1 + r).cumprod()
+    years = len(r) / 12
+    return pd.Series({
+        "rend. acumulado": growth.iloc[-1] - 1,
+        "rend. anualizado": growth.iloc[-1] ** (1 / years) - 1,
+        "volatilidad anual": r.std() * np.sqrt(12),
+        "máx. drawdown": (growth / growth.cummax() - 1).min(),
+    })
 
 
+def main():
+    res = backtest(load_prices(av="--av" in sys.argv))
+    port, bench, universe = res["port"], res["bench"], res["universe"]
+    summary = pd.DataFrame({"modelo top {}".format(TOP_N): stats(port), "benchmark": stats(bench), "universo (peso igual)": stats(universe)})
+    print("Backtest {} a {} ({} meses)".format(port.index[0].date(), port.index[-1].date(), len(port)))
+    print(summary.round(3).to_string())
+    print("meses en que el modelo le gana al benchmark: {:.0%} / al universo: {:.0%}".format((port > bench).mean(), (port > universe).mean()))
+    print("\nTop {} para el siguiente mes (ranking al {}):".format(TOP_N, res["rank_now"].index[-1].date()))
+    print(", ".join(top_picks(res["rank_now"])))
 
 
-
-
-
+if __name__ == "__main__":
+    main()
