@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Datos sintéticos para las pruebas: no dependen de Alpha Vantage ni de Bloomberg."""
+"""Synthetic data for the tests: no dependency on Alpha Vantage or Bloomberg."""
 import os
 import sys
 
@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def synthetic_prices(n_months=120, n_stocks=15, seed=0):
-    """Precios mensuales: benchmark en la primera columna y acciones con betas distintas."""
+    """Monthly prices: benchmark in the first column and stocks with different betas."""
     rng = np.random.default_rng(seed)
     idx = pd.date_range("2010-01-31", periods=n_months, freq="ME")
     bmk = rng.normal(0.007, 0.04, n_months)

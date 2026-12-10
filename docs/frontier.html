@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: una sola lámina de análisis; gráfica grande a la izquierda, panel de la cartera a la derecha, lectura y datos abajo. */
+/* Layout: one analysis sheet; large chart on the left, portfolio panel on the right, reading notes and data below. */
 :root {
   --bg: #f7f8fb;
   --surface: #ffffff;
@@ -52,7 +52,7 @@ h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(
 .lede { margin: 0; color: var(--muted); font-size: 16px; }
 h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
 
-/* Las tres carteras de referencia: hacen de leyenda y de resumen. */
+/* The three reference portfolios double as legend and summary. */
 .refs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .ref { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
 .ref-head { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
@@ -221,11 +221,11 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 const state = { win: DATA.windows["60"] ? "60" : Object.keys(DATA.windows)[0], cloud: true, uni: true, cml: true, sel: "frontier", idx: 0 };
 let D, cloudCache = {}, geom = null, hoverIdx = null;
 
-/* ---------- datos derivados ---------- */
+/* ---------- derived data ---------- */
 function sharpe(p) { return (p.ret - D.rf) / p.vol; }
 function maxIdx() { let b = 0; D.curve.forEach((p, i) => { if (sharpe(p) > sharpe(D.curve[b])) b = i; }); return b; }
 
-// Generador con semilla: la nube no cambia entre recargas.
+// Seeded generator: the cloud stays the same across reloads.
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function gamma(a, r) {
   if (a < 1) return gamma(a + 1, r) * Math.pow(r(), 1 / a);
@@ -241,7 +241,7 @@ function cloud() {
   if (cloudCache[state.win]) return cloudCache[state.win];
   const r = rng(Number(state.win) * 7919), n = D.mu.length, pts = [];
   for (let k = 0; k < 4000; k++) {
-    const a = k % 3 === 0 ? 0.25 : 1; // una parte concentrada para llenar los bordes
+    const a = k % 3 === 0 ? 0.25 : 1; // some concentrated mixes to fill the edges
     const w = Array.from({ length: n }, () => gamma(a, r)); const s = w.reduce((x, y) => x + y, 0);
     let ret = 0, v = 0;
     for (let i = 0; i < n; i++) { w[i] /= s; ret += w[i] * D.mu[i]; }
@@ -257,7 +257,7 @@ function selected() {
   return { ...p, label };
 }
 
-/* ---------- escalas ---------- */
+/* ---------- scales ---------- */
 function nice(lo, hi, n) {
   const span = hi - lo, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || 10 * mag;
@@ -274,7 +274,7 @@ function extents() {
   return { x0: Math.max(0, x0 - px), x1: x1 + px, y0: Math.min(y0 - py, state.cml ? D.rf : y0), y1: y1 + py };
 }
 
-/* ---------- dibujo ---------- */
+/* ---------- drawing ---------- */
 function draw() {
   D = DATA.windows[state.win];
   const box = $("plot").getBoundingClientRect(), W = box.width, H = box.height;
@@ -285,7 +285,7 @@ function draw() {
   const sy = (v) => H - m.b - ((v - e.y0) / (e.y1 - e.y0)) * (H - m.t - m.b);
   geom = { sx, sy, W, H, m, e };
 
-  // Nube en canvas.
+  // Cloud on a canvas.
   const cv = $("cloud"), dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr;
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -300,7 +300,7 @@ function draw() {
 
   const s = [];
   s.push(`<defs><clipPath id="clip"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"></rect></clipPath></defs>`);
-  // Rejilla y ejes.
+  // Grid and axes.
   nice(e.x0 * 100, e.x1 * 100, narrow ? 5 : 8).forEach((t) => {
     const x = sx(t / 100);
     s.push(`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"></line>`);
@@ -315,7 +315,7 @@ function draw() {
   s.push(`<text x="${m.l}" y="${m.t - 2}" font-size="11.5" fill="var(--muted)" dy="-2">↑ Expected annual return</text>`);
 
   s.push(`<g clip-path="url(#clip)">`);
-  // Universo: acciones y frontera.
+  // Universe: stocks and frontier.
   if (state.uni) {
     D.universe_points.forEach((p) => {
       if (D.symbols.includes(p.sym)) return;
@@ -323,23 +323,23 @@ function draw() {
     });
     s.push(`<path d="${path(D.universe_curve)}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"></path>`);
   }
-  // Línea del mercado de capitales: de (0, rf) por el máximo Sharpe.
+  // Capital market line: from (0, rf) through maximum Sharpe.
   if (state.cml) {
     const p = D.curve[maxIdx()], slope = (p.ret - D.rf) / p.vol;
     s.push(`<line x1="${sx(0)}" y1="${sy(D.rf)}" x2="${sx(e.x1)}" y2="${sy(D.rf + slope * e.x1)}" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3.5"></line>`);
   }
-  // Frontera de la lista.
+  // List frontier.
   s.push(`<path d="${path(D.curve)}" fill="none" stroke="var(--fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>`);
   s.push(`</g>`);
 
-  // Acciones de la lista.
+  // Stocks on the list.
   D.symbols.forEach((sym, i) => {
     const x = sx(D.vol[i]), y = sy(D.mu[i]);
     s.push(`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--stock)" stroke="var(--surface)" stroke-width="1.5"></circle>`);
     s.push(`<text class="halo" x="${x + 7}" y="${y + 4}" font-size="11" fill="var(--muted)">${sym}</text>`);
   });
 
-  // Carteras de referencia, con etiquetas que no se enciman.
+  // Reference portfolios, with labels that do not overlap.
   const refs = [
     { p: D.curve[0], label: "Minimum variance", fill: "var(--minvar)" },
     { p: D.equal, label: "Equal weight", fill: "var(--list)" },
@@ -360,7 +360,7 @@ function draw() {
     s.push(`<text x="${r.x + (left ? -12 : 12)}" y="${r.ly + 4}" text-anchor="${left ? "end" : "start"}" font-size="12" font-weight="600" fill="var(--fg)" class="halo">${r.label}</text>`);
   });
 
-  // Cartera seleccionada.
+  // Selected portfolio.
   const sel = selected();
   const x = sx(sel.vol), y = sy(sel.ret);
   s.push(`<line x1="${x}" x2="${x}" y1="${y}" y2="${H - m.b}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"></line>`);
@@ -416,7 +416,7 @@ function summary() {
     port.map(([n, p]) => `<tr><td colspan="2"><strong>${n}</strong></td><td class="num">${sig(p.ret)}</td><td class="num">${pct(p.vol)}</td><td class="num">${fix2(sharpe(p))}</td><td></td><td></td></tr>`).join("") + `</tbody>`;
 }
 
-/* ---------- interacción ---------- */
+/* ---------- interaction ---------- */
 function targets() {
   const t = D.symbols.map((s, i) => ({ vol: D.vol[i], ret: D.mu[i], title: `${s} · ${DATA.names[s] || s}`, note: "On the list" }));
   t.push({ ...D.equal, title: "Equal-weighted list", note: `${D.symbols.length} stocks, equal weights` });

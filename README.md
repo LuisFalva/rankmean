@@ -1,53 +1,69 @@
 # rankmean
 
-Ranking de 70 acciones por *up/down capture* contra el MSCI (MXWDU) y backtest mensual de las 10 mejores.
+A monthly list of the stocks and ETFs that have behaved best against the global market, with a public, timestamped track record.
+
+**Site:** https://luisfalva.github.io/rankmean/
+
+Each stock is measured by its *up capture* (how much it rises when the market rises) and its *down capture* (how much it falls when the market falls) against the iShares MSCI ACWI ex U.S. ETF (ACWX). After a rising month the universe is ranked by up capture; after a falling month, by down capture. The top 10 are held, equal-weighted, through the following month.
+
+## Quick start
 
 ```bash
-pip install pandas numpy scipy openpyxl matplotlib
-python model1.py          # datos originales de data.xlsx (2007-2020)
-python fetch_data.py      # precios ajustados de Alpha Vantage (requiere ALPHAVANTAGE_API_KEY)
-python model1.py --av     # backtest con datos hasta hoy
+pip install pandas numpy scipy openpyxl matplotlib markdown
+python model1.py          # backtest on the original data in data.xlsx (2007-2020)
+python fetch_data.py      # Alpha Vantage adjusted prices (needs ALPHAVANTAGE_API_KEY)
+python model1.py --av     # backtest up to the latest month-end
 ```
 
-El plan gratuito de Alpha Vantage permite 25 consultas al día: `fetch_data.py` guarda cada serie en `cache/` y, al volver a correrlo, solo pide las que faltan. Las acciones que no cotizan en EE. UU. se sustituyen por su ADR, el índice MXWDU por el ETF ACWX y los futuros de oro y paladio por GLD y PALL.
+The free Alpha Vantage plan allows 25 requests a day. `fetch_data.py` caches every series in `cache/` and, when run again, only requests what is missing. Alpha Vantage data is never committed (see `.gitignore`).
 
-- **Capture:** mediana acumulada de (rendimiento de la acción / rendimiento del benchmark) en los meses de alza o de baja.
-- **Señal:** al cierre del mes t−1 se ordena por up capture si t−1 fue de alza, o por down capture si fue de baja. La cartera se mantiene durante el mes t, sin información del futuro.
-- **Comparación:** contra el benchmark y contra las 70 acciones con peso igual.
+## The model (`model1.py`)
 
-**Limitaciones:** el universo de acciones se eligió en 2020, así que el backtest tiene sesgo de supervivencia. Usa precios sin dividendos y no descuenta costos de transacción.
+- **Capture:** expanding median of (stock return / benchmark return) over rising or falling months, using past data only.
+- **Signal:** at the close of month t-1 the universe is ranked by up capture if t-1 rose, or by down capture if it fell. The portfolio is held through month t, so no future information is used.
+- **Eligibility:** only stocks that traded that month can enter the list.
+- **Reported against:** the benchmark and the whole universe at equal weights, which separates the value of the ranking from the value of the universe.
+- **Net of costs:** the backtest also reports returns after transaction costs (10 bp per side by default), charged on the share of the portfolio replaced each month.
+- **Minimum-variance variant:** the same 10 names weighted for minimum variance (36-month covariance, long only, 25% cap per position).
 
-## Publicación mensual
+## Data
+
+- The benchmark MXWDU is replaced by the ACWX ETF, and the gold and palladium futures by the GLD and PALL ETFs.
+- Ten non-U.S. listings were removed from the universe because their over-the-counter ADRs do not reproduce the original series (correlation of 0.51 to 0.93 against Bloomberg, while U.S.-listed names score 1.00): Keyence, Airbus, Kering, LVMH, Adidas, Nestlé, Ubisoft, Bayer, Vinci and Iberdrola. The universe has 60 stocks and ETFs.
+- **Limitations:** the universe was chosen in 2020, so the backtest carries survivorship bias before that year.
+
+## Monthly publication
 
 ```bash
-python fetch_data.py --max-age-days 20   # actualiza los precios (toma ~3 días con el plan gratuito)
-python publish.py --dry-run              # muestra la lista del mes sin escribir nada
-python publish.py                        # escribe track/AAAA-MM.md (newsletter), track/AAAA-MM.png (LinkedIn) y agrega la lista a track/picks.csv
+python fetch_data.py --max-age-days 20   # refresh prices (about 3 days on the free plan)
+python publish.py --dry-run              # print this month's list without writing anything
+python publish.py                        # write track/YYYY-MM.md, the images, and append to track/picks.csv
+python build_site.py                     # rebuild the public site in docs/
 ```
 
-`track/picks.csv` es el registro público: cada lista se agrega una sola vez, con su fecha, y nunca se reescribe. El historial de cada publicación se calcula con esas listas, no con el backtest. Solo publica cuando los precios ya llegan al cierre del mes anterior.
+- `track/YYYY-MM.md` is the newsletter text; `track/YYYY-MM.png` (1080x1350) is the social card; `track/YYYY-MM-frontier.png` is the frontier chart.
+- `track/picks.csv` is the public record: each list is appended once, with its date, and is never rewritten. The track record is computed from those published lists, not from the backtest.
+- The publication only runs once prices reach the previous month's close.
+- Sharpe and Sortino ratios are added once the record reaches 12 months.
 
-## Riesgo: Sharpe, Sortino y frontera eficiente
+## Risk: Sharpe, Sortino and the efficient frontier
 
-- `model1.py` reporta Sharpe y Sortino anualizados, con el bono del Tesoro de EE. UU. a 3 meses como tasa libre de riesgo (`fetch_data.py` la descarga; sin ella se usa 0). Sortino mide la desviación a la baja sobre todos los meses.
-- También compara la cartera con peso igual contra una variante de **mínima varianza** con las mismas acciones (covarianza de 36 meses, sin cortos, tope de 25% por posición). Solo usa covarianzas: estimar rendimientos esperados es lo que vuelve inestable a la frontera.
-- `python frontier.py` dibuja la frontera eficiente de la lista vigente (últimos 60 meses) y marca la cartera con peso igual, la de mínima varianza, la de máximo Sharpe y el mercado global. Es para análisis: la frontera depende mucho de los rendimientos pasados.
-- La publicación mensual agrega Sharpe y Sortino cuando el historial tiene al menos 12 meses.
-- `python frontier_viz.py` genera `frontera.html`, una página interactiva con la frontera de la lista y la del universo, la nube de carteras posibles, la línea del mercado de capitales y un selector de riesgo que muestra los pesos (ventanas de 3, 5 y 10 años).
-- La publicación mensual incluye la imagen `track/AAAA-MM-frontera.png` y el Sharpe esperado de la lista contra el máximo posible y el mercado.
+- `model1.py` reports annualized Sharpe and Sortino ratios with the 3-month U.S. Treasury bill as the risk-free rate (`fetch_data.py` downloads it; without it, 0 is used). Sortino measures downside deviation over all months.
+- `python frontier.py` draws the long-only efficient frontier of the current list (last 60 months) and of the whole universe, marking the equal-weighted list, minimum variance, maximum Sharpe and the global market. It is an analysis tool: the frontier depends heavily on past returns.
+- `python frontier_viz.py` builds `frontier.html`, an interactive page with the portfolio cloud, both frontiers, the capital market line and a risk selector that shows the weights (3, 5 and 10-year windows). The public site serves the same page.
 
-## Sitio público
-
-`python build_site.py` regenera `docs/` (GitHub Pages): la lista más reciente, el archivo de publicaciones y la frontera eficiente interactiva. La tarea mensual lo corre y lo sube junto con `track/`.
-
-## Validación
+## Validation
 
 ```bash
 pip install pytest empyrical-reloaded cvxpy
-python -m pytest tests     # modelo, métricas (contra empyrical) y frontera (contra cvxpy)
-python validate_data.py    # precios de Alpha Vantage contra Bloomberg, serie por serie
+python -m pytest tests     # model, metrics (against empyrical) and frontier (against cvxpy)
+python validate_data.py    # Alpha Vantage prices against Bloomberg, series by series
 ```
 
-- `tests/test_model.py`: sin información del futuro (alterar precios posteriores no cambia nada anterior), ranking calculado a mano, selección del mes previo, y que una acción que deja de cotizar no vuelva a entrar a la lista.
-- `tests/test_metrics.py`: rendimiento, volatilidad, drawdown, Sharpe y Sortino iguales a empyrical.
-- `tests/test_frontier.py`: mínima varianza y puntos de la frontera iguales a cvxpy; el máximo Sharpe de la malla a menos de 1% del óptimo exacto.
+- `tests/test_model.py`: no look-ahead (altering later prices changes nothing earlier), hand-computed ranking, selection from the previous month, a stock that stops trading cannot re-enter the list, and transaction costs.
+- `tests/test_metrics.py`: return, volatility, drawdown, Sharpe and Sortino match empyrical.
+- `tests/test_frontier.py`: minimum variance and frontier points match cvxpy; the grid's maximum Sharpe lands within 1% of the exact optimum.
+
+## Disclaimer
+
+For educational purposes only. Not investment advice or an advisory service. Past performance does not guarantee future results.

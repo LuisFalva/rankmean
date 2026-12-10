@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-Descarga precios mensuales ajustados (dividendos y splits) de Alpha Vantage para
-el mismo universo de data.xlsx y arma prices_av.csv (una columna por serie).
+Downloads monthly adjusted prices (dividends and splits) from Alpha Vantage for
+the universe in data.xlsx and builds prices_av.csv (one column per series).
 
-    export ALPHAVANTAGE_API_KEY=...   # o en el Llavero de macOS: alphavantage-api-key
-    python fetch_data.py                     # baja lo que falta
-    python fetch_data.py --max-age-days 20   # además, vuelve a bajar lo que tenga más de 20 días
+    export ALPHAVANTAGE_API_KEY=...   # or in the macOS Keychain: alphavantage-api-key
+    python fetch_data.py                     # fetch whatever is missing
+    python fetch_data.py --max-age-days 20   # also refetch anything older than 20 days
 
-El plan gratuito limita las consultas diarias: cada serie se guarda en cache/
-y el script se puede volver a correr al día siguiente; solo pide lo que falta.
-Los datos de Alpha Vantage no se suben al repo (ver .gitignore).
+The free plan caps daily requests: each series is cached in cache/ and the
+script can be rerun the next day; it only requests what is missing.
+Alpha Vantage data is never committed to the repo (see .gitignore).
 """
 
 import io
@@ -22,8 +22,8 @@ import urllib.request
 
 import pandas as pd
 
-# Columna de data.xlsx → símbolo en Alpha Vantage. Las acciones que no cotizan en EE. UU.
-# se sustituyen por su ADR/OTC; el índice y los futuros, por el ETF equivalente.
+# data.xlsx column -> Alpha Vantage symbol. The index and the futures are replaced by the
+# equivalent ETF; non-U.S. listings were replaced by their ADR (see EXCLUDED below).
 SYMBOLS = {
     "MXWDU Index": "ACWX",        # MSCI ACWI ex USA → iShares MSCI ACWI ex U.S. ETF
     "HDB US Equity": "HDB", "NTES US Equity": "NTES", "BAP US EQUITY": "BAP",
@@ -34,8 +34,8 @@ SYMBOLS = {
     "NESN SW Equity": "NSRGY", "UBI FP Equity": "UBSFY", "ITUB US Equity": "ITUB",
     "BRFS US Equity": "BRFS", "CHKP US EQUITY": "CHKP", "AZN US Equity": "AZN",
     "BBD US Equity": "BBD", "UL US Equity": "UL",
-    "PA1 COMB Comdty": "PALL",    # futuro de paladio → ETF
-    "GC1 Comdty": "GLD",          # futuro de oro → ETF
+    "PA1 COMB Comdty": "PALL",    # palladium future -> ETF
+    "GC1 Comdty": "GLD",          # gold future -> ETF
     "BAYN GR Equity": "BAYRY", "DEO US Equity": "DEO", "DG FP Equity": "VCISY",
     "RIO US Equity": "RIO", "LRLCY US Equity": "LRLCY", "NVS US Equity": "NVS",
     "SNY US Equity": "SNY", "GSK US Equity": "GSK", "RY US Equity": "RY",
@@ -52,12 +52,12 @@ SYMBOLS = {
     "TOT US Equity": "TTE", "EWP US EQUITY": "EWP", "HMC US Equity": "HMC",
     "SAN US Equity": "SAN", "TEVA US Equity": "TEVA", "MUFG US Equity": "MUFG",
 }
-# Series que no son precios: la tasa libre de riesgo para Sharpe y Sortino.
+# Series that are not prices: the risk-free rate for Sharpe and Sortino.
 EXTRA = {"TREASURY_3M": {"function": "TREASURY_YIELD", "interval": "monthly", "maturity": "3month"}}
-# Fuera del universo: acciones que no cotizan en EE. UU. y cuyo ADR fuera de bolsa (OTC) no
-# reproduce la serie original. validate_data.py dio correlaciones de 0.51 a 0.93 contra
-# Bloomberg (las que cotizan en EE. UU. dan 1.00). Bayer, Vinci e Iberdrola se excluyen
-# por la misma sustitución, sin poder validarlas.
+# Left out of the universe: non-U.S. listings whose over-the-counter ADR does not reproduce
+# the original series. validate_data.py found correlations of 0.51 to 0.93 against Bloomberg
+# (U.S.-listed names score 1.00). Bayer, Vinci and Iberdrola are dropped for the same
+# substitution, without data to validate them.
 EXCLUDED = {
     "6861 JT Equity": "KYCCF", "AIR FP Equity": "EADSY", "KER FP Equity": "PPRUY", "MC FP Equity": "LVMUY",
     "ADS GR Equity": "ADDYY", "NESN SW Equity": "NSRGY", "UBI FP Equity": "UBSFY",
@@ -67,7 +67,7 @@ for _col in EXCLUDED:
     SYMBOLS.pop(_col, None)
 CACHE = "cache"
 OUT = "prices_av.csv"
-PAUSE_S = 13  # el plan gratuito también limita las consultas por minuto
+PAUSE_S = 13  # the free plan also caps requests per minute
 
 
 def api_key():
@@ -79,7 +79,7 @@ def api_key():
             ["security", "find-generic-password", "-s", "alphavantage-api-key", "-w"], text=True
         ).strip()
     except (OSError, subprocess.CalledProcessError):
-        sys.exit("Falta ALPHAVANTAGE_API_KEY")
+        sys.exit("ALPHAVANTAGE_API_KEY is not set")
 
 
 def fetch(symbol, key):
@@ -92,7 +92,7 @@ def fetch(symbol, key):
 def is_stale(path, max_age_days):
     if not os.path.exists(path):
         return True
-    if max_age_days is None or os.path.getsize(path) == 0:  # vacío = sin datos en Alpha Vantage
+    if max_age_days is None or os.path.getsize(path) == 0:  # empty = Alpha Vantage has no data
         return False
     return time.time() - os.path.getmtime(path) > max_age_days * 86400
 
@@ -102,7 +102,7 @@ def main():
     max_age = int(sys.argv[sys.argv.index("--max-age-days") + 1]) if "--max-age-days" in sys.argv else None
     key = api_key()
     missing = []
-    # Las más viejas primero: si se acaba el límite del día, mañana sigue donde se quedó.
+    # Oldest first: if the daily limit runs out, tomorrow picks up where today stopped.
     pending = [(c, s) for c, s in list(SYMBOLS.items()) + [(k, k) for k in EXTRA] if is_stale(os.path.join(CACHE, s + ".csv"), max_age)]
     pending.sort(key=lambda cs: os.path.getmtime(os.path.join(CACHE, cs[1] + ".csv")) if os.path.exists(os.path.join(CACHE, cs[1] + ".csv")) else 0)
     for col, sym in pending:
@@ -112,10 +112,10 @@ def main():
             open(path, "w").write(body)
             print("ok", sym)
         elif "Invalid API call" in body:
-            open(path, "w").write("")  # el símbolo no existe en Alpha Vantage: no reintentar
-            print("sin datos", sym)
-        else:  # límite de consultas u otro aviso: parar y reanudar después
-            print("Alpha Vantage respondió:", body.replace(key, "***").strip()[:200])
+            open(path, "w").write("")  # the symbol does not exist on Alpha Vantage: do not retry
+            print("no data", sym)
+        else:  # request limit or another notice: stop and resume later
+            print("Alpha Vantage replied:", body.replace(key, "***").strip()[:200])
             break
         time.sleep(PAUSE_S)
 
@@ -129,12 +129,12 @@ def main():
             df = pd.read_csv(path, parse_dates=["timestamp"], index_col="timestamp")
             series[col] = df["adjusted close"]
     if missing:
-        print("faltan {} series; vuelve a correr el script más tarde: {}".format(len(missing), ", ".join(missing)))
+        print("{} series still missing; run the script again later: {}".format(len(missing), ", ".join(missing)))
         return
     prices = pd.DataFrame(series).sort_index()
     prices = prices[[c for c in SYMBOLS if c in prices]]
     prices.to_csv(OUT)
-    print("escrito {}: {} meses, {} series".format(OUT, len(prices), prices.shape[1]))
+    print("wrote {}: {} months, {} series".format(OUT, len(prices), prices.shape[1]))
 
 
 if __name__ == "__main__":

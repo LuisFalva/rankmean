@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Frontera eficiente contra un optimizador convexo independiente (cvxpy)."""
+"""Efficient frontier against an independent convex optimizer (cvxpy)."""
 import numpy as np
 import pytest
 
@@ -25,7 +25,7 @@ def cvx_min_var(cov, mu, target=None):
 
 
 def cvx_max_sharpe(cov, mu, rf):
-    # Transformación estándar: y = w / k, con (mu - rf)·y = 1.
+    # Standard transformation: y = w / k, with (mu - rf)·y = 1.
     y = cp.Variable(len(mu))
     cp.Problem(cp.Minimize(cp.quad_form(y, cp.psd_wrap(cov))), [(mu - rf) @ y == 1, y >= 0]).solve()
     w = y.value / y.value.sum()
@@ -54,11 +54,11 @@ def test_max_sharpe_close_to_cvxpy(seed):
     mu, cov = problem(seed)
     rf = 0.03
     if (mu - rf).max() <= 0:
-        pytest.skip("ninguna acción supera la tasa libre de riesgo")
+        pytest.skip("no stock beats the risk-free rate")
     _, curve = frontier.frontier_curve(cov, mu)
     ours = max((p["ret"] - rf) / p["vol"] for p in curve)
     w = cvx_max_sharpe(cov, mu, rf)
     best = (w @ mu - rf) / np.sqrt(w @ cov @ w)
-    # La frontera es una malla de puntos: el máximo de la malla queda a menos de 1% del óptimo exacto.
+    # The frontier is a grid of points: the grid maximum lands within 1% of the exact optimum.
     assert ours <= best + 1e-9
     assert ours == pytest.approx(best, rel=0.01)

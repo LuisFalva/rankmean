@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-Frontera eficiente (Markowitz) de la lista vigente.
+Efficient frontier (Markowitz) of the current list.
 
-    python frontier.py [salida.png]   # imagen estática (por defecto frontera.png)
+    python frontier.py [output.png]   # static image (frontier.png by default)
 
-Con los últimos `window` meses estima rendimientos y covarianzas de la lista
-actual y del universo completo, y traza ambas fronteras sin cortos. Marca la
-cartera con peso igual (la que se publica), la de mínima varianza, la de máximo
-Sharpe y el mercado global (ACWX).
+Over the last `window` months it estimates returns and covariances for the
+current list and for the whole universe, and draws both long-only frontiers. It
+marks the equal-weighted portfolio (the published one), minimum variance,
+maximum Sharpe and the global market (ACWX).
 
-Ojo: los rendimientos esperados se estiman con el pasado y la frontera es muy
-sensible a esa estimación. Sirve para comparar riesgo y rendimiento, no para
-fijar pesos a ciegas.
+Note: expected returns are estimated from the past and the frontier is very
+sensitive to that estimate. Use it to compare risk and reward, not to set
+weights blindly.
 """
 
 import sys
@@ -22,12 +22,12 @@ from scipy.optimize import minimize
 from fetch_data import SYMBOLS
 from model1 import backtest, load_prices, load_rf, top_picks
 
-FRONTIER_WINDOW = 60  # meses
+FRONTIER_WINDOW = 60  # months
 N_POINTS = 50
 
 
 def solve(cov, mu, target=None):
-    """Mínima varianza sin cortos; con target, sujeta a ese rendimiento esperado."""
+    """Long-only minimum variance; with a target, subject to that expected return."""
     n = len(mu)
     cons = [{"type": "eq", "fun": lambda w: w.sum() - 1}]
     if target is not None:
@@ -41,7 +41,7 @@ def solve(cov, mu, target=None):
 
 
 def estimate(stocks, cols, window):
-    """Rendimientos y covarianzas anualizados de las columnas con historia suficiente."""
+    """Annualized returns and covariances of the columns with enough history."""
     hist = stocks[cols].tail(window)
     hist = hist.dropna(axis=1, thresh=int(window * 0.8)).dropna()
     return hist, hist.mean().values * 12, hist.cov().values * 12
@@ -54,7 +54,7 @@ def frontier_curve(cov, mu):
         w = solve(cov, mu, t)
         if w is not None:
             pts.append({"vol": float(np.sqrt(w @ cov @ w)), "ret": float(w @ mu), "w": w})
-    # Solo la rama eficiente: rendimiento creciente con el riesgo.
+    # Efficient branch only: return rises with risk.
     pts.sort(key=lambda p: p["vol"])
     out, best = [], -np.inf
     for p in pts:
@@ -65,7 +65,7 @@ def frontier_curve(cov, mu):
 
 
 def compute(res=None, window=FRONTIER_WINDOW):
-    """Todo lo necesario para dibujar la frontera (imagen o página interactiva)."""
+    """Everything needed to draw the frontier (image or interactive page)."""
     res = res or backtest(load_prices(av=True))
     stocks, bmk = res["stocks"], res["bmk"]
     picks = top_picks(res["rank_now"])
@@ -79,7 +79,7 @@ def compute(res=None, window=FRONTIER_WINDOW):
     w_max = curve[k]["w"]
     w_eq = np.full(len(picks), 1 / len(picks))
 
-    # Frontera del universo completo, con los mismos meses.
+    # Frontier of the whole universe, over the same months.
     u_hist, u_mu, u_cov = estimate(stocks, list(stocks.columns), window)
     _, u_curve = frontier_curve(u_cov, u_mu)
 

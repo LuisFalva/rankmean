@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Pruebas del modelo: sin información del futuro, ranking a mano, selección y acciones que dejan de cotizar."""
+"""Model tests: no look-ahead, hand-computed ranking, selection, and stocks that stop trading."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,7 +10,7 @@ from conftest import synthetic_prices
 
 @pytest.mark.parametrize("cut", [40, 70, 100])
 def test_no_lookahead(prices, cut):
-    """Alterar precios a partir de una fecha no cambia nada de lo calculado antes de esa fecha."""
+    """Altering prices from a given date changes nothing computed before that date."""
     base = backtest(prices)
     altered = prices.copy()
     rng = np.random.default_rng(1)
@@ -23,7 +23,7 @@ def test_no_lookahead(prices, cut):
 
 
 def hand_prices():
-    """Benchmark alterna +10% / −10%. A sube y baja el doble; B la mitad; C igual que el mercado."""
+    """Benchmark alternates +10% / -10%. A moves twice as much; B half as much; C matches the market."""
     bmk = np.array([0.10, -0.10] * 4)
     rets = pd.DataFrame({"BMK": bmk, "A": 2 * bmk, "B": 0.5 * bmk, "C": bmk},
                         index=pd.date_range("2020-01-31", periods=8, freq="ME"))
@@ -35,9 +35,9 @@ def test_capture_ranking_by_hand():
     res = backtest(hand_prices(), top_n=1, est_window=0)
     r = res["rank_now"]
     up_month, down_month = r.index[0], r.index[1]
-    # Tras un mes de alza manda el up capture (mayor = mejor): A (2.0) > C (1.0) > B (0.5).
+    # After a rising month up capture rules (higher is better): A (2.0) > C (1.0) > B (0.5).
     assert list(r.loc[up_month].sort_values().index) == ["A", "C", "B"]
-    # Tras un mes de baja manda el down capture (menor = mejor): B (0.5) < C (1.0) < A (2.0).
+    # After a falling month down capture rules (lower is better): B (0.5) < C (1.0) < A (2.0).
     assert list(r.loc[down_month].sort_values().index) == ["B", "C", "A"]
 
 
@@ -50,9 +50,9 @@ def test_portfolio_holds_previous_month_picks(prices):
 
 
 def test_delisted_stock_is_not_selected():
-    """Una acción sin precio deja de ser elegible: su mediana vieja no la mete a la lista."""
+    """A stock without a price is no longer eligible: its stale median cannot put it on the list."""
     p = synthetic_prices(n_months=60, n_stocks=6, seed=3)
-    # S00 es la mejor en todo: sube 3 veces el mercado y baja casi nada... y deja de cotizar en el mes 40.
+    # S00 is the best at everything: it rises 3x the market and barely falls... and stops trading in month 40.
     bm = p["BMK"].pct_change().fillna(0)
     star = np.where(bm > 0, 3 * bm, 0.1 * bm)
     p["S00"] = 100 * (1 + pd.Series(star, index=p.index)).cumprod()
@@ -64,10 +64,20 @@ def test_delisted_stock_is_not_selected():
 
 
 def test_stats_known_values():
-    r = pd.Series([0.10, -0.05] * 6)  # 12 meses
+    r = pd.Series([0.10, -0.05] * 6)  # 12 months
     s = stats(r)
     growth = (1.10 * 0.95) ** 6
-    assert s["rend. acumulado"] == pytest.approx(growth - 1)
-    assert s["rend. anualizado"] == pytest.approx(growth - 1)  # 12 meses = 1 año
-    assert s["volatilidad anual"] == pytest.approx(r.std() * np.sqrt(12))
-    assert s["máx. drawdown"] == pytest.approx(-0.05)
+    assert s["cumulative return"] == pytest.approx(growth - 1)
+    assert s["annualized return"] == pytest.approx(growth - 1)  # 12 months = 1 year
+    assert s["annualized volatility"] == pytest.approx(r.std() * np.sqrt(12))
+    assert s["max drawdown"] == pytest.approx(-0.05)
+
+
+def test_net_of_costs_charges_turnover(prices):
+    """Net return = gross return minus 2 sides x turnover x cost; a held name costs nothing."""
+    res = backtest(prices, top_n=5, est_window=0, cost_bps=10)
+    gross, net, turnover = res["port"], res["port_net"], res["turnover"]
+    assert turnover.iloc[0] == 1.0
+    assert ((turnover >= 0) & (turnover <= 1)).all()
+    assert (net - (gross - 2 * turnover * 0.001)).abs().max() < 1e-12
+    assert backtest(prices, top_n=5, est_window=0, cost_bps=0)["port_net"].equals(gross)

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-Sitio público en GitHub Pages (carpeta docs/), en inglés y con el mismo diseño
-que la página interactiva de la frontera.
+Public GitHub Pages site (docs/ folder), with the same design as the interactive
+frontier page.
 
     python build_site.py
 
-- index.html: la lista más reciente de track/ (o un aviso si aún no hay) y el archivo.
-- AAAA-MM.html: cada publicación mensual.
-- frontier.html: la frontera eficiente interactiva (si ya están los precios).
-Todo sale de track/ y de los precios; docs/ se regenera completo cada vez.
-Con RANKMEAN_PRELIMINARY="texto" se muestra un aviso de datos preliminares.
+- index.html: the latest list in track/ (or a notice if there is none yet) and the archive.
+- YYYY-MM.html: one page per monthly publication.
+- frontier.html: the interactive efficient frontier (once prices are available).
+Everything comes from track/ and the prices; docs/ is rebuilt from scratch every time.
+With RANKMEAN_PRELIMINARY="text", a preliminary-data notice is shown.
 """
 
 import glob
@@ -111,8 +111,8 @@ def page(title, body, current, has_frontier):
 
 def render_month(path):
     text = open(path, encoding="utf-8").read()
-    text = re.sub(r"\]\((?!https?://|track/)", "](track/", text)  # imágenes dentro de docs/track/
-    text = re.sub(r"^\*([^*].*)\*\s*$", "", text, flags=re.M)  # el aviso va en el pie de cada página
+    text = re.sub(r"\]\((?!https?://|track/)", "](track/", text)  # images live in docs/track/
+    text = re.sub(r"^\*([^*].*)\*\s*$", "", text, flags=re.M)  # the disclaimer goes in every page footer
     html = markdown.markdown(text, extensions=["tables"])
     html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
     return '<div class="body-md">{}</div>'.format(html)
@@ -185,7 +185,7 @@ def main():
         or "<li>No lists published yet.</li>"
     body += '<section class="card" id="archive"><h2>Archive</h2><ul class="archive">{}</ul></section>'.format(archive)
     open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8").write(page("rankmean", body, "index.html", has_frontier))
-    print("sitio:", DOCS, "·", len(months), "publicaciones ·", "con" if has_frontier else "sin", "frontera")
+    print("site:", DOCS, "·", len(months), "publications ·", "with" if has_frontier else "without", "frontier")
 
 
 if __name__ == "__main__":

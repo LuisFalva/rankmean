@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-Publicación mensual (en inglés): la top 10 del mes y el historial real de las anteriores.
+Monthly publication: this month's top 10 and the real track record of the previous lists.
 
-    python publish.py            # escribe track/AAAA-MM.md, track/AAAA-MM.png, track/AAAA-MM-frontier.png y agrega a track/picks.csv
-    python publish.py --dry-run  # solo imprime el texto y guarda las imágenes como muestra*.png
+    python publish.py            # writes track/YYYY-MM.md, track/YYYY-MM.png, track/YYYY-MM-frontier.png and appends to track/picks.csv
+    python publish.py --dry-run  # only prints the text and saves the images as muestra*.png
 
-- Usa los precios de Alpha Vantage (prices_av.csv); deben llegar al cierre del
-  mes anterior, si no, no publica.
-- track/picks.csv es el registro: cada lista se agrega una vez y no se reescribe.
-  El historial se calcula con esas listas ya publicadas, no con el backtest.
-- El rendimiento se mide de cierre de mes a cierre de mes, con peso igual.
-- El .md es para newsletter; el .png (1080×1350) para redes como LinkedIn.
+- Uses Alpha Vantage prices (prices_av.csv); they must reach last month's close,
+  otherwise nothing is published.
+- track/picks.csv is the record: each list is appended once and never rewritten.
+  The track record is computed from those published lists, not from the backtest.
+- Returns run month-end to month-end, equal-weighted.
+- The .md is for a newsletter; the .png (1080x1350) for social networks such as LinkedIn.
 """
 
 import os
@@ -26,7 +26,7 @@ from brand import DISCLAIMER, month
 from fetch_data import SYMBOLS
 from model1 import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
-MIN_MONTHS_RATIOS = 12  # Sharpe y Sortino con menos meses no dicen nada
+MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
 
 TRACK = "track"
 PICKS = os.path.join(TRACK, "picks.csv")
@@ -35,7 +35,7 @@ METHOD = ("Each month the universe is ranked by up capture if the prior month ro
           "dividends included, before transaction costs.")
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"]
 
-# Nombre comercial actual de cada símbolo de Alpha Vantage.
+# Current trading name of each Alpha Vantage symbol.
 NAMES = {
     "ACWX": "iShares MSCI ACWI ex U.S.", "HDB": "HDFC Bank", "NTES": "NetEase", "BAP": "Credicorp",
     "NVO": "Novo Nordisk", "ACN": "Accenture", "KYCCF": "Keyence", "MELI": "MercadoLibre", "EADSY": "Airbus",
@@ -59,7 +59,7 @@ NAMES = {
 
 
 def num(x):
-    """Cifra con dos decimales y signo menos tipográfico (solo en el número)."""
+    """Two decimals with a typographic minus sign (in the number only)."""
     return "{:.2f}".format(x).replace("-", "−")
 
 
@@ -68,49 +68,49 @@ def pct(x):
 
 
 def build():
-    """Calcula la lista del mes y el historial real."""
+    """Computes this month's list and the real track record."""
     res = backtest(load_prices(av=True))
     as_of = res["rank_now"].index[-1]
-    holding = as_of.to_period("M") + 1  # el mes en que se mantiene la lista
+    holding = as_of.to_period("M") + 1  # the month the list is held
     current = pd.Period(date.today(), "M")
     if holding != current:
-        sys.exit("Los precios llegan a {}: falta el cierre del mes anterior. Corre fetch_data.py.".format(as_of.date()))
+        sys.exit("Prices end on {}: last month's close is missing. Run fetch_data.py.".format(as_of.date()))
 
     log = pd.read_csv(PICKS, parse_dates=["as_of"]) if os.path.exists(PICKS) else pd.DataFrame(columns=["as_of", "rank", "column", "symbol"])
     picks = top_picks(res["rank_now"])
     if (log["as_of"] == as_of).any():
         published = list(log.loc[log["as_of"] == as_of].sort_values("rank")["column"])
         if published != picks:
-            sys.exit("La lista de {} ya se publicó y no coincide con la actual; el registro no se reescribe.".format(holding))
+            sys.exit("The {} list was already published and differs from the current one; the record is never rewritten.".format(holding))
     else:
         new = pd.DataFrame({"as_of": as_of, "rank": range(1, len(picks) + 1), "column": picks, "symbol": [SYMBOLS[c] for c in picks]})
         log = pd.concat([log, new], ignore_index=True)
 
-    # Historial real: cada lista publicada contra el mes siguiente.
+    # Real track record: each published list against the following month.
     stocks, bmk = res["stocks"], res["bmk"]
     rf, _ = load_rf(stocks.index)
     rows = []
     for a, g in log.groupby("as_of"):
         nxt = stocks.index[stocks.index > a]
         if len(nxt) == 0 or (nxt[0].to_period("M") != pd.Timestamp(a).to_period("M") + 1):
-            continue  # el mes todavía no termina
+            continue  # the month has not ended yet
         m = nxt[0]
-        rows.append({"periodo": m.to_period("M"), "modelo": stocks.loc[m, list(g["column"])].mean(),
-                     "benchmark": bmk.loc[m], "universo": stocks.loc[m].mean(), "rf": rf.loc[m]})
+        rows.append({"period": m.to_period("M"), "model": stocks.loc[m, list(g["column"])].mean(),
+                     "benchmark": bmk.loc[m], "universe": stocks.loc[m].mean(), "rf": rf.loc[m]})
     return {
         "as_of": as_of, "holding": holding, "log": log, "n_universe": stocks.shape[1],
         "picks": [(SYMBOLS[c], NAMES.get(SYMBOLS[c], SYMBOLS[c])) for c in picks],
-        "hist": pd.DataFrame(rows, columns=["periodo", "modelo", "benchmark", "universo", "rf"]),
+        "hist": pd.DataFrame(rows, columns=["period", "model", "benchmark", "universe", "rf"]),
         "frontier": frontier.compute(res),
     }
 
 
 def ratios_of(hist, fn):
-    """Sharpe o Sortino de cada columna con la tasa del Tesoro a 3 meses; vacío si hay poco historial."""
+    """Sharpe or Sortino of each column against the 3-month Treasury rate; empty with a short record."""
     if len(hist) < MIN_MONTHS_RATIOS:
         return []
     rf = pd.Series(hist["rf"].values)
-    return ["{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in ["modelo", "benchmark", "universo"]]
+    return ["{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in ["model", "benchmark", "universe"]]
 
 
 def as_of_text(ts):
@@ -129,15 +129,15 @@ def render_md(d):
         lines += ["This is the first published list; the track record begins next month.", ""]
     else:
         last = hist.iloc[-1]
-        lines += ["## {} in review".format(month(last["periodo"])), "",
+        lines += ["## {} in review".format(month(last["period"])), "",
                   "Published list **{}** · Global market (ACWX) **{}** · All {} equal-weighted **{}**".format(
-                      pct(last["modelo"]), pct(last["benchmark"]), d["n_universe"], pct(last["universo"])), "",
+                      pct(last["model"]), pct(last["benchmark"]), d["n_universe"], pct(last["universe"])), "",
                   "## Track record since the first list", "",
                   "| Month | Published list | ACWX | Universe |", "|---|---|---|---|"]
-        lines += ["| {} | {} | {} | {} |".format(month(r["periodo"]), pct(r["modelo"]), pct(r["benchmark"]), pct(r["universo"]))
+        lines += ["| {} | {} | {} | {} |".format(month(r["period"]), pct(r["model"]), pct(r["benchmark"]), pct(r["universe"]))
                   for _, r in hist.iterrows()]
-        acc = (1 + hist[["modelo", "benchmark", "universo"]]).prod() - 1
-        lines.append("| **Cumulative** | **{}** | **{}** | **{}** |".format(pct(acc["modelo"]), pct(acc["benchmark"]), pct(acc["universo"])))
+        acc = (1 + hist[["model", "benchmark", "universe"]]).prod() - 1
+        lines.append("| **Cumulative** | **{}** | **{}** | **{}** |".format(pct(acc["model"]), pct(acc["benchmark"]), pct(acc["universe"])))
         for name, fn in [("Sharpe", sharpe), ("Sortino", sortino)]:
             ratios = ratios_of(hist, fn)
             if ratios:
@@ -158,14 +158,14 @@ def render_md(d):
 
 
 def render_png(d, path):
-    """Imagen vertical 1080×1350 para redes: lista, resultado del mes y curva acumulada."""
+    """Portrait 1080x1350 image for social networks: list, last month's result and cumulative curve."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     brand.setup(plt)
     BG, INK, INK2 = brand.BG, brand.INK, brand.INK2
-    COLORS = {"modelo": brand.NAVY, "benchmark": brand.OXBLOOD, "universo": brand.BRASS}
-    LABELS = {"modelo": "Published list", "benchmark": "Global market (ACWX)", "universo": "Universe, equal-weighted"}
+    COLORS = {"model": brand.NAVY, "benchmark": brand.OXBLOOD, "universe": brand.BRASS}
+    LABELS = {"model": "Published list", "benchmark": "Global market (ACWX)", "universe": "Universe, equal-weighted"}
 
     fig = plt.figure(figsize=(7.2, 9), dpi=150, facecolor=BG)
     hist = d["hist"]
@@ -196,24 +196,24 @@ def render_png(d, path):
             text(0.07, 0.355 - i * 0.026, line, 10, INK2)
     else:
         last = hist.iloc[-1]
-        text(0.07, 0.515, "{} in review".format(month(last["periodo"])), 11, weight="bold")
-        for j, k in enumerate(["modelo", "benchmark", "universo"]):
+        text(0.07, 0.515, "{} in review".format(month(last["period"])), 11, weight="bold")
+        for j, k in enumerate(["model", "benchmark", "universe"]):
             x = 0.07 + j * 0.30
             text(x, 0.462, pct(last[k]), 20, weight="bold")
             fig.add_artist(plt.Line2D([x, x + 0.03], [0.447, 0.447], color=COLORS[k], lw=3, solid_capstyle="round"))
             text(x + 0.04, 0.441, LABELS[k], 8.5, INK2)
 
         ax = fig.add_axes([0.07, 0.12, 0.66, 0.26], facecolor=BG)
-        first = hist["periodo"].iloc[0] - 1
-        xs = [first] + list(hist["periodo"])
-        SHORT = {"modelo": "List", "benchmark": "ACWX", "universo": "Universe"}
+        first = hist["period"].iloc[0] - 1
+        xs = [first] + list(hist["period"])
+        SHORT = {"model": "List", "benchmark": "ACWX", "universe": "Universe"}
         ends = {}
-        for k in ["universo", "benchmark", "modelo"]:  # la lista al frente
+        for k in ["universe", "benchmark", "model"]:  # the list drawn on top
             ys = [0.0] + list(((1 + hist[k]).cumprod() - 1) * 100)
-            ax.plot(range(len(xs)), ys, color=COLORS[k], lw=2, solid_capstyle="round", zorder=3 if k == "modelo" else 2)
+            ax.plot(range(len(xs)), ys, color=COLORS[k], lw=2, solid_capstyle="round", zorder=3 if k == "model" else 2)
             ax.plot(len(xs) - 1, ys[-1], "o", ms=5, color=COLORS[k], mec=BG, mew=1.5, zorder=4)
             ends[k] = ys[-1]
-        # Etiquetas al final de cada línea, separadas para que no se encimen.
+        # Labels at the end of each line, spaced so they do not overlap.
         lo, hi = ax.get_ylim()
         gap = (hi - lo) * 0.075
         placed = []
@@ -252,13 +252,13 @@ def main():
     os.makedirs(TRACK, exist_ok=True)
     out = os.path.join(TRACK, "{}.md".format(d["holding"]))
     if os.path.exists(out):
-        print("ya existía", out)
+        print("already exists", out)
         return
     d["log"].assign(as_of=pd.to_datetime(d["log"]["as_of"]).dt.date).to_csv(PICKS, index=False)
     render_png(d, os.path.join(TRACK, "{}.png".format(d["holding"])))
     frontier.render_png(d["frontier"], os.path.join(TRACK, "{}-frontier.png".format(d["holding"])))
     open(out, "w").write(text)
-    print("publicado", out)
+    print("published", out)
 
 
 if __name__ == "__main__":

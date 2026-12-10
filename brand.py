@@ -1,23 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-Identidad visual de rankmean: la misma de la página interactiva de la frontera
-(fondo blanco, Helvetica, azul / naranja / aqua para lista, mercado y universo).
-La paleta pasó el validador de daltonismo; naranja y aqua quedan bajo 3:1 de
-contraste, por eso siempre llevan etiqueta directa.
+rankmean visual identity, shared with the interactive frontier page
+(white background, Helvetica; blue / orange / aqua for list, market and universe).
+The palette passes the color-vision-deficiency validator; orange and aqua sit below
+3:1 contrast, so they always carry a direct label.
 """
 
-# Mismo sistema visual que la página interactiva de la frontera (paleta validada de 3 series).
+# Same visual system as the interactive frontier page (validated 3-series palette).
 BG = "#ffffff"
-IVORY = BG  # compatibilidad
+IVORY = BG  # kept for compatibility
 INK = "#151a22"
 INK2 = "#5b6372"
 RULE = "#e2e6ee"
 BRASS_RULE = RULE
 STOCK = "#a7afbd"
 
-NAVY = "#257de0"     # la lista publicada
-OXBLOOD = "#f47230"  # el mercado global
-BRASS = "#00b894"    # el universo / mínima varianza
+NAVY = "#257de0"     # the published list
+OXBLOOD = "#f47230"  # the global market
+BRASS = "#00b894"    # the universe / minimum variance
 
 SERIF = ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"]
 DISPLAY = SERIF

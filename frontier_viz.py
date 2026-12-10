@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Visualización interactiva de la frontera eficiente de la lista vigente.
+Interactive visualization of the efficient frontier of the current list.
 
-    python frontier_viz.py [salida.html]   # por defecto frontera.html
+    python frontier_viz.py [output.html]   # frontier.html by default
 
-Genera una página autocontenida (sin servidor) con tres ventanas de estimación
-(3, 5 y 10 años): nube de carteras posibles, frontera de la lista, frontera del
-universo, línea del mercado de capitales y un selector de riesgo que muestra los
-pesos de cada cartera de la frontera.
+Builds a self-contained page (no server needed) with three estimation windows
+(3, 5 and 10 years): a cloud of possible portfolios, the list frontier, the
+universe frontier, the capital market line, and a risk selector that shows the
+weights of every portfolio on the frontier.
 """
 
 import json
@@ -24,7 +24,7 @@ TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontier_te
 
 
 def main():
-    build(sys.argv[1] if len(sys.argv) > 1 else "frontera.html")
+    build(sys.argv[1] if len(sys.argv) > 1 else "frontier.html")
 
 
 def build(out):
@@ -36,7 +36,7 @@ def build(out):
         data["windows"][str(w)] = d
     html = open(TEMPLATE, encoding="utf-8").read().replace("/*__DATA__*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     open(out, "w", encoding="utf-8").write(html)
-    print("página:", out)
+    print("page:", out)
 
 
 if __name__ == "__main__":
