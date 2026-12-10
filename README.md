@@ -4,6 +4,8 @@
 
 A monthly list of the 10 stocks and ETFs that have behaved best against the global market, published with a public, timestamped and append-only track record.
 
+**Authors:** L. Vargas, D. Jaime, José C. Jaime and J. Vargas.
+
 **Site:** https://luisfalva.github.io/rankmean/ · **Methodology:** [METHODOLOGY.md](documentation/METHODOLOGY.md) · **Architecture:** [ARCHITECTURE.md](documentation/ARCHITECTURE.md)
 
 ## How the list is built

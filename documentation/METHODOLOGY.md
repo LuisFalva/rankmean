@@ -2,7 +2,7 @@
 
 **Methodology, publication protocol and validation of the rankmean monthly list**
 
-LuisFalva · December 2026 · revised with every change to the method (see [CHANGELOG](../CHANGELOG.md))
+L. Vargas, D. Jaime, José C. Jaime and J. Vargas · December 2026 · revised with every change to the method (see [CHANGELOG](../CHANGELOG.md))
 
 ## Abstract
 
