@@ -362,7 +362,7 @@ D_{i,t} &amp;= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s &lt; 0
 <p>The maximum-Sharpe portfolio is the frontier point that maximizes \((\mu^{\top} w - r^{f}) / \sqrt{w^{\top} \Sigma\, w}\); the line from \(r^{f}\) through it is the capital market line <a class="cite" href="#ref-5">[5]</a>. Mean returns estimated from a few years of data are noisy, which makes optimized weights unstable; the frontier is shown to compare risk and reward, and the published list is always equal-weighted.</p>
 <p>A research variant weights the same ten names to minimize variance, using only the covariance, shrunk halfway toward its diagonal <a class="cite" href="#ref-6">[6]</a>, \(\hat{\Sigma} = \tfrac{1}{2} S + \tfrac{1}{2} \operatorname{diag}(S)\), with weights capped at 25%.</p>
 <h2 id="s8">8&ensp;Publication protocol</h2>
-<p>Each list is published once, within the first days of the month, after prices reach the previous month-end (Figure 1).</p>
+<p>Each list is published once, by the fifth day of its month, after prices reach the previous month-end (Figure 1). A list that could not be published by then is skipped rather than published late, since its returns are measured from the previous month-end close.</p>
 <pre class="mermaid">flowchart LR
   A[Close] --&gt; B[Fetch] --&gt; C[Verify] --&gt; D[Rank] --&gt; E[Publish] --&gt; F[Record]
 </pre>
