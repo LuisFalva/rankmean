@@ -107,6 +107,7 @@ jobs:
           if git diff --cached --name-only | grep -q "^track/.*\.md$"; then msg="Publish the ${month} list"; else msg="Update the site"; fi
           git commit -m "$msg"
           python tools/check_append_only.py HEAD~1
+          git pull --rebase --autostash origin master   # master may have moved during a long run
           git push
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" > /dev/null || echo "Pages build request failed; it will build on the next push."
         env:

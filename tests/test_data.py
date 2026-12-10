@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Data handling: month-end normalization and the cross-check between vendors."""
+import os
+
 import numpy as np
 import pandas as pd
 
@@ -44,3 +46,29 @@ def test_load_prices_merges_month_ends_stamped_on_different_days(tmp_path, monke
     p = capture_model.load_prices(av=True)
     assert list(p.index.to_period("M").astype(str)) == ["2025-09", "2025-10", "2025-11"]
     assert p.loc["2025-10"].iloc[0].tolist() == [101.0, 51.0]
+
+
+def test_tiingo_burst_waits_for_the_allowance_and_completes(tmp_path, monkeypatch):
+    """When the hourly allowance runs out, the download waits and resumes without skipping a series."""
+    import fetch_data
+    symbols = {"S{}".format(i): "T{}".format(i) for i in range(5)}
+    calls, waits = [], []
+    csv = "date,adj_close\n2024-01-31,1\n2024-02-29,2\n"
+
+    def fake_fetch(sym, key):
+        calls.append(sym)
+        if len(calls) == 3:  # the allowance runs out on the third request
+            raise fetch_data.RateLimited("hourly limit")
+        return csv
+
+    monkeypatch.setattr(fetch_data, "SYMBOLS", symbols)
+    monkeypatch.setattr(fetch_data, "CACHE", str(tmp_path))
+    monkeypatch.setattr(fetch_data, "OUT", {"tiingo": str(tmp_path / "prices.csv"), "alphavantage": str(tmp_path / "av.csv")})
+    monkeypatch.setattr(fetch_data, "VENDORS", {"tiingo": (fake_fetch, "X", "x")})
+    monkeypatch.setattr(fetch_data, "api_key", lambda env, svc: "key")
+    monkeypatch.setattr(fetch_data, "PAUSE_S", {"tiingo": 0})
+    monkeypatch.setattr(fetch_data, "WAIT_ON_LIMIT_S", {"tiingo": 0})
+    monkeypatch.setattr(fetch_data.time, "sleep", lambda s: waits.append(s))
+    fetch_data.update_vendor("tiingo", None)
+    assert sorted(os.listdir(tmp_path / "tiingo")) == sorted(s + ".csv" for s in symbols.values())
+    assert calls.count("T2") == 2  # the request that hit the limit was retried after the wait

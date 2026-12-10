@@ -41,7 +41,13 @@ OUT = {"tiingo": "prices.csv", "alphavantage": "prices_alphavantage.csv"}
 FRED_SERIES = "TB3MS"
 RF_PATH = os.path.join(CACHE, "fred", FRED_SERIES + ".csv")
 START = "1999-01-01"
-PAUSE_S = {"tiingo": 75, "alphavantage": 13}  # free plans: ~50 requests/hour (Tiingo), 5/minute and 25/day (Alpha Vantage)
+# Free plans: Tiingo ~50 requests an hour, Alpha Vantage 5 a minute and 25 a day.
+# Tiingo is requested in a burst; when the hourly allowance runs out the run waits for it
+# to renew (up to WAIT_LIMIT times) instead of pacing every request. Alpha Vantage stops
+# at its daily limit and resumes on the next run.
+PAUSE_S = {"tiingo": 1, "alphavantage": 13}
+WAIT_ON_LIMIT_S = {"tiingo": 62 * 60}
+WAIT_LIMIT = 2
 
 
 class RateLimited(Exception):
@@ -161,14 +167,24 @@ def update_vendor(source, max_age):
         return
     pending = [s for s in SYMBOLS.values() if is_stale(os.path.join(folder, s + ".csv"), max_age)]
     pending.sort(key=lambda s: os.path.getmtime(os.path.join(folder, s + ".csv")) if os.path.exists(os.path.join(folder, s + ".csv")) else 0)
-    for sym in pending:  # oldest first: when the allowance runs out, the next run resumes here
+    waits = 0
+    i = 0
+    while i < len(pending):  # oldest first: when the allowance runs out, the next run resumes here
+        sym = pending[i]
         try:
             body = fetch(sym, key)
         except RateLimited as e:
+            if source in WAIT_ON_LIMIT_S and waits < WAIT_LIMIT and "--no-wait" not in sys.argv:
+                waits += 1
+                print("{}: allowance used up after {} requests; waiting {} min for it to renew".format(
+                    source, i, WAIT_ON_LIMIT_S[source] // 60), flush=True)
+                time.sleep(WAIT_ON_LIMIT_S[source])
+                continue
             print("{}: stopped, {}".format(source, e))
             break
         open(os.path.join(folder, sym + ".csv"), "w").write(body or "")
-        print("{}: {} {}".format(source, "ok" if body else "no data", sym))
+        print("{}: {} {}".format(source, "ok" if body else "no data", sym), flush=True)
+        i += 1
         time.sleep(PAUSE_S[source])
     build_table(source, max_age)
 
