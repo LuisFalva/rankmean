@@ -107,7 +107,7 @@ input[type="range"] { width: 100%; accent-color: var(--fg); }
 .quick button[aria-pressed="true"] { border-color: var(--fg); background: var(--grid); }
 .quick .dot { width: 9px; height: 9px; }
 .quick .dot.ring { border-width: 2px; }
-.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-block: 1px solid var(--line); padding-block: 12px; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border-block: 1px solid var(--line); padding-block: 12px; }
 .metric span { display: block; font-size: 11.5px; color: var(--muted); }
 .metric strong { font-family: var(--mono); font-size: 18px; font-weight: 500; }
 .weights { display: grid; gap: 7px; }
@@ -180,6 +180,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
   .plot { aspect-ratio: 1 / 1.12; min-height: 0; }
   .chart figcaption { gap: 6px 14px; font-size: 11.5px; }
   .panel { padding: 15px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
   .quick button { padding: 8px 12px; }
   .read { gap: 14px; }
   table { min-width: 560px; }
@@ -240,6 +241,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
         <div class="metric"><span>Exp. return</span><strong id="m-ret"></strong></div>
         <div class="metric"><span>Volatility</span><strong id="m-vol"></strong></div>
         <div class="metric"><span>Sharpe</span><strong id="m-sharpe"></strong></div>
+        <div class="metric"><span>Sortino</span><strong id="m-sortino"></strong></div>
       </div>
       <div class="weights" id="weights" aria-live="polite"></div>
     </aside>
@@ -438,6 +440,7 @@ function panel() {
   $("m-ret").textContent = sig(sel.ret);
   $("m-vol").textContent = pct(sel.vol);
   $("m-sharpe").textContent = fix2(sharpe(sel));
+  $("m-sortino").textContent = fix2(sel.sortino);
   $("risk").max = D.curve.length - 1;
   $("risk").value = state.idx;
   $("risk-out").textContent = pct((state.sel === "equal" ? D.equal : D.curve[state.idx]).vol);
@@ -458,7 +461,7 @@ function panel() {
 function summary() {
   $("asof").textContent = `data to ${D.as_of} · ${D.months} months`;
   $("n-list").textContent = D.symbols.length;
-  const set = (id, p) => { $(id).innerHTML = `${fix2(sharpe(p))}<small>Sharpe</small>`; $(id + "-sub").textContent = `${sig(p.ret)} a year · volatility ${pct(p.vol)}`; };
+  const set = (id, p) => { $(id).innerHTML = `${fix2(sharpe(p))}<small>Sharpe</small>`; $(id + "-sub").textContent = `${sig(p.ret)} a year · volatility ${pct(p.vol)} · Sortino ${fix2(p.sortino)}`; };
   set("ref-equal", D.equal); set("ref-max", D.curve[maxIdx()]); set("ref-market", D.market);
   $("uni-label").textContent = `Frontier of all ${D.universe_size} in the universe`;
   $("foot").textContent = `Returns and covariances estimated from the last ${D.months} months of dividend-adjusted monthly prices; long only; risk-free rate ${pct(D.rf)}${D.has_rf ? " (3-month U.S. Treasury bill)" : " (no rate data yet: 0 is used)"}. The frontier leans heavily on past returns: use it to compare risk and reward, not to set weights. For educational purposes only; not investment advice.`;
@@ -474,25 +477,25 @@ function summary() {
   const weight = (w) => w < 0.0005 ? '<span class="dim">—</span>'
     : `<span class="w">${(w * 100).toFixed(1)}%<i><b style="width:${(w * 100).toFixed(1)}%"></b></i></span>`;
   $("table-hint").textContent = `${D.symbols.length} stocks · ${D.months} months`;
-  $("table-note").textContent = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe ratios use a risk-free rate of ${pct(D.rf)}.`;
+  $("table-note").textContent = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe and Sortino ratios use a risk-free rate of ${pct(D.rf)}; Sortino only counts the months below it.`;
   $("table").innerHTML =
-    `<thead><tr><th>Stock</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th>` +
+    `<thead><tr><th>Stock</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th><th class="r">Sortino</th>` +
     `<th class="r">Min. variance weight</th><th class="r">Max. Sharpe weight</th></tr></thead><tbody>` +
 
     D.symbols.map((s, i) => `<tr><td class="tick">${s}</td><td class="name">${DATA.names[s] || s}</td>` +
-      `<td class="r">${signed(D.mu[i])}</td><td class="r">${pct(D.vol[i])}</td><td class="r">${ratio((D.mu[i] - D.rf) / D.vol[i])}</td>` +
+      `<td class="r">${signed(D.mu[i])}</td><td class="r">${pct(D.vol[i])}</td><td class="r">${ratio((D.mu[i] - D.rf) / D.vol[i])}</td><td class="r">${ratio(D.sortino[i])}</td>` +
       `<td class="r">${weight(D.curve[0].w[i])}</td><td class="r">${weight(D.curve[mi].w[i])}</td></tr>`).join("") +
     `</tbody>`;
   $("table-ref").innerHTML =
-    `<thead><tr><th><span class="full">Reference portfolio</span><span class="short">Portfolio</span></th><th class="r"><span class="full">Exp. return</span><span class="short">Return</span></th><th class="r"><span class="full">Volatility</span><span class="short">Vol.</span></th><th class="r">Sharpe</th></tr></thead><tbody>` +
+    `<thead><tr><th><span class="full">Reference portfolio</span><span class="short">Portfolio</span></th><th class="r"><span class="full">Exp. return</span><span class="short">Return</span></th><th class="r"><span class="full">Volatility</span><span class="short">Vol.</span></th><th class="r">Sharpe</th><th class="r">Sortino</th></tr></thead><tbody>` +
     port.map(([n, p, dot]) => `<tr class="portfolio"><td>${dot}${n}</td>` +
-      `<td class="r">${signed(p.ret)}</td><td class="r">${pct(p.vol)}</td><td class="r">${ratio(sharpe(p))}</td></tr>`).join("") +
+      `<td class="r">${signed(p.ret)}</td><td class="r">${pct(p.vol)}</td><td class="r">${ratio(sharpe(p))}</td><td class="r">${ratio(p.sortino)}</td></tr>`).join("") +
     `</tbody>`;
 }
 
 /* ---------- interaction ---------- */
 function targets() {
-  const t = D.symbols.map((s, i) => ({ vol: D.vol[i], ret: D.mu[i], title: `${s} · ${DATA.names[s] || s}`, note: "On the list" }));
+  const t = D.symbols.map((s, i) => ({ vol: D.vol[i], ret: D.mu[i], sortino: D.sortino[i], title: `${s} · ${DATA.names[s] || s}`, note: "On the list" }));
   t.push({ ...D.equal, title: "Equal-weighted list", note: `${D.symbols.length} stocks, equal weights` });
   t.push({ ...D.market, title: "Global market (ACWX)", note: "Benchmark" });
   t.push({ ...D.curve[0], title: "Minimum variance", note: "Start of the frontier" });
@@ -502,7 +505,8 @@ function targets() {
 }
 function showTip(px, py, title, note, p) {
   const tip = $("tip");
-  tip.innerHTML = `<b>${title}</b>${note ? `<div style="opacity:.72">${note}</div>` : ""}<div class="row"><span>Exp. return</span><span class="num">${sig(p.ret)}</span></div><div class="row"><span>Volatility</span><span class="num">${pct(p.vol)}</span></div><div class="row"><span>Sharpe</span><span class="num">${fix2(sharpe(p))}</span></div>`;
+  tip.innerHTML = `<b>${title}</b>${note ? `<div style="opacity:.72">${note}</div>` : ""}<div class="row"><span>Exp. return</span><span class="num">${sig(p.ret)}</span></div><div class="row"><span>Volatility</span><span class="num">${pct(p.vol)}</span></div><div class="row"><span>Sharpe</span><span class="num">${fix2(sharpe(p))}</span></div>` +
+    (p.sortino != null ? `<div class="row"><span>Sortino</span><span class="num">${fix2(p.sortino)}</span></div>` : "");
   tip.hidden = false;
   const W = geom.W;
   tip.style.left = Math.min(Math.max(px, 95), W - 95) + "px";

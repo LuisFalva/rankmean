@@ -17,10 +17,11 @@ weights blindly.
 import sys
 
 import numpy as np
+import pandas as pd
 from scipy.optimize import minimize
 
 from fetch_data import SYMBOLS
-from capture_model import backtest, load_prices, load_rf, top_picks
+from capture_model import backtest, load_prices, load_rf, sortino, top_picks
 
 FRONTIER_WINDOW = 60  # months
 N_POINTS = 50
@@ -84,20 +85,27 @@ def compute(res=None, window=FRONTIER_WINDOW):
     _, u_curve = frontier_curve(u_cov, u_mu)
 
     b = bmk.loc[hist.index]
-    port = lambda w: {"vol": float(np.sqrt(w @ cov @ w)), "ret": float(w @ mu), "w": [float(x) for x in w]}
+    rfm = rf_series.loc[hist.index]
+
+    def sortino_w(w):
+        """Annualized Sortino of the portfolio's monthly returns over the same window (same formula as the backtest)."""
+        return float(sortino(pd.Series(hist.values @ w, index=hist.index), rfm))
+
+    port = lambda w: {"vol": float(np.sqrt(w @ cov @ w)), "ret": float(w @ mu), "w": [float(x) for x in w], "sortino": sortino_w(w)}
     return {
         "as_of": str(hist.index[-1].date()), "months": len(hist), "window": window,
         "rf": rf, "has_rf": has_rf,
         "symbols": [SYMBOLS[c] for c in picks], "columns": picks,
         "mu": [float(x) for x in mu], "vol": [float(x) for x in np.sqrt(np.diag(cov))],
+        "sortino": [float(sortino(hist[c], rfm)) for c in picks],
         "cov": [[float(x) for x in row] for row in cov],
-        "curve": [{"vol": p["vol"], "ret": p["ret"], "w": [float(x) for x in p["w"]]} for p in curve],
+        "curve": [{"vol": p["vol"], "ret": p["ret"], "w": [float(x) for x in p["w"]], "sortino": sortino_w(p["w"])} for p in curve],
         "universe_curve": [{"vol": p["vol"], "ret": p["ret"]} for p in u_curve],
         "universe_size": len(u_hist.columns),
         "universe_points": [{"sym": SYMBOLS[c], "vol": float(v), "ret": float(r)}
                             for c, v, r in zip(u_hist.columns, np.sqrt(np.diag(u_cov)), u_mu)],
         "equal": port(w_eq), "min_var": port(w_min), "max_sharpe": port(w_max),
-        "market": {"vol": float(b.std() * np.sqrt(12)), "ret": float(b.mean() * 12)},
+        "market": {"vol": float(b.std() * np.sqrt(12)), "ret": float(b.mean() * 12), "sortino": float(sortino(b, rfm))},
     }
 
 

@@ -52,7 +52,7 @@ This page answers one question: **with the same 10 stocks, could you have mixed 
 | **Maximum Sharpe** | The best possible mix of the same 10 stocks, judged with hindsight. | It will always look better: it is the ideal, computed after the fact. |
 | **Global market (ACWX)** | The world market. | The number to beat. |
 
-The big number on each card is the **Sharpe ratio**: how much return you got for each unit of risk. Higher is better (see the glossary).
+The big number on each card is the **Sharpe ratio**: how much return you got for each unit of risk. The small line below adds the **Sortino ratio**, which only counts the drops. For both, higher is better (see the glossary).
 
 ### The chart
 
@@ -74,9 +74,10 @@ The big number on each card is the **Sharpe ratio**: how much return you got for
 1. **Pick a period** at *Estimated over*: 3, 5 or 10 years of history. If the picture changes a lot between periods, the conclusions are fragile.
 2. **Move the *Target risk* slider.** The point travels along the frontier and the panel shows how the money would be split. Further right means more return, but more ups and downs.
 3. **Use the three buttons** to jump to the safest mix, the best mix or the published list.
-4. **Read the weights.** Long bars are the stocks that mix relies on. Mixes that put most of the money in one or two stocks are riskier than they look.
-5. **Turn layers on and off** (cloud, universe frontier, market line) to see each one clearly.
-6. **Open *View the data as a table*** for every number, including the expected return, volatility and Sharpe of each stock.
+4. **Read the four numbers** (expected return, volatility, Sharpe, Sortino) for the mix you picked.
+5. **Read the weights.** Long bars are the stocks that mix relies on. Mixes that put most of the money in one or two stocks are riskier than they look.
+6. **Turn layers on and off** (cloud, universe frontier, market line) to see each one clearly.
+7. **Open *View the data as a table*** for every number, including the expected return, volatility, Sharpe and Sortino of each stock.
 
 > [!WARNING]
 > The frontier uses past returns, which are noisy. The "best mix" would almost certainly not stay best in the future. Use it to compare risk and reward, not to decide how much to buy.
@@ -101,7 +102,7 @@ The big number on each card is the **Sharpe ratio**: how much return you got for
 
 - **Some months will be negative.** No method wins every month. Judge the record over at least a year.
 - **The list aims to behave better than the market across ups and downs**, not to win every single month.
-- **Sharpe and Sortino appear after 12 published months**, because with fewer months they are mostly noise.
+- **Sharpe and Sortino of the published record appear after 12 published months**, because with fewer months they are mostly noise. The frontier page shows them from the start, estimated from past prices.
 - **Backtest results look better than real ones usually do**: they are computed with hindsight. The published record, starting January 2027, is the real test.
 
 ## Frequently asked questions

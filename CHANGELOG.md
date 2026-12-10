@@ -4,6 +4,8 @@ All changes that affect how lists are computed or published. Dates are when the 
 
 ## 2026-12-10
 
+- **Changed:** lists are published only by day 5 of their month, and the public record starts with January 2027 (`publish.publication_window`).
+- **Added:** Sortino ratio on the efficient frontier page (cards, panel, tables, tooltips), computed with the same formula as the backtest. It does not affect how lists are chosen.
 - **Changed:** TotalEnergies (TTE) removed from the universe: its primary-vendor history does not match Bloomberg (correlation 0.86). 59 names remain.
 - **Removed:** the original Bloomberg data file (licensed data) and a personal identifier in a file header. `capture_model.py` now runs on current prices by default; `--bloomberg` needs a private local copy.
 - **Added:** MIT license.
