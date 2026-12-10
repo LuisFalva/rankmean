@@ -1,0 +1,229 @@
+{
+ "fetched_at": "2026-12-10T04:20:57+00:00",
+ "tickers": [
+  "NTES",
+  "CHKP",
+  "NVO",
+  "AZN",
+  "ACN",
+  "TSM",
+  "UL",
+  "BAX",
+  "BAP",
+  "HDB"
+ ],
+ "skipped_funds": [],
+ "outlets": [
+  "Associated Press",
+  "Barron's",
+  "Bloomberg",
+  "CNBC",
+  "Financial Times",
+  "Nikkei Asia",
+  "Reuters",
+  "The Economist",
+  "The Wall Street Journal"
+ ],
+ "items": [
+  {
+   "title": "Accenture CEO Sweet’s Pay Hits $33 Million Despite Share Slump",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPOVUtblp5NkoyaG5FWkFXbEJFS19ySnRydXhrNl9meXdRTnI3dVpSdS05ZHloa0pKMjFyem5HRXF0V0d5ekZra2ZYaUtCdFpDUzJUV0hvMTJDak5RMkJvZTRDR3B6eWJkaU10Zk5FLTFZWTk3ZjctUjVuOU9ZcmtKTExiOU82RkFidmhOaVBoU2dtc1lxUFJmYi1kOVVmTXRnNW5qcmtVX2RpMlRtQ3A0RmVB?oc=5",
+   "published": "2026-12-09T11:02:19+00:00",
+   "ticker": "ACN",
+   "company": "Accenture"
+  },
+  {
+   "title": "Accenture Didn’t Flinch in Firing Its Americas CEO. He Forfeits Nearly $14 Million.",
+   "outlet": "The Wall Street Journal",
+   "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQNWl1Snk1d2pVTW1vUFd2ckFLSGY4TTdsaVpHZ0VlR0JHRlk1VHN2M0NYWENEekxrdDV6MHJZZzVPWGt2YVE0VnVFNmRnakZVbnlCUmVRV1NyS1BBMVhCTkJTWEV1dVNRV09YQ1NKZFZlNG9XQjZlcmlOOTFiN3pQOTBTaHlDa3ZMem54UkZuMFhHcnRFaUI2NUU2WmR4ajZwTzVQTXBnc2dGM0syLUxIZ1diUmlhNVZz?oc=5",
+   "published": "2026-12-09T03:00:00+00:00",
+   "ticker": "ACN",
+   "company": "Accenture"
+  },
+  {
+   "title": "Novo Must Prove Skeptical Investors Wrong, CEO Tells Workers",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOdDZDQTI2dDJjNFFub3BZSVpZUEpwV1FIV3RYbzBiMmlZX3JlR0U3ZlpRSzdFVEJpTnZwY0Q3elNTd3ZzOHNPRDhRUklUS0FzSWxpTExDNnZjdndoOENPeThuVVVycG83Y21DWTZ5cllWNDdXY1NIb3lnMFNpaS0zTmNOY01meFhIWGtfYkN4emgzSENwS2xtd2VrclVKUmdkVTA0R0tKaWQ1Q1h0d1dn?oc=5",
+   "published": "2026-12-08T13:46:43+00:00",
+   "ticker": "NVO",
+   "company": "Novo Nordisk"
+  },
+  {
+   "title": "Accenture’s Dismissed Americas CEO to Cede $13 Million in Stock",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPT0xnOTNKWUNJOFRVYWdJRVhBUWo2cHd2ZHFLYml2emVCbEdXR1haLVdJUDJDRzRNVnZKR2E4bUZlNGhRWUY5eFV6VjBGZE96TWxhOWRXeTkyQXZUVWwxWUtCQ0t4TnNBYWNXb1k4TWRWZTVRUFFUWnFYY2FBRUlGQzB0YXRVYy1vRjNIN0oyb1ZNVTN0M0JyNEJfaG5WYVp2VHRscWpHRE5KSTV6SmFidWJ3Yw?oc=5",
+   "published": "2026-12-08T13:20:53+00:00",
+   "ticker": "ACN",
+   "company": "Accenture"
+  },
+  {
+   "title": "Accenture fires Americas CEO over undisclosed employee relationship",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOZ2tfMDhRZ290T21NWmdHbHFMOUU0UGw1QmpJWEtBX1VNQTFTT3RHX3JUZk14TF9GX0lxQUNROFg4MWZXdm9iZ242VG5IQlppTDBmVWdUTC1uR2x4bVdfZnZKc0Q0SEZXLVNzMG5jTkk2djZDLW5CNE4yWGI0UzdYOFBIcHJtZW84RFRoX0FMZ0dIYzZnc29ORGkxQnFRc3R5SU5WS1prbmk0cmc1OTJGUWo5WTdkTWdVWWVfaEowUmg?oc=5",
+   "published": "2026-12-07T19:35:39+00:00",
+   "ticker": "ACN",
+   "company": "Accenture"
+  },
+  {
+   "title": "Novo Nordisk to launch its Wegovy weight-loss pill in Denmark",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPSVpJWVdJajcyeXg4Y09fV2YtQUxmZEU3Q1NWVlNaRzhWUnAtbUhpWngzNHpzN3drNG1ER1YwTEpOQ1pkcGlOWEQ1RnpEam9WT0g0eXl3YkpwV0wxbGxHeUlfazJQRmJ5UnN5SHpHUTFMTEw1bWxjMEFkdkVlSkV4YXFSemFtcmNKZC1fdlE1U0Q5NW0tTFVfY1A3Q2pQanBvUHl5RVk0RFA?oc=5",
+   "published": "2026-12-07T09:45:56+00:00",
+   "ticker": "NVO",
+   "company": "Novo Nordisk"
+  },
+  {
+   "title": "Novo to Launch Wegovy Pill in Denmark Just Before Christmas",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOTzBpWTBTZWlkZUJZaHZOcEE4eGIxRlFNZ2xvVGR3VGxDR3lxRlA3NjI0OEZIUkxjX2dPOUxPd2llaUUzcFRXSUZzS3RRS2NvdXREMGRELUpaTFV2UGdHR1hCVVV2SVg1b1NnVFcyWFFJVDg1Y0x2d1pNWWwyZXNTMlgxTkh4VFhWb2oxbDNGOHRteHMtMGVPcDc0d2xrMWY5bFhqYl9uT3ZEM2E2b3pN?oc=5",
+   "published": "2026-12-07T08:39:51+00:00",
+   "ticker": "NVO",
+   "company": "Novo Nordisk"
+  },
+  {
+   "title": "Stock Movers: TSMC, Minimax, Akeso",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPM2VDOFZpem55QktITm5VeDZMWlJUQVN3cjBZUlRreU9lbjJFQVMydkRBQm1INFVKQ1V6WFotTjNXS0lkakRZM0JyUVBhdFlQWUpLWnByWXk3VjRPVG9kSmdKTWNreE1SRkU2ZmcyTHZrRTFTVHdSaW5mNk9iOGItNUF5bHQwU2lCRmlPMUczZV8?oc=5",
+   "published": "2026-12-07T07:14:06+00:00",
+   "ticker": "TSM",
+   "company": "TSMC"
+  },
+  {
+   "title": "TSMC says it has not increased investment in Arizona factory",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPaWZaWndQbDNHem5HaGxkUzMwd2FVcnNwcldiY0ZkM2hLVjBTVy1mS09wcEdfczFRVFdTMGtWMV9ocE1UQWlpUkNuQzVLdGNDV2p3UkE3V3U3UTRXVTU1OGxUbEM4dWRWUlFaM1hIVVRQVjkzNWRnQkhMY2JoVU9YU2xNTzBzQ3lTLXkwYWFPTkRja3V1b2d3QUdJWjhrM1FWNWdneVFjWnBNTVhaZE5Lay13?oc=5",
+   "published": "2026-12-05T01:46:00+00:00",
+   "ticker": "TSM",
+   "company": "TSMC"
+  },
+  {
+   "title": "Trump to Tout TSMC Plant Even as Nvidia Scandal Clouds AI Bet",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOVnR4ZHE2eU9GOEI0UlU5TWt3QUhfbkpDd3Zyc19VYlF3aXhuWVk4Wjd3T01HRU9uT29XZkhoQk9jT0NjUXVWdHp4UXRMWnUxU2dqZ19pQ3FSeVd5VUtEWk5XN2NJUE5lNGpVZXVTd1AydWdqajNEU3M3OHIyU0I3RERwU2RiZlpOa0FQMUJ1NFRRdjNCQ1hsMUVnMHozTnlqamFHNVlRM0tNR0U2ckhwS3N3?oc=5",
+   "published": "2026-12-05T01:38:00+00:00",
+   "ticker": "TSM",
+   "company": "TSMC"
+  },
+  {
+   "title": "Trump breaks ground on TSMC's Arizona expansion",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBKdlFGNHlpQWhOMjh4ZGNTb1JuckxmS1lpZUJvUlJ3dXFveE5HRTVVWGhaUXNYb2hXaFYzSU1XaXZkVF8tN2hkZVhlT0ZmY2RhX2hyeVBGV0FjUGY2cDR0UFBCdFBXQkU?oc=5",
+   "published": "2026-12-04T23:03:40+00:00",
+   "ticker": "TSM",
+   "company": "TSMC"
+  },
+  {
+   "title": "'It's an Eli Lilly vs Novo Nordisk market' in weight loss drugs | The Exchange",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFAyVzdDZHgzNktBMU5tUldFZHZCSmc5SzdYSWhDb0hVSkRPbzJ3QWkyaUYwaWJ3TU1oNV9XdVBwYVR2WVVzcmVOUGpra2ZkM2toZ2phNEY3YURGWE5uWG50UFVYZXVhWjQ?oc=5",
+   "published": "2026-12-04T15:45:00+00:00",
+   "ticker": "NVO",
+   "company": "Novo Nordisk"
+  },
+  {
+   "title": "U.K. Regulator Says McCormick Sale of Colman’s Could Address Unilever Foods Merger Concerns",
+   "outlet": "The Wall Street Journal",
+   "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQUUxrNTF0T3pFbVNJeU1tMVJLRWtjc0F0WnktOFA3c0FQRlRsSG5mUWxQUzNoSjBLdldCWnZXSXV4TkZGZ2w3Z3I2elFqZkVvbHdBNG80UEJucmFiZU5lNEFqNUYxRFJPcXVOdDd6TmNUY2plV3dhRG9aeVdYY3JHcG9KbjhNRGJNc19LRFJMSUpXdW5ldzZsVGZ2QWNGcFZiVkxDT1NfYWJKM3NEd0hrYW9lNExUTm5JdE9hLVFWSkNJNkVQR1RlS3J1NlYzMDQ?oc=5",
+   "published": "2026-11-27T08:00:00+00:00",
+   "ticker": "UL",
+   "company": "Unilever"
+  },
+  {
+   "title": "Fragrance makers fined more than €500mn over Unilever price-fixing cartel",
+   "outlet": "Financial Times",
+   "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPYW5LZE1xeU1Hd1FSSFVXeWhTMlhuLS14UVFKR3duM29Eb3Z0ODhWZExOallfS3Y2UjdCVUZDanc0MDV3Y2l6Y0RsbnQwMDU1cGpMT1pBVUdQRVM0SFJtSWdqbFdCNlpIX2tiR3dVdjhoRGxQUXA0UFZNQ3ZRS25mVFFwaXY?oc=5",
+   "published": "2026-11-25T08:00:00+00:00",
+   "ticker": "UL",
+   "company": "Unilever"
+  },
+  {
+   "title": "Colman's sale could resolve concerns over Unilever-McCormick food deal, says watchdog",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNeHdMaEZKeWdCVFZBNmFiZGdDLWszRE5DYVQ2UXhDSmpON0wzVm1ENUFqR09VcWFtcjhNSkduWl9RVmJ6Q0szNkg0Tkl4VWpRemxOb3ZLTFNCQkZUdTZTamV0MFlNU0U3c1R5dzZLUEpmN2pXMHplNnYzVkNMMEc4Ynk3b2taWHc3cTZhUE1Md1FFQUdIcFRSMkp1VDg5U2FYbW5aZllPM0VBT25MdTBqUFlwXzZEMnp3VXZyelJvZVA3V01veXRJanZoT1NtakkwTS13?oc=5",
+   "published": "2026-11-25T08:00:00+00:00",
+   "ticker": "UL",
+   "company": "Unilever"
+  },
+  {
+   "title": "Indian rupee could rise to 91.50/$ on equity inflows, HDFC Bank's treasury head says",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOd3pBMG1XeGk3X0tmdVlkOWFnRlhTS3h3a1VyZkFhbElMZ2NXa3hPdjVEdkxUYWlxWTZZbmxLV1RSZlV6NDNSQmVXUUVkaV9RSzRodXB1TWw0bkw3Sm02OXVSNGNxS3VHWk95WTN1c19Pa0pEWVlGYmVrSnFnRVNqVzNXbDRiOWx4clplN0d4T2kxUDBxQmNrR2MtNk81T0RWbTBYNml3Q1RnMk45MDN6NGpoeTVJblA3c3BORnhR?oc=5",
+   "published": "2026-11-22T08:00:00+00:00",
+   "ticker": "HDB",
+   "company": "HDFC Bank"
+  },
+  {
+   "title": "Stock Movers: Softbank, Alibaba, Netease",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPZUxqdG5PZkx6bDZvR0RIdmdHVVBFT3d4eklRMFZDLWxXa0h0Qk4xZHJkMTh4VERpcXowZ0NWUTRjQnRjeENDTlB0U3ViOENma1VFdzBkV3pTdExLb0FfdThaLXFzTVVPNDllcktLOEV0eEFaZjlwZHYyM0U0N29QWWdpTUVudkxrRlZvbzkxUmoyVWZ6QWxjMg?oc=5",
+   "published": "2026-11-20T07:27:03+00:00",
+   "ticker": "NTES",
+   "company": "NetEase"
+  },
+  {
+   "title": "S&P 500 Futures Rise in Premarket Trading; Credicorp, Intercorp Finl Svcs Lead",
+   "outlet": "Barron's",
+   "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQOEs0UnNMcWhhVFAxOVVvTTBaT2lwbjZSUWgzdjlOaF9fQmlGZFAxSzg3anh2UXNFTUdQcG1Udnp4cml0T2hISUNzd3lIMWZrUkg2Rmp4QjJlNXFDbmthM0VQWlhnNXBvZWJlT1FEcnRBV2szNVZqZ2lSemdMczV6eFV1VVRCS0lLb0Y1aU5nRnZuRlBKbUVDQ3FzTFNMaWtCaktRZnAyM0NNVy1iWnRXUGVWVTZ0eGVabXc?oc=5",
+   "published": "2026-11-19T08:00:00+00:00",
+   "ticker": "BAP",
+   "company": "Credicorp"
+  },
+  {
+   "title": "AstraZeneca Bet $2 Billion on Summit’s Cancer Drug. The FDA Just Said Not Yet.",
+   "outlet": "Barron's",
+   "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOSFRzWW9GdThoOVVTYlV4M3pxQWh4MnZEd1QxU2NpNXk2YmFUQ2NDN3dILW85WFpKcTZ0WWpHWlM0Yk5PR29XZTR5ZEJaa1B1MGpOZktZcThmWWt1aHc0LUhwSm8td0RnUUcwSmRiV2pXTFhtZi1YWWpCNUNYYlpjcVdaVXQzODBfYVU3aFJR?oc=5",
+   "published": "2026-11-16T08:00:00+00:00",
+   "ticker": "AZN",
+   "company": "AstraZeneca"
+  },
+  {
+   "title": "AstraZeneca fends off lawsuit over alleged Soliris drug monopoly",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxORFhRQVhtZDZRMlFrNmhSbmlUU2JpLWdGQlVCX0s2YVNVUHdOQzZaU0p6ZGxmU1JGRFpYTk1OOVNFVGpwUWN0dDJHLURpZjBsdXZvaHN4NUw4ZGpReU84WW5INUtoSUt5SW1kTS1zTHdDLVRocGQ2eDVjdTlyTmFmdmJFSDB3WFVYU3E5TWZUS3FUcGZoRDFCWjBkV1JFM1VqTkVsMFhQMEpYbncwZl9ESzQ0MXM0dDR2?oc=5",
+   "published": "2026-11-16T08:00:00+00:00",
+   "ticker": "AZN",
+   "company": "AstraZeneca"
+  },
+  {
+   "title": "AstraZeneca cuts 600 sales jobs in US, Bloomberg News reports",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPWFRsZjFwY09IUUktcnNTS3cycFdSUHNoSnB2UkR1UWF4WHBzdmp1MnVLRmRETm1WdS1uREZ3Zmo4MXM4VHljOFcxR0ZPNFZKeUFPVGxxUExxbzc3SHo0WXlfcnpDdFdtVzc2NmVEa2loWHgyV1k3QzhCXzRnQTFOVnFLcl9zUjJlaWFaVDlQRld4YS0zUjVWeW5RNzBhYUlPN1NoLXBSalBVdEgtTkRSWXctNGFIQWc?oc=5",
+   "published": "2026-11-16T08:00:00+00:00",
+   "ticker": "AZN",
+   "company": "AstraZeneca"
+  },
+  {
+   "title": "Unilever-McCormick Deal Facing In-Depth Review From UK Watchdog",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQYXVSaUx6dVBFZzVYWkd3dHpTQ0lxZ3dEWFpIVjlLcUZRU0pCYTVHemdTMEU3VGQtWDFOVUlOci1mNHY1eFJib1J1a015c3Vfc19KOFNvMHZUejA0NGF5em1GNWhLRU9YWUhBTnRXTWxyX3FoMGUxcFV2VWlkdGYyMzRuWWV1WDFycXc2cUhWaGxyTGdKUlV3OVd2TElZZE1rdjhxYnVjazBoR3hDSWpLelo5UE8?oc=5",
+   "published": "2026-11-11T08:00:00+00:00",
+   "ticker": "UL",
+   "company": "Unilever"
+  },
+  {
+   "title": "India's HDFC Bank probe finds executives leaked confidential information, Bloomberg News reports",
+   "outlet": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPZTAwOTR1Z2FTcGtPLWtCZjdPMER5XzQ4cUo0UnF6WE45bW5iaFBwRmxvb1FldlJZUno2VmducGdDa0hHdHNXbXNfd0tBRzdpMGE1SGJDWTk3akJtYjFtd3hrWGZHXzQ1RzNvUk5teXNNekROTHhMekxlSEFDZ3lNTVpaLWZkN1NjT1JXUC1KYUJWZFBuTGxzUDB4UmdkZGlOazRTQkd2YkZLREhhMkljNkkwLVpubHlaTDBr?oc=5",
+   "published": "2026-10-21T07:00:00+00:00",
+   "ticker": "HDB",
+   "company": "HDFC Bank"
+  },
+  {
+   "title": "HDFC Bank Probe Finds That Senior Executives Leaked Secrets",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPZzZsOTNnU2NITDFJU2JKay1zMFA3M2RTYVExWkhKeGtDaW93SXBSMU5sUVE5UjN1WTYzZkZaZEtrcmVyN0dOM185QmhLNUFhc2JqQ1h2Q2lob0RNMjU5aGVabnM2c3NaNzItSy1uZ05CU3J2dHlfcXdmd1k1OEp3eE83TXV4ZkFNZl9xWndrc3V2NzZhTmh4aTN1dnVfNkFuYXRQRkhJUmV2ZlRXQ2cw?oc=5",
+   "published": "2026-10-21T07:00:00+00:00",
+   "ticker": "HDB",
+   "company": "HDFC Bank"
+  },
+  {
+   "title": "HDFC Bank’s Second Quarter Profit Meets Estimates",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNdjR4SmY2NXg5ejlKTml1ZWJjbVJSV0pvYVluYXBCMXBTbkpWOHlWWWh6eVVtSmtkSnRzMXhnMl9hRHhEbzRhRks5V0paTExRMmd6ZTB1bW94a01aZmxTeGdQUXg5bTZWcFlQQnNRY2Z4SVU4eHJETXRXb1QwNHdQeERrU1BSS0tobGprY2s0SFRlMURublpwRW1CUE1hWkZXbFE?oc=5",
+   "published": "2026-10-17T07:00:00+00:00",
+   "ticker": "HDB",
+   "company": "HDFC Bank"
+  }
+ ]
+}

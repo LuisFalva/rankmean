@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from model1 import backtest, stats, top_picks
+from capture_model import backtest, stats, top_picks
 from conftest import synthetic_prices
 
 

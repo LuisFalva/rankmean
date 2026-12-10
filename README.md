@@ -1,68 +1,77 @@
 # rankmean
 
-A monthly list of the stocks and ETFs that have behaved best against the global market, with a public, timestamped track record.
+[![tests](https://github.com/LuisFalva/rankmean/actions/workflows/tests.yml/badge.svg)](https://github.com/LuisFalva/rankmean/actions/workflows/tests.yml)
 
-**Site:** https://luisfalva.github.io/rankmean/
+A monthly list of the 10 stocks and ETFs that have behaved best against the global market, published with a public, timestamped and append-only track record.
 
-Each stock is measured by its *up capture* (how much it rises when the market rises) and its *down capture* (how much it falls when the market falls) against the iShares MSCI ACWI ex U.S. ETF (ACWX). After a rising month the universe is ranked by up capture; after a falling month, by down capture. The top 10 are held, equal-weighted, through the following month.
+**Site:** https://luisfalva.github.io/rankmean/ · **Methodology:** [documentation/METHODOLOGY.md](documentation/METHODOLOGY.md)
 
-## Quick start
+## How the list is built
 
-```bash
-pip install pandas numpy scipy openpyxl matplotlib markdown
-python model1.py          # backtest on the original data in data.xlsx (2007-2020)
-python fetch_data.py      # Alpha Vantage adjusted prices (needs ALPHAVANTAGE_API_KEY)
-python model1.py --av     # backtest up to the latest month-end
-```
+Every stock is measured against the iShares MSCI ACWI ex U.S. ETF (ACWX):
 
-The free Alpha Vantage plan allows 25 requests a day. `fetch_data.py` caches every series in `cache/` and, when run again, only requests what is missing. Alpha Vantage data is never committed (see `.gitignore`).
+- **Up capture:** how much it tends to rise when the market rises (median of stock return / market return over rising months).
+- **Down capture:** how much it tends to fall when the market falls (the same median over falling months).
 
-## The model (`model1.py`)
+At each month-end, if the market rose, the universe is ranked by up capture (higher first); if it fell, by down capture (lower first). The top 10 are held, equal-weighted, through the following month. Only data available at that month-end is used.
 
-- **Capture:** expanding median of (stock return / benchmark return) over rising or falling months, using past data only.
-- **Signal:** at the close of month t-1 the universe is ranked by up capture if t-1 rose, or by down capture if it fell. The portfolio is held through month t, so no future information is used.
-- **Eligibility:** only stocks that traded that month can enter the list.
-- **Reported against:** the benchmark and the whole universe at equal weights, which separates the value of the ranking from the value of the universe.
-- **Net of costs:** the backtest also reports returns after transaction costs (10 bp per side by default), charged on the share of the portfolio replaced each month.
-- **Minimum-variance variant:** the same 10 names weighted for minimum variance (36-month covariance, long only, 25% cap per position).
+The full specification, with every formula and the function that implements it, is in [METHODOLOGY.md](documentation/METHODOLOGY.md).
 
-## Data
+## Why you can check it
 
-- The benchmark MXWDU is replaced by the ACWX ETF, and the gold and palladium futures by the GLD and PALL ETFs.
-- Ten non-U.S. listings were removed from the universe because their over-the-counter ADRs do not reproduce the original series (correlation of 0.51 to 0.93 against Bloomberg, while U.S.-listed names score 1.00): Keyence, Airbus, Kering, LVMH, Adidas, Nestlé, Ubisoft, Bayer, Vinci and Iberdrola. The universe has 60 stocks and ETFs.
-- **Limitations:** the universe was chosen in 2020, so the backtest carries survivorship bias before that year.
+| Safeguard | Where |
+|---|---|
+| **Append-only record.** Each list is stored with its date in `track/picks.csv` and never rewritten; CI fails any commit that alters a published row. | [`track/`](track), [`tools/check_append_only.py`](tools/check_append_only.py) |
+| **Reproducible publications.** Each list ships a manifest with the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. | `track/YYYY-MM.json`, [OPERATIONS.md](documentation/OPERATIONS.md) |
+| **Real track record.** Results shown on the site come from the published lists, never from the backtest. | [`publish.py`](publish.py) |
+| **Independent checks.** Metrics are tested against `empyrical` and the efficient frontier against `cvxpy`; a look-ahead test proves no future data is used. Tests run on every push. | [`tests/`](tests), [VALIDATION.md](documentation/VALIDATION.md) |
+| **Validated data.** Prices are compared series by series against Bloomberg; series that fail are removed and documented. | [`validate_data.py`](validate_data.py), [DATA.md](documentation/DATA.md) |
+| **Documented changes.** Every change to how lists are computed is logged. | [CHANGELOG.md](CHANGELOG.md) |
+| **Fixed schedule.** Prices are refreshed and the list published in the first days of every month. | [OPERATIONS.md](documentation/OPERATIONS.md) |
 
-## Monthly publication
+## Repository layout
 
-```bash
-python fetch_data.py --max-age-days 20   # refresh prices (about 3 days on the free plan)
-python publish.py --dry-run              # print this month's list without writing anything
-python publish.py                        # write track/YYYY-MM.md, the images, and append to track/picks.csv
-python build_site.py                     # rebuild the public site in docs/
-```
+| Path | Purpose |
+|---|---|
+| `capture_model.py` | Capture ratios, ranking, backtest (gross, net of costs, minimum-variance variant) and performance statistics |
+| `fetch_data.py` | Downloads and caches monthly adjusted prices and the risk-free rate from Alpha Vantage |
+| `publish.py` | Monthly publication: list, track record, social card, frontier chart and reproducibility manifest |
+| `frontier.py`, `frontier_viz.py` | Efficient frontier (static chart and interactive page) |
+| `fetch_news.py` | Recent headlines about the listed companies, from an allowlist of newsrooms |
+| `build_site.py` | Builds the public site in `docs/` |
+| `validate_data.py` | Compares Alpha Vantage prices with Bloomberg |
+| `tools/check_append_only.py` | CI check that the published record is append-only |
+| `tests/` | Test suite |
+| `track/` | Published lists, manifests and images (the public record) |
+| `documentation/` | Methodology, data, operations and validation |
+| `docs/` | Generated GitHub Pages site (do not edit by hand) |
 
-- `track/YYYY-MM.md` is the newsletter text; `track/YYYY-MM.png` (1080x1350) is the social card; `track/YYYY-MM-frontier.png` is the frontier chart.
-- `track/picks.csv` is the public record: each list is appended once, with its date, and is never rewritten. The track record is computed from those published lists, not from the backtest.
-- The publication only runs once prices reach the previous month's close.
-- Sharpe and Sortino ratios are added once the record reaches 12 months.
-
-## Risk: Sharpe, Sortino and the efficient frontier
-
-- `model1.py` reports annualized Sharpe and Sortino ratios with the 3-month U.S. Treasury bill as the risk-free rate (`fetch_data.py` downloads it; without it, 0 is used). Sortino measures downside deviation over all months.
-- `python frontier.py` draws the long-only efficient frontier of the current list (last 60 months) and of the whole universe, marking the equal-weighted list, minimum variance, maximum Sharpe and the global market. It is an analysis tool: the frontier depends heavily on past returns.
-- `python frontier_viz.py` builds `frontier.html`, an interactive page with the portfolio cloud, both frontiers, the capital market line and a risk selector that shows the weights (3, 5 and 10-year windows). The public site serves the same page.
-
-## Validation
+## Running it
 
 ```bash
-pip install pytest empyrical-reloaded cvxpy
-python -m pytest tests     # model, metrics (against empyrical) and frontier (against cvxpy)
-python validate_data.py    # Alpha Vantage prices against Bloomberg, series by series
+pip install -r requirements.txt                 # pinned versions
+python capture_model.py                          # backtest on the original data (data.xlsx, 2007-2020)
+
+export ALPHAVANTAGE_API_KEY=...                  # free key from alphavantage.co
+python fetch_data.py                             # 25 requests a day on the free plan; rerun until complete
+python capture_model.py --av                     # backtest up to the latest month-end
+python publish.py --dry-run                      # this month's list, without writing anything
+python frontier.py                               # efficient frontier chart
+python build_site.py                             # rebuild the site in docs/
+
+pip install -r requirements-dev.txt
+python -m pytest tests                           # test suite
 ```
 
-- `tests/test_model.py`: no look-ahead (altering later prices changes nothing earlier), hand-computed ranking, selection from the previous month, a stock that stops trading cannot re-enter the list, and transaction costs.
-- `tests/test_metrics.py`: return, volatility, drawdown, Sharpe and Sortino match empyrical.
-- `tests/test_frontier.py`: minimum variance and frontier points match cvxpy; the grid's maximum Sharpe lands within 1% of the exact optimum.
+Alpha Vantage data is cached in `cache/` and never committed.
+
+## Known limitations
+
+- The universe was chosen in 2020, so backtest results before 2020 carry survivorship bias. The published track record, starting January 2027, does not.
+- Returns assume trading at the month-end close and, in the track record, exclude transaction costs (the backtest also reports them net of 10 bp per side).
+- Expected returns on the efficient frontier are estimated from the past; the frontier is for comparison, not for setting weights.
+
+See [DATA.md](documentation/DATA.md) for the universe, substitutions and exclusions.
 
 ## Disclaimer
 

@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 empyrical = pytest.importorskip("empyrical")
-from model1 import sharpe, sortino, stats
+from capture_model import sharpe, sortino, stats
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2, 3])

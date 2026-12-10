@@ -12,14 +12,17 @@ Everything comes from track/ and the prices; docs/ is rebuilt from scratch every
 With RANKMEAN_PRELIMINARY="text", a preliminary-data notice is shown.
 """
 
+import datetime as dt
 import glob
+import html as html_lib
+import json
 import os
 import re
 import shutil
 
 import markdown
 
-import model1
+import capture_model
 from brand import DISCLAIMER, MONTHS
 
 DOCS = "docs"
@@ -42,6 +45,8 @@ STYLE = """
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
 .wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 56px; display: grid; gap: 28px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap > *, .card > *, .body-md > * { min-width: 0; }
+code { overflow-wrap: anywhere; }  /* wide children (tables, the carousel) scroll inside, never widen the page */
 nav { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
 nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
@@ -65,12 +70,44 @@ th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .body-md { display: grid; gap: 14px; }
 .body-md h1 { display: none; }
 .body-md h2 { margin-top: 10px; }
+.methodology h1 { display: block !important; }
+.methodology h2 { font-size: 18px; margin-top: 14px; }
+.methodology h3 { font: 700 15px var(--display); margin: 8px 0 0; }
+.methodology ul, .methodology ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.methodology li { max-width: 72ch; }
+.methodology td { white-space: normal !important; }
+code, pre { font-family: var(--mono); font-size: 13px; }
+pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
 .body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .archive { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .notice { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
 .cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; width: fit-content; }
 .cta:hover { border-color: var(--fg); }
+/* News carousel */
+.news { display: grid; gap: 14px; }
+.news > *, .carousel { min-width: 0; }
+.news-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; justify-content: space-between; }
+.news-head p { color: var(--muted); font-size: 13.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { font: 500 12.5px var(--body); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.chips button[aria-pressed="true"] { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+.carousel { position: relative; }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 300px); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 2px 2px 12px; scrollbar-width: thin; }
+.story { scroll-snap-align: start; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; min-height: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 14px; color: var(--fg); text-decoration: none; position: relative; overflow: hidden; }
+.story::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--fg); opacity: .85; }
+.story[hidden] { display: none; }
+.story:hover { border-color: var(--fg); }
+.story:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.story .outlet { font: 700 15px/1.2 var(--display); letter-spacing: -0.01em; }
+.story .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.story .tick { font: 500 11.5px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--fg); }
+.story .headline { font-size: 15px; line-height: 1.4; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.story .read { font-size: 12.5px; color: var(--list); font-weight: 600; }
+.nav-btns { display: flex; gap: 6px; }
+.nav-btns button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; font-size: 16px; }
+.nav-btns button:hover { border-color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
 footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
 @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 """
@@ -93,6 +130,7 @@ def page(title, body, current, has_frontier):
     links = [("index.html", "This month's list")]
     if has_frontier:
         links.append(("frontier.html", "Efficient frontier"))
+    links.append(("methodology.html", "Methodology"))
     links.append(("index.html#archive", "Archive"))
     nav = "".join('<a href="{}"{}>{}</a>'.format(h, ' aria-current="page"' if h == current else "", t) for h, t in links)
     return """<!doctype html>
@@ -104,7 +142,7 @@ def page(title, body, current, has_frontier):
 <body><div class="wrap">
 <nav><a class="brand" href="index.html">rankmean</a>{nav}<a href="{repo}">Source</a></nav>
 {body}
-<footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten.</p></footer>
+<footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="{repo}">Source code and tests</a> · <a href="{repo}/actions/workflows/tests.yml">Test runs</a> · <a href="{repo}/commits/master">Change history</a></p></footer>
 </div></body></html>
 """.format(title=title, fonts=FONTS, style=STYLE, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
 
@@ -118,9 +156,107 @@ def render_month(path):
     return '<div class="body-md">{}</div>'.format(html)
 
 
+def reproducibility(slug):
+    """Audit card from track/YYYY-MM.json: code commit, data fingerprint, regime and capture values."""
+    path = "track/{}.json".format(slug)
+    if not os.path.exists(path):
+        return ""
+    m = json.load(open(path, encoding="utf-8"))
+    esc = html_lib.escape
+    commit = m["code"]["commit"]
+    code = ('<a href="{}"><code>{}</code></a>'.format(esc(m["code"]["url"]), esc(commit[:12])) if commit else "not recorded")
+    if m["code"].get("uncommitted_changes"):
+        code += " (with uncommitted changes)"
+    rows = "".join("<tr><td>{}</td><td>{}</td><td>{}</td><td>{:.3f}</td><td>{:.3f}</td></tr>".format(
+        p["rank"], esc(p["symbol"]), esc(p["name"]), p["up_capture"], p["down_capture"]) for p in m["picks"])
+    return """<section class="card" id="audit"><h2>Reproduce this list</h2>
+<p>Generated {gen} by code at commit {code}. Price data fingerprint (SHA-256): <code style="word-break:break-all">{sha}</code>, covering {first} to {last}. Risk-free rate: {rf}.</p>
+<p>The benchmark returned {bret} in the month to {asof}, a <strong>{regime}</strong> month, so the universe was ranked by {by}. {n} stocks were eligible.</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Ticker</th><th>Name</th><th>Up capture</th><th>Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p><a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
+        gen=esc(m["generated_at"].replace("T", " ").replace("+00:00", " UTC")), code=code, sha=esc(m["data"]["prices_sha256"]),
+        first=esc(m["data"]["first_month"]), last=esc(m["data"]["last_month"]), rf=esc(m["data"]["risk_free_rate"]),
+        bret="{:+.2%}".format(m["signal"]["benchmark_return_in_as_of_month"]).replace("-", "−"), asof=esc(m["as_of"]), regime=esc(m["signal"]["regime"]),
+        by=esc(m["signal"]["ranked_by"]), n=m["universe"]["eligible"], rows=rows, repo=REPO, slug=slug)
+
+
+METHOD_DOCS = ["METHODOLOGY.md", "DATA.md", "OPERATIONS.md", "VALIDATION.md"]
+
+
+def methodology_page(has_frontier):
+    parts = []
+    for name in METHOD_DOCS:
+        text = open(os.path.join("documentation", name), encoding="utf-8").read()
+        # Links between documents become links between sections of this page.
+        text = re.sub(r"\]\(([A-Z]+)\.md(#[^)]*)?\)", lambda mt: "](#{})".format(mt.group(1).lower()), text)
+        html = markdown.markdown(text, extensions=["tables", "fenced_code"])
+        html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
+        html = html.replace("<h1>", '<h1 id="{}" style="font-size:28px;margin-top:8px">'.format(name[:-3].lower()), 1)
+        parts.append('<section class="card body-md methodology">{}</section>'.format(html))
+    toc = " · ".join('<a href="#{0}">{1}</a>'.format(n[:-3].lower(), n[:-3].capitalize()) for n in METHOD_DOCS)
+    body = ('<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1>'
+            '<p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the '
+            '<a href="{}/tree/master/documentation">repository</a>, next to the code they describe.</p><p>{}</p></header>'.format(REPO, toc))
+    return page("rankmean · Methodology", body + "".join(parts), "methodology.html", has_frontier)
+
+
 def month_head(slug):
     return ('<header class="head"><p class="eyebrow">rankmean · monthly list</p><h1>The {} list</h1></header>'
             .format(month_name(slug)))
+
+
+NEWS = os.path.join("news", "news.json")
+
+
+def news_section():
+    """Carousel of recent headlines about the companies on the list (from fetch_news.py)."""
+    if not os.path.exists(NEWS):
+        return ""
+    d = json.load(open(NEWS, encoding="utf-8"))
+    items = d.get("items", [])
+    if not items:
+        return ""
+    esc = html_lib.escape
+    fetched = dt.datetime.fromisoformat(d["fetched_at"])
+    cards = []
+    for i in items:
+        when = dt.datetime.fromisoformat(i["published"])
+        cards.append(
+            '<a class="story" href="{url}" target="_blank" rel="noopener noreferrer" data-ticker="{t}">'
+            '<span class="outlet">{outlet}</span>'
+            '<span class="meta"><span class="tick">{t}</span><time datetime="{iso}">{date}</time></span>'
+            '<span class="headline">{title}</span>'
+            '<span class="read">Read on {outlet} ↗</span></a>'.format(
+                url=esc(i["url"]), t=esc(i["ticker"]), outlet=esc(i["outlet"]), iso=esc(i["published"]),
+                date="{} {}, {}".format(MONTHS[when.month - 1][:3], when.day, when.year), title=esc(i["title"])))
+    tickers = [t for t in d["tickers"] if any(i["ticker"] == t for i in items)]
+    chips = '<button type="button" aria-pressed="true" data-filter="">All</button>' + "".join(
+        '<button type="button" aria-pressed="false" data-filter="{0}">{0}</button>'.format(esc(t)) for t in tickers)
+    outlets = ", ".join(d["outlets"][:-1]) + " and " + d["outlets"][-1]
+    return """<section class="news" id="news" aria-labelledby="news-title">
+<div class="news-head"><div style="display:grid;gap:6px"><h2 id="news-title">In the news</h2>
+<p>Recent coverage of the companies on the list, only from {outlets}. Headlines link to the publisher; some require a subscription. Updated {updated}.</p></div>
+<div class="nav-btns"><button type="button" id="news-prev" aria-label="Previous headlines">←</button><button type="button" id="news-next" aria-label="Next headlines">→</button></div></div>
+<div class="chips" role="group" aria-label="Filter by ticker">{chips}</div>
+<div class="carousel"><div class="track" id="news-track" tabindex="0" aria-label="Headlines">{cards}</div></div>
+</section>
+<script>
+(function () {{
+  var track = document.getElementById("news-track");
+  function step(dir) {{ track.scrollBy({{ left: dir * Math.max(track.clientWidth * 0.85, 280), behavior: "smooth" }}); }}
+  document.getElementById("news-prev").addEventListener("click", function () {{ step(-1); }});
+  document.getElementById("news-next").addEventListener("click", function () {{ step(1); }});
+  document.querySelectorAll(".chips button").forEach(function (b) {{
+    b.addEventListener("click", function () {{
+      var f = b.getAttribute("data-filter");
+      document.querySelectorAll(".chips button").forEach(function (x) {{ x.setAttribute("aria-pressed", String(x === b)); }});
+      track.querySelectorAll(".story").forEach(function (c) {{ c.hidden = !!f && c.getAttribute("data-ticker") !== f; }});
+      track.scrollTo({{ left: 0 }});
+    }});
+  }});
+}})();
+</script>""".format(outlets=esc(outlets), updated="{} {}, {}".format(MONTHS[fetched.month - 1], fetched.day, fetched.year),
+                     chips=chips, cards="".join(cards))
 
 
 def frontier_page():
@@ -133,6 +269,7 @@ def frontier_page():
            '<a href="index.html" style="font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--fg);text-decoration:none;margin-right:auto">rankmean</a>'
            '<a href="index.html" style="color:var(--muted);text-decoration:none;font-size:14px">This month\'s list</a>'
            '<a href="frontier.html" aria-current="page" style="color:var(--fg);text-decoration:none;font-size:14px">Efficient frontier</a>'
+           '<a href="methodology.html" style="color:var(--muted);text-decoration:none;font-size:14px">Methodology</a>'
            '<a href="index.html#archive" style="color:var(--muted);text-decoration:none;font-size:14px">Archive</a>'
            '<a href="{}" style="color:var(--muted);text-decoration:none;font-size:14px">Source</a></nav>'.format(REPO))
     if PRELIMINARY:
@@ -152,13 +289,14 @@ def main():
     for png in glob.glob("track/*.png"):
         shutil.copy(png, os.path.join(DOCS, "track"))
 
-    has_frontier = os.path.exists(model1.PRICES)
+    has_frontier = os.path.exists(capture_model.PRICES)
     if has_frontier:
         open(os.path.join(DOCS, "frontier.html"), "w", encoding="utf-8").write(frontier_page())
 
+    open(os.path.join(DOCS, "methodology.html"), "w", encoding="utf-8").write(methodology_page(has_frontier))
     months = sorted(os.path.basename(p)[:-3] for p in glob.glob("track/????-??.md"))
     for m in months:
-        body = notice() + month_head(m) + render_month("track/{}.md".format(m))
+        body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + reproducibility(m)
         open(os.path.join(DOCS, m + ".html"), "w", encoding="utf-8").write(
             page("rankmean · " + month_name(m), body, m + ".html", has_frontier))
 
@@ -167,7 +305,7 @@ def main():
         share = ('<section class="card share"><h2>Share this list</h2>'
                  '<img src="track/{0}.png" alt="Summary card for the {1} list" width="1080" height="1350" loading="lazy"></section>'
                  .format(m, month_name(m)))
-        body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + share
+        body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + reproducibility(m) + share
     else:
         body = notice() + """<header class="head"><p class="eyebrow">rankmean · monthly list</p>
 <h1>The first list will be published in January 2027</h1>
@@ -184,6 +322,7 @@ def main():
     archive = "".join('<li><a href="{0}.html">{1}</a></li>'.format(m, month_name(m)) for m in reversed(months)) \
         or "<li>No lists published yet.</li>"
     body += '<section class="card" id="archive"><h2>Archive</h2><ul class="archive">{}</ul></section>'.format(archive)
+    body += news_section()
     open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8").write(page("rankmean", body, "index.html", has_frontier))
     print("site:", DOCS, "·", len(months), "publications ·", "with" if has_frontier else "without", "frontier")
 

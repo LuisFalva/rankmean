@@ -13,8 +13,8 @@ portfolio of the TOP_N best, using past data only:
   by up capture (higher is better) if t-1 rose, by down capture (lower is
   better) if it fell. The TOP_N are bought and held through month t.
 
-    python model1.py        # original data (data.xlsx)
-    python model1.py --av   # Alpha Vantage prices (fetch_data.py)
+    python capture_model.py        # original data (data.xlsx)
+    python capture_model.py --av   # Alpha Vantage prices (fetch_data.py)
 """
 
 import os
@@ -128,6 +128,8 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
         port_mv[t] = float((w * stocks.loc[t, picks]).sum())
 
     return {
+        "up_capture": up_capt,
+        "down_capture": down_capt,
         "port_mv": port_mv,
         "port_net": port_net,
         "turnover": turnover,

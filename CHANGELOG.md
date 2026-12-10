@@ -1,0 +1,15 @@
+# Changelog
+
+All changes that affect how lists are computed or published. Dates are when the change reached `master`.
+
+## 2026-12-09
+
+- **Fixed:** a stock that stopped trading could stay eligible for the list on a stale median. Only stocks that traded in the month are now ranked.
+- **Changed:** ten over-the-counter ADRs that do not reproduce their original listings were removed from the universe (60 names remain). See `documentation/DATA.md`.
+- **Added:** net-of-costs returns (10 bp per side, charged on turnover).
+- **Added:** Sharpe and Sortino ratios with the 3-month Treasury bill as the risk-free rate.
+- **Added:** efficient frontier (static chart in each publication, interactive page on the site).
+- **Added:** reproducibility manifest for each publication (`track/YYYY-MM.json`).
+- **Added:** test suite checked against `empyrical` and `cvxpy`, run on every push; data validation against Bloomberg.
+- **Added:** public site on GitHub Pages and the monthly publication process.
+- **Fixed:** the ranking used the current month's regime and median (look-ahead). Each list now uses data up to the previous month-end only.

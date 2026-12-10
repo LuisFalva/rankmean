@@ -20,7 +20,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from fetch_data import SYMBOLS
-from model1 import backtest, load_prices, load_rf, top_picks
+from capture_model import backtest, load_prices, load_rf, top_picks
 
 FRONTIER_WINDOW = 60  # months
 N_POINTS = 50

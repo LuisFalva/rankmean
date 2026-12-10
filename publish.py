@@ -13,7 +13,11 @@ Monthly publication: this month's top 10 and the real track record of the previo
 - The .md is for a newsletter; the .png (1080x1350) for social networks such as LinkedIn.
 """
 
+import datetime as dt
+import hashlib
+import json
 import os
+import subprocess
 import sys
 import textwrap
 from datetime import date
@@ -24,7 +28,8 @@ import brand
 import frontier
 from brand import DISCLAIMER, month
 from fetch_data import SYMBOLS
-from model1 import backtest, load_prices, load_rf, sharpe, sortino, top_picks
+import capture_model
+from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
 
@@ -102,6 +107,49 @@ def build():
         "picks": [(SYMBOLS[c], NAMES.get(SYMBOLS[c], SYMBOLS[c])) for c in picks],
         "hist": pd.DataFrame(rows, columns=["period", "model", "benchmark", "universe", "rf"]),
         "frontier": frontier.compute(res),
+        "res": res,
+        "columns": picks,
+    }
+
+
+REPO_URL = "https://github.com/LuisFalva/rankmean"
+
+
+def git(*args):
+    try:
+        return subprocess.check_output(["git", *args], text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def manifest(d):
+    """Everything needed to reproduce and audit this list: code version, data fingerprint,
+    parameters, the market regime that chose the ranking, and each pick's capture values."""
+    res, as_of = d["res"], d["as_of"]
+    bmk_ret = float(res["bmk"].loc[as_of])
+    regime = "up" if bmk_ret > 0 else "down"
+    commit = git("rev-parse", "HEAD")
+    prices = open(capture_model.PRICES, "rb").read()
+    eligible = res["rank_now"].loc[as_of].dropna().index
+    return {
+        "list": str(d["holding"]),
+        "as_of": str(as_of.date()),
+        "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
+        "code": {"commit": commit, "uncommitted_changes": bool(git("status", "--porcelain", "--", "*.py")),
+                 "url": "{}/tree/{}".format(REPO_URL, commit) if commit else None},
+        "data": {"source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED (dividend- and split-adjusted)",
+                 "prices_sha256": hashlib.sha256(prices).hexdigest(),
+                 "first_month": str(res["stocks"].index[0].date()), "last_month": str(res["stocks"].index[-1].date()),
+                 "risk_free_rate": "3-month U.S. Treasury bill" if load_rf(res["stocks"].index)[1] else "not available (0 used)"},
+        "parameters": {"top_n": capture_model.TOP_N, "estimation_window_months": capture_model.EST_WINDOW,
+                       "cost_bps_per_side": capture_model.COST_BPS, "frontier_window_months": frontier.FRONTIER_WINDOW},
+        "signal": {"benchmark": "ACWX", "benchmark_return_in_as_of_month": round(bmk_ret, 6), "regime": regime,
+                   "ranked_by": "up capture (higher is better)" if regime == "up" else "down capture (lower is better)"},
+        "universe": {"eligible": len(eligible), "symbols": sorted(SYMBOLS[c] for c in eligible)},
+        "picks": [{"rank": i, "symbol": SYMBOLS[c], "name": NAMES.get(SYMBOLS[c], SYMBOLS[c]),
+                   "up_capture": round(float(res["up_capture"].at[as_of, c]), 6),
+                   "down_capture": round(float(res["down_capture"].at[as_of, c]), 6)}
+                  for i, c in enumerate(d["columns"], 1)],
     }
 
 
@@ -256,6 +304,7 @@ def main():
         return
     d["log"].assign(as_of=pd.to_datetime(d["log"]["as_of"]).dt.date).to_csv(PICKS, index=False)
     render_png(d, os.path.join(TRACK, "{}.png".format(d["holding"])))
+    json.dump(manifest(d), open(os.path.join(TRACK, "{}.json".format(d["holding"])), "w"), indent=1)
     frontier.render_png(d["frontier"], os.path.join(TRACK, "{}-frontier.png".format(d["holding"])))
     open(out, "w").write(text)
     print("published", out)

@@ -16,7 +16,7 @@ import sys
 
 from fetch_data import SYMBOLS
 import frontier
-from model1 import TOP_N, backtest, load_prices
+from capture_model import TOP_N, backtest, load_prices
 from publish import NAMES
 
 WINDOWS = [36, 60, 120]

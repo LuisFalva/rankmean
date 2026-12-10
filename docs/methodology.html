@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>rankmean · Methodology</title>
+<meta name="description" content="A monthly list of stocks and ETFs ranked by how they behave against the global market in rising and falling months, with a public track record.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"><style>
+:root {
+  --bg: #f7f8fb; --surface: #ffffff; --fg: #151a22; --muted: #5b6372; --faint: #9aa2b1; --line: #e2e6ee; --grid: #edf0f5;
+  --list: #257de0; --market: #f47230; --minvar: #00b894; --focus: #257de0;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --faint: #6b7381; --line: #262c36; --grid: #1d222a;
+    --list: #338ced; --market: #e76624; --minvar: #00a888; --focus: #338ced; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 56px; display: grid; gap: 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap > *, .card > *, .body-md > * { min-width: 0; }
+code { overflow-wrap: anywhere; }  /* wide children (tables, the carousel) scroll inside, never widen the page */
+nav { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
+nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+nav a:hover, nav a[aria-current="page"] { color: var(--fg); }
+a { color: var(--list); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { margin: 0; font: 700 clamp(28px, 4.2vw, 44px)/1.08 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 0; font: 700 19px/1.3 var(--display); letter-spacing: -0.01em; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 16px; }
+.head { display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+td { font-variant-numeric: tabular-nums; }
+td:not(:first-child), th:not(:first-child) { white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.body-md { display: grid; gap: 14px; }
+.body-md h1 { display: none; }
+.body-md h2 { margin-top: 10px; }
+.methodology h1 { display: block !important; }
+.methodology h2 { font-size: 18px; margin-top: 14px; }
+.methodology h3 { font: 700 15px var(--display); margin: 8px 0 0; }
+.methodology ul, .methodology ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.methodology li { max-width: 72ch; }
+.methodology td { white-space: normal !important; }
+code, pre { font-family: var(--mono); font-size: 13px; }
+pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
+.body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.archive { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.notice { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.cta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; width: fit-content; }
+.cta:hover { border-color: var(--fg); }
+/* News carousel */
+.news { display: grid; gap: 14px; }
+.news > *, .carousel { min-width: 0; }
+.news-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; justify-content: space-between; }
+.news-head p { color: var(--muted); font-size: 13.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { font: 500 12.5px var(--body); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.chips button[aria-pressed="true"] { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+.carousel { position: relative; }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 300px); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 2px 2px 12px; scrollbar-width: thin; }
+.story { scroll-snap-align: start; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; min-height: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 14px; color: var(--fg); text-decoration: none; position: relative; overflow: hidden; }
+.story::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--fg); opacity: .85; }
+.story[hidden] { display: none; }
+.story:hover { border-color: var(--fg); }
+.story:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.story .outlet { font: 700 15px/1.2 var(--display); letter-spacing: -0.01em; }
+.story .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.story .tick { font: 500 11.5px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--fg); }
+.story .headline { font-size: 15px; line-height: 1.4; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.story .read { font-size: 12.5px; color: var(--list); font-weight: 600; }
+.nav-btns { display: flex; gap: 6px; }
+.nav-btns button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; font-size: 16px; }
+.nav-btns button:hover { border-color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
+footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+</style></head>
+<body><div class="wrap">
+<nav><a class="brand" href="index.html">rankmean</a><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html" aria-current="page">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></nav>
+<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1><p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the <a href="https://github.com/LuisFalva/rankmean/tree/master/documentation">repository</a>, next to the code they describe.</p><p><a href="#methodology">Methodology</a> · <a href="#data">Data</a> · <a href="#operations">Operations</a> · <a href="#validation">Validation</a></p></header><section class="card body-md methodology"><h1 id="methodology" style="font-size:28px;margin-top:8px">Methodology</h1>
+<p>This document specifies every calculation behind the rankmean list, in the order the code runs it. Each section names the function that implements it.</p>
+<h2>1. Data</h2>
+<ul>
+<li><strong>Prices:</strong> monthly closes adjusted for dividends and splits, one series per stock or ETF (<code>fetch_data.py</code>). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.</li>
+<li><strong>Benchmark:</strong> iShares MSCI ACWI ex U.S. ETF (ACWX). Its monthly return is b<sub>t</sub>.</li>
+<li><strong>Unfinished months</strong> are dropped: the last row is used only if it falls within three days of a business month-end (<code>load_prices</code>).</li>
+<li><strong>Risk-free rate:</strong> 3-month U.S. Treasury bill, converted from an annual yield y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (<code>load_rf</code>).</li>
+</ul>
+<h2>2. Capture ratios (<code>backtest</code>)</h2>
+<p>For each stock <em>i</em> and month <em>t</em>, the ratio q<sub>i,t</sub> = r<sub>i,t</sub> / b<sub>t</sub>.</p>
+<ul>
+<li><strong>Up capture</strong> U<sub>i,t</sub>: median of q<sub>i,s</sub> over all months s ≤ t with b<sub>s</sub> &gt; 0.</li>
+<li><strong>Down capture</strong> D<sub>i,t</sub>: median of q<sub>i,s</sub> over all months s ≤ t with b<sub>s</sub> &lt; 0.</li>
+<li>Months with b<sub>s</sub> = 0 enter neither median (the ratio is undefined).</li>
+</ul>
+<p>Medians, rather than means, keep a single month with a tiny benchmark move (which makes q explode) from dominating the estimate.</p>
+<h2>3. Ranking and selection (<code>backtest</code>, <code>top_picks</code>)</h2>
+<p>At the close of month <em>t</em>:</p>
+<ol>
+<li><strong>Eligible stocks</strong> are those with a return in month <em>t</em>. A stock that stops trading is no longer ranked, even though its medians still exist.</li>
+<li><strong>Regime:</strong> if b<sub>t</sub> &gt; 0, eligible stocks are ranked by U<sub>i,t</sub>, higher first; if b<sub>t</sub> &lt; 0, by D<sub>i,t</sub>, lower first. Ties are broken by column order.</li>
+<li><strong>Selection:</strong> the top N = 10 form the list for month <em>t</em> + 1.</li>
+</ol>
+<p>Only information available at the close of <em>t</em> is used. <code>tests/test_model.py</code> checks this by altering every price after a date and confirming that nothing computed before that date changes.</p>
+<h2>4. Portfolio returns (<code>backtest</code>)</h2>
+<ul>
+<li><strong>Gross:</strong> equal-weighted mean of the selected stocks' returns in month <em>t</em> + 1. A stock with no return that month is left out of the mean.</li>
+<li><strong>Net of costs:</strong> one-way turnover τ<sub>t</sub> is the share of the portfolio replaced at rebalancing (the first month counts as 1). Net return = gross − 2 · τ<sub>t</sub> · c, with c = 10 basis points per side by default.</li>
+<li><strong>Benchmark and universe:</strong> ACWX, and the equal-weighted mean of all eligible stocks. The universe comparison isolates the value of the ranking from the value of the stocks chosen for the universe.</li>
+<li>The backtest starts after 24 months of history (<code>EST_WINDOW</code>).</li>
+</ul>
+<h2>5. Performance statistics (<code>stats</code>, <code>sharpe</code>, <code>sortino</code>)</h2>
+<p>With monthly returns r<sub>1</sub>…r<sub>n</sub> and excess returns e<sub>t</sub> = r<sub>t</sub> − rf<sub>t</sub>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Statistic</th>
+<th>Formula</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cumulative return</td>
+<td>∏(1 + r<sub>t</sub>) − 1</td>
+</tr>
+<tr>
+<td>Annualized return</td>
+<td>(∏(1 + r<sub>t</sub>))<sup>12/n</sup> − 1</td>
+</tr>
+<tr>
+<td>Annualized volatility</td>
+<td>sample std(r) · √12</td>
+</tr>
+<tr>
+<td>Maximum drawdown</td>
+<td>min over t of (G<sub>t</sub> / max<sub>s≤t</sub> G<sub>s</sub> − 1), with G the growth of 1</td>
+</tr>
+<tr>
+<td>Sharpe ratio</td>
+<td>mean(e) / sample std(e) · √12</td>
+</tr>
+<tr>
+<td>Sortino ratio</td>
+<td>mean(e) / √(mean(min(e, 0)²)) · √12</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Sortino downside deviation averages over <strong>all</strong> months, counting months above the risk-free rate as zero. <code>tests/test_metrics.py</code> checks every statistic against the independent <code>empyrical</code> library.</p>
+<h2>6. Published track record (<code>publish.py</code>)</h2>
+<ul>
+<li>Each month's list is appended to <code>track/picks.csv</code> with its date and is never rewritten. A continuous-integration check rejects any change to an existing row.</li>
+<li>The track record shown on the site is computed from those published lists, never from the backtest.</li>
+<li>Each publication also writes <code>track/YYYY-MM.json</code>: the code commit that produced it, a SHA-256 fingerprint of the price file, the parameters, the market regime that chose the ranking, and the up and down capture of every pick.</li>
+<li>Sharpe and Sortino ratios of the track record are shown once it reaches 12 months.</li>
+</ul>
+<h2>7. Efficient frontier (<code>frontier.py</code>)</h2>
+<p>Estimated over the last 60 months (36 and 120 on the interactive page) for the stocks on the current list, and separately for the whole universe:</p>
+<ul>
+<li>Expected returns μ = 12 · mean of monthly returns; covariance Σ = 12 · sample covariance.</li>
+<li>Long-only frontier: for each target return m between the minimum-variance return and max(μ), minimize wᵀΣw subject to Σw<sub>i</sub> = 1, w ≥ 0 and wᵀμ = m (SLSQP).</li>
+<li>Maximum Sharpe: the frontier point with the highest (wᵀμ − rf) / √(wᵀΣw).</li>
+<li><code>tests/test_frontier.py</code> checks minimum variance and frontier points against <code>cvxpy</code>, and the maximum Sharpe point against the exact tangency portfolio (within 1%).</li>
+</ul>
+<p>The frontier relies on past mean returns, which are noisy estimates. It is shown to compare risk and reward, not to set weights; the published list is always equal-weighted.</p>
+<h2>8. Minimum-variance variant (<code>min_variance_weights</code>)</h2>
+<p>A research comparison, not the published portfolio: the same 10 stocks weighted to minimize variance over 36 months, with the covariance shrunk halfway toward its diagonal, long only and capped at 25% per position.</p></section><section class="card body-md methodology"><h1 id="data" style="font-size:28px;margin-top:8px">Data</h1>
+<h2>Sources</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Source</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Monthly prices</td>
+<td>Alpha Vantage <code>TIME_SERIES_MONTHLY_ADJUSTED</code></td>
+<td>Adjusted for dividends and splits. Cached in <code>cache/</code>, never committed.</td>
+</tr>
+<tr>
+<td>Risk-free rate</td>
+<td>Alpha Vantage <code>TREASURY_YIELD</code> (3-month, monthly)</td>
+<td>Annual yield converted to a monthly rate.</td>
+</tr>
+<tr>
+<td>Original universe</td>
+<td><code>data.xlsx</code> (Bloomberg, 2007-2020, price only)</td>
+<td>Defines the universe and is the reference for <code>validate_data.py</code>.</td>
+</tr>
+<tr>
+<td>News headlines</td>
+<td>Google News search restricted to an allowlist of newsrooms</td>
+<td>Headline, outlet, date and link only (<code>fetch_news.py</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Universe</h2>
+<p>The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in <code>fetch_data.py</code> (<code>SYMBOLS</code>).</p>
+<h3>Substitutions</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Original series</th>
+<th>Used instead</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MXWDU Index (MSCI ACWI ex USA)</td>
+<td>ACWX</td>
+<td>Investable ETF tracking the same index</td>
+</tr>
+<tr>
+<td>GC1 Comdty (gold future)</td>
+<td>GLD</td>
+<td>Physically backed gold ETF</td>
+</tr>
+<tr>
+<td>PA1 COMB Comdty (palladium future)</td>
+<td>PALL</td>
+<td>Physically backed palladium ETF</td>
+</tr>
+<tr>
+<td>SNE US Equity</td>
+<td>SONY</td>
+<td>Ticker change</td>
+</tr>
+<tr>
+<td>TOT US Equity</td>
+<td>TTE</td>
+<td>Ticker change (TotalEnergies)</td>
+</tr>
+<tr>
+<td>BRK/B US Equity</td>
+<td>BRK-B</td>
+<td>Ticker format</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Exclusions</h3>
+<p>Ten non-U.S. listings were removed because their over-the-counter ADRs do not reproduce the original series. Against Bloomberg, their monthly returns correlate between 0.51 and 0.93, while every U.S.-listed name scores 1.00. Bayer, Vinci and Iberdrola were removed for the same substitution without data to test them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Original listing</th>
+<th>ADR tested</th>
+<th>Correlation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keyence (6861 JT)</td>
+<td>KYCCF</td>
+<td>0.51</td>
+</tr>
+<tr>
+<td>Nestlé (NESN SW)</td>
+<td>NSRGY</td>
+<td>0.51</td>
+</tr>
+<tr>
+<td>Airbus (AIR FP)</td>
+<td>EADSY</td>
+<td>0.57</td>
+</tr>
+<tr>
+<td>LVMH (MC FP)</td>
+<td>LVMUY</td>
+<td>0.77</td>
+</tr>
+<tr>
+<td>Kering (KER FP)</td>
+<td>PPRUY</td>
+<td>0.85</td>
+</tr>
+<tr>
+<td>Ubisoft (UBI FP)</td>
+<td>UBSFY</td>
+<td>0.87</td>
+</tr>
+<tr>
+<td>Adidas (ADS GR)</td>
+<td>ADDYY</td>
+<td>0.93</td>
+</tr>
+<tr>
+<td>Bayer (BAYN GR)</td>
+<td>BAYRY</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td>Vinci (DG FP)</td>
+<td>VCISY</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td>Iberdrola (IBE SM)</td>
+<td>IBDRY</td>
+<td>not tested</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Known limitations</h2>
+<ul>
+<li><strong>Survivorship bias:</strong> the universe was chosen in 2020 from names that existed then. Backtest results before 2020 are flattered by that choice; the published track record (from January 2027) is not.</li>
+<li><strong>Delistings:</strong> a stock that stops trading leaves the ranking; if it is held that month, its missing return is excluded from the equal-weighted mean rather than counted as a loss.</li>
+<li><strong>Execution:</strong> returns assume trading at the month-end close used for the signal.</li>
+</ul>
+<h2>Validation against Bloomberg</h2>
+<p><code>python validate_data.py</code> compares monthly returns from Alpha Vantage and Bloomberg over 2008-2020 for every series, and flags any series with a correlation below 0.95 or a typical gap above 1.5 percentage points in months without dividends.</p></section><section class="card body-md methodology"><h1 id="operations" style="font-size:28px;margin-top:8px">Operations: recalculation and reporting</h1>
+<h2>Calendar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>What runs</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Days 1-6 of each month, 20:30 (Mexico City)</td>
+<td><code>fetch_data.py --max-age-days 20</code> refreshes every series (about 3 days on the free data plan)</td>
+<td><code>cache/</code>, <code>prices_av.csv</code></td>
+</tr>
+<tr>
+<td>Same days, once prices reach the previous month-end</td>
+<td><code>publish.py</code>, then <code>build_site.py</code></td>
+<td><code>track/YYYY-MM.*</code>, <code>docs/</code></td>
+</tr>
+<tr>
+<td>Every Monday</td>
+<td><code>fetch_news.py</code>, then <code>build_site.py</code></td>
+<td><code>news/news.json</code>, <code>docs/</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Every run that changes the record or the site is committed to this repository. The commit history is the audit trail: it shows when each list was published and what changed.</p>
+<h2>Guarantees</h2>
+<ol>
+<li><strong>A list is published only after its data is complete.</strong> <code>publish.py</code> stops unless prices reach the close of the previous month.</li>
+<li><strong>A published list is never rewritten.</strong> <code>publish.py</code> refuses to overwrite a month, and the continuous-integration check <code>tools/check_append_only.py</code> fails any commit that alters an existing row of <code>track/picks.csv</code>.</li>
+<li><strong>Every list can be reproduced.</strong> <code>track/YYYY-MM.json</code> records the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. Checking out that commit with the same data reproduces the list.</li>
+<li><strong>The code is tested on every change.</strong> The test suite runs on GitHub Actions for every push and pull request; the badge in the README shows the latest result.</li>
+</ol>
+<h2>Reproducing a list</h2>
+<pre><code class="language-bash">git checkout &lt;commit from track/YYYY-MM.json&gt;
+python fetch_data.py                 # needs ALPHAVANTAGE_API_KEY
+shasum -a 256 prices_av.csv          # compare with data.prices_sha256
+python publish.py --dry-run          # prints the same list
+</code></pre>
+<p>Adjusted prices are revised whenever a company pays a dividend or splits, so a later download can differ slightly from the one fingerprinted. The capture values in the manifest let you confirm the ranking even then.</p></section><section class="card body-md methodology"><h1 id="validation" style="font-size:28px;margin-top:8px">Validation</h1>
+<h2>Automated tests (<code>tests/</code>)</h2>
+<p>Run with <code>python -m pytest tests</code>. They use synthetic data, so they need no API key, and they run on every push.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>What it proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_no_lookahead</code></td>
+<td>Altering every price after a date changes no ranking or return computed before it.</td>
+</tr>
+<tr>
+<td><code>test_capture_ranking_by_hand</code></td>
+<td>Rankings match a case computed by hand, in both regimes.</td>
+</tr>
+<tr>
+<td><code>test_portfolio_holds_previous_month_picks</code></td>
+<td>Each month's return comes from the list chosen the month before.</td>
+</tr>
+<tr>
+<td><code>test_delisted_stock_is_not_selected</code></td>
+<td>A stock that stops trading cannot re-enter the list on a stale median.</td>
+</tr>
+<tr>
+<td><code>test_net_of_costs_charges_turnover</code></td>
+<td>Net returns subtract exactly 2 × turnover × cost.</td>
+</tr>
+<tr>
+<td><code>test_stats_known_values</code></td>
+<td>Statistics match hand-computed values.</td>
+</tr>
+<tr>
+<td><code>test_metrics_match_empyrical</code></td>
+<td>Return, volatility, drawdown, Sharpe and Sortino match the independent <code>empyrical</code> library to 1e-9.</td>
+</tr>
+<tr>
+<td><code>test_min_variance_matches_cvxpy</code>, <code>test_frontier_points_match_cvxpy</code></td>
+<td>Frontier portfolios match the independent <code>cvxpy</code> solver.</td>
+</tr>
+<tr>
+<td><code>test_max_sharpe_close_to_cvxpy</code></td>
+<td>The grid's maximum Sharpe is within 1% of the exact tangency portfolio.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Data validation (<code>validate_data.py</code>)</h2>
+<p>Compares Alpha Vantage against Bloomberg month by month over 2008-2020. Results for the series checked so far:</p>
+<ul>
+<li><strong>U.S.-listed stocks and ADRs:</strong> correlation 1.00 and a typical gap of 0.00 percentage points in months without dividends.</li>
+<li><strong>Benchmark (ACWX against the MXWDU index):</strong> correlation 0.99; the gap is the ETF's dividend yield and fees.</li>
+<li><strong>Over-the-counter ADRs standing in for foreign listings:</strong> correlation 0.51 to 0.93. These were removed (see <a href="#data">DATA.md</a>).</li>
+</ul>
+<h2>Issues found and fixed</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Effect</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A stock that stopped trading kept its last median and stayed eligible.</td>
+<td>It could top the ranking for years after delisting.</td>
+<td>Only stocks that traded that month are ranked (<code>backtest</code>).</td>
+</tr>
+<tr>
+<td>Over-the-counter ADRs did not match the original series.</td>
+<td>Two of them were on the current list.</td>
+<td>Removed from the universe.</td>
+</tr>
+<tr>
+<td>Rendering: signs disappeared in one typeface; a hyphen was replaced by a minus sign.</td>
+<td>Wrong-looking figures in images and text.</td>
+<td>Fixed in <code>publish.py</code>.</td>
+</tr>
+</tbody>
+</table></div></section>
+<footer><p>For educational purposes only. Not investment advice or an advisory service. Past performance does not guarantee future results.</p><p>Every list is recorded with its date in <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="https://github.com/LuisFalva/rankmean">Source code and tests</a> · <a href="https://github.com/LuisFalva/rankmean/actions/workflows/tests.yml">Test runs</a> · <a href="https://github.com/LuisFalva/rankmean/commits/master">Change history</a></p></footer>
+</div></body></html>

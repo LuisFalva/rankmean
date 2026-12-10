@@ -1,0 +1,3 @@
+pytest==9.2.0
+empyrical-reloaded==0.7.3
+cvxpy==1.9.4
