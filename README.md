@@ -47,7 +47,8 @@ The full specification, with every formula and the function that implements it, 
 | `tools/check_append_only.py` | CI check that the published record is append-only |
 | `tests/` | Test suite |
 | `track/` | Published lists, manifests and images (the public record) |
-| `documentation/` | Reader's guide, methodology, architecture, data, operations and validation |
+| `documentation/` | Reader's guide, methodology, architecture, data, operations, validation and rejected experiments |
+| `experiments/` | Scripts for ideas tested and not adopted ([EXPERIMENTS.md](documentation/EXPERIMENTS.md)); never used by the published pipeline |
 | `docs/` | Generated GitHub Pages site (do not edit by hand) |
 
 ## Running it
