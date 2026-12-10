@@ -14,19 +14,30 @@ backtest mensual de las TOP_N mejores, sin usar información del futuro:
   down capture (menor = mejor). Se compran las TOP_N y se mantienen en t.
 """
 
+import sys
+
 import numpy as np
 import pandas as pd
 
 TOP_N = 10
 EST_WINDOW = 24  # meses de historia antes de empezar a invertir
 
-monthly = pd.read_excel("data.xlsx", "Hoja3", index_col=0)
-# Solo cierres de mes: el último renglón (2020-01-16) es un mes incompleto.
-dates = monthly.index
-is_month_end = dates.is_month_end | (dates == dates + pd.offsets.BMonthEnd(0))
-monthly = monthly[is_month_end]
+if "--av" in sys.argv:
+    # Precios ajustados de Alpha Vantage hasta hoy (generar con fetch_data.py).
+    monthly = pd.read_csv("prices_av.csv", index_col=0, parse_dates=True)
+else:
+    # Datos originales de Bloomberg (2007-2020, sin dividendos).
+    monthly = pd.read_excel("data.xlsx", "Hoja3", index_col=0)
+# El último renglón puede ser un mes incompleto (p. ej. 2020-01-16): se descarta.
+last = monthly.index[-1]
+if (last + pd.offsets.BMonthEnd(0) - last).days > 3:
+    monthly = monthly.iloc[:-1]
 
-returns = monthly.pct_change().iloc[1:]
+# El backtest empieza cuando hay datos del benchmark (ACWX cotiza desde 2008).
+monthly = monthly.loc[monthly.iloc[:, 0].first_valid_index():]
+
+# Algunas series empiezan después o dejan de cotizar: sus meses sin precio quedan en NaN.
+returns = monthly.pct_change(fill_method=None).iloc[1:]
 bmk = returns.iloc[:, 0]
 stocks = returns.iloc[:, 1:]
 
