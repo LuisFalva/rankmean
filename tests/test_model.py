@@ -154,3 +154,18 @@ def test_shadow_record_is_append_only(prices, tmp_path, monkeypatch):
     shadow.record(res, res["rank_now"].index[-1])
     log = pd.read_csv(shadow.PATH)
     assert len(log) == 20 and list(log["symbol"].iloc[:10]) == first["picks"]
+
+
+def test_check_published_alarm():
+    """Days 3-7 of a public month without its list raise the alarm, with the reason; otherwise silence."""
+    import sys
+    from datetime import date
+    sys.path.insert(0, "tools")
+    from check_published import alarm
+    assert alarm(date(2027, 1, 2), published=False) is None           # too early
+    assert alarm(date(2027, 1, 3), published=True) is None            # published
+    assert alarm(date(2026, 12, 3), published=False) is None          # before the public record
+    assert alarm(date(2027, 1, 8), published=False) is None           # after the publication week
+    msg = alarm(date(2027, 1, 3), published=False, reason="Not published: GLD: 2026-12 not yet confirmed")
+    assert "can still be published until day 5" in msg and "GLD" in msg
+    assert "skipped" in alarm(date(2027, 1, 6), published=False)

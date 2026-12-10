@@ -32,3 +32,52 @@ python publish.py --dry-run          # prints the same list
 ```
 
 Adjusted prices are revised whenever a company pays a dividend or splits, so a later download can differ slightly from the one fingerprinted. The capture values in the manifest let you confirm the ranking even then.
+
+## When a list is not published
+
+`publish.py` stops quietly when the data is not ready, so the workflow checks the outcome itself (`tools/check_published.py`).
+
+| Day of the month | List missing | What happens |
+|---|---|---|
+| 1-2 | Normal: data may still be arriving | Nothing; the workflow retries the next day |
+| 3-5 | Late | The run fails and GitHub emails the repository owner. The log shows the reason `publish.py` gave, such as a series not yet confirmed by Alpha Vantage |
+| 6-7 | Skipped | The run fails again, saying the month is skipped |
+
+To see the reason locally: `python publish.py --dry-run` and `python crosscheck.py`.
+
+## Rehearsal
+
+Runs the whole publication on GitHub as if on another date, without pushing anything: no commit reaches `master`, the site and the record do not change. Use it after any change to the pipeline.
+
+```bash
+gh workflow run update.yml -f rehearsal=true -f rehearsal_date=2026-12-03 -f rehearsal_first_list=2026-12
+```
+
+| Input | Meaning |
+|---|---|
+| `rehearsal_date` | The date to pretend. Pick day 1-5 of the month after the last closed month in the data |
+| `rehearsal_first_list` | The first public list to pretend, so that month can be published |
+
+The run commits locally, checks the append-only record, prints what would be committed and keeps the generated files as the artifact `rehearsal-output`. Vendor downloads are real and count against the daily allowances.
+
+## Rotating an API key
+
+Keys live in three places: the macOS Keychain, `~/dev/.env` and the repository secrets. A key changed in one place only breaks the next run (the run fails and GitHub emails the owner).
+
+1. Create the new key at the vendor (Tiingo: account, API token; Alpha Vantage: request a new key) and revoke the old one.
+2. Update the three places in one go:
+
+```bash
+read -rs "KEY?New Tiingo key: "; echo
+security add-generic-password -U -s tiingo-api-key -a "$USER" -w "$KEY"
+sed -i '' "s|^TIINGO_API_KEY=.*|TIINGO_API_KEY=$KEY|" ~/dev/.env
+printf %s "$KEY" | gh secret set TIINGO_API_KEY -R LuisFalva/rankmean
+unset KEY
+```
+
+For Alpha Vantage, the same with `alphavantage-api-key` and `ALPHAVANTAGE_API_KEY`.
+
+3. Confirm with a rehearsal or `gh workflow run update.yml -f force_tiingo=true`.
+
+> [!WARNING]
+> Never paste a key into a chat, an issue or a commit. If one is exposed, rotate it.

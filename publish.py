@@ -34,8 +34,19 @@ import shadow
 from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
-FIRST_LIST = pd.Period("2027-01", "M")  # the public record starts here
 PUBLISH_BY_DAY = 5  # a list is only published in the first days of its month
+ALERT_FROM_DAY = 3  # from this day on, a month without its list fails the workflow (tools/check_published.py)
+
+# Rehearsal (update workflow, input "rehearsal"): pretend another date and first list to run the
+# whole publication end to end without pushing anything. Ignored unless RANKMEAN_REHEARSAL=1.
+REHEARSAL = os.environ.get("RANKMEAN_REHEARSAL") == "1"
+FIRST_LIST = pd.Period(os.environ.get("RANKMEAN_FIRST_LIST", "2027-01") if REHEARSAL else "2027-01", "M")  # the public record starts here
+
+
+def today():
+    if REHEARSAL and os.environ.get("RANKMEAN_TODAY"):
+        return date.fromisoformat(os.environ["RANKMEAN_TODAY"])
+    return date.today()
 
 
 def publication_window(holding, today):
@@ -105,7 +116,7 @@ def build():
     res = backtest(load_prices(av=True))
     as_of = res["rank_now"].index[-1]
     holding = as_of.to_period("M") + 1  # the month the list is held
-    blocked = publication_window(holding, date.today())
+    blocked = publication_window(holding, today())
     if blocked and "--dry-run" not in sys.argv:
         sys.exit(blocked)
     picks = top_picks(res["rank_now"])
