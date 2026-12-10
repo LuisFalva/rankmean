@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Compares vendor prices with Bloomberg's (data.xlsx, sheet Hoja3) over the months
-they share, series by series, using monthly returns.
+Compares vendor prices with Bloomberg's over the months they share, series by
+series, using monthly returns. Needs a local copy of the original study data
+(data.xlsx, licensed, not distributed with the repository).
 
     python validate_data.py                       # Tiingo (cache/tiingo/)
     python validate_data.py --source alphavantage # Alpha Vantage (cache/alphavantage/)

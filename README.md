@@ -52,13 +52,11 @@ The full specification, with every formula and the function that implements it, 
 
 ```bash
 pip install -r requirements.txt                 # pinned versions
-python capture_model.py                          # backtest on the original data (data.xlsx, 2007-2020)
-
 export TIINGO_API_KEY=...                        # free key from tiingo.com
 export ALPHAVANTAGE_API_KEY=...                  # free key from alphavantage.co (cross-check only)
 python fetch_data.py                             # FRED, Tiingo and Alpha Vantage; rerun until complete
 python crosscheck.py                             # Tiingo against Alpha Vantage, series by series
-python capture_model.py --live                   # backtest up to the latest month-end
+python capture_model.py                          # backtest up to the latest month-end
 python publish.py --dry-run                      # this month's list, without writing anything
 python frontier.py                               # efficient frontier chart
 python build_site.py                             # rebuild the site in docs/
@@ -76,6 +74,10 @@ Vendor data is cached in `cache/` and never committed.
 - Expected returns on the efficient frontier are estimated from the past; the frontier is for comparison, not for setting weights.
 
 See [DATA.md](documentation/DATA.md) for the universe, substitutions and exclusions.
+
+## License
+
+Code and documentation: [MIT](LICENSE). Market data belongs to its vendors and is not distributed with this repository.
 
 ## Disclaimer
 

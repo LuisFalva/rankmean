@@ -4,6 +4,8 @@ All changes that affect how lists are computed or published. Dates are when the 
 
 ## 2026-12-10
 
+- **Removed:** the original Bloomberg data file (licensed data) and a personal identifier in a file header. `capture_model.py` now runs on current prices by default; `--bloomberg` needs a private local copy.
+- **Added:** MIT license.
 - **Changed:** prices now come from Tiingo (primary), cross-checked series by series against Alpha Vantage before every publication (`crosscheck.py`). Each manifest records the result.
 - **Changed:** the risk-free rate now comes from FRED (TB3MS), the Federal Reserve's official series.
 - **Changed:** vendor series are normalized to one value per closed month (`fetch_data.monthly`); the universe moved to `universe.py`.

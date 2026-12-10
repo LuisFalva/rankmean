@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-The investable universe: data.xlsx column -> U.S. ticker.
+The investable universe: original study series name -> U.S. ticker.
 
 The index and the futures in the original study are replaced by the equivalent ETF.
 Non-U.S. listings whose over-the-counter ADR does not reproduce the original series

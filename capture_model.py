@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-Created on Tue Jan 21 09:55:19 2020
-
-@author: s4661708
-
 Ranks stocks by up/down capture against the benchmark and backtests a monthly
 portfolio of the TOP_N best, using past data only:
 
@@ -13,8 +9,8 @@ portfolio of the TOP_N best, using past data only:
   by up capture (higher is better) if t-1 rose, by down capture (lower is
   better) if it fell. The TOP_N are bought and held through month t.
 
-    python capture_model.py          # original data (data.xlsx)
-    python capture_model.py --live   # current prices (prices.csv, built by fetch_data.py)
+    python capture_model.py               # current prices (prices.csv, built by fetch_data.py)
+    python capture_model.py --bloomberg   # the original 2007-2020 study data (data.xlsx, private, not distributed)
 """
 
 import os
@@ -31,6 +27,7 @@ MAX_WEIGHT = 0.25  # per-position cap in the minimum-variance variant
 COST_BPS = 10  # transaction cost per side, in basis points, for the net-of-costs series
 RF_PATH = os.path.join("cache", "fred", "TB3MS.csv")
 PRICES = os.environ.get("RANKMEAN_PRICES", "prices.csv")  # alternative path, for tests only
+BLOOMBERG = "data.xlsx"  # original study data, private
 
 
 def load_prices(av):
@@ -38,8 +35,11 @@ def load_prices(av):
         # Tiingo adjusted month-end prices up to the last closed month (built by fetch_data.py).
         monthly = pd.read_csv(PRICES, index_col=0, parse_dates=True)
     else:
-        # Original Bloomberg data (2007-2020, price only, no dividends).
-        monthly = pd.read_excel("data.xlsx", "Hoja3", index_col=0)
+        # Original Bloomberg data (2007-2020, price only, no dividends). Licensed data: kept
+        # locally by the author and not distributed with the repository.
+        if not os.path.exists(BLOOMBERG):
+            sys.exit("{} is not distributed with the repository (licensed data).".format(BLOOMBERG))
+        monthly = pd.read_excel(BLOOMBERG, "Hoja3", index_col=0)
     # The last row may be an unfinished month (e.g. 2020-01-16): drop it.
     last = monthly.index[-1]
     if (last + pd.offsets.BMonthEnd(0) - last).days > 3:
@@ -180,7 +180,7 @@ def stats(r, rf=None):
 
 
 def main():
-    res = backtest(load_prices(av="--live" in sys.argv or "--av" in sys.argv))
+    res = backtest(load_prices(av="--bloomberg" not in sys.argv))
     port, bench, universe = res["port"], res["bench"], res["universe"]
     rf, has_rf = load_rf(res["stocks"].index)
     summary = pd.DataFrame({

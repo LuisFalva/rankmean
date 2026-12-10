@@ -7,7 +7,7 @@
 | Monthly prices (primary) | Tiingo end-of-day prices, resampled to month-end | Adjusted for dividends and splits. Builds `prices.csv`, the table the model uses. |
 | Monthly prices (cross-check) | Alpha Vantage `TIME_SERIES_MONTHLY_ADJUSTED` | Independent vendor, used only to verify Tiingo series by series (`crosscheck.py`). |
 | Risk-free rate | FRED series TB3MS (Federal Reserve Bank of St. Louis) | 3-month Treasury bill, monthly average, annual percentage converted to a monthly rate. |
-| Original universe | `data.xlsx` (Bloomberg, 2007-2020, price only) | Defines the universe and is the reference for `validate_data.py`. |
+| Original study | Bloomberg, 2007-2020, price only | Defined the universe and is the reference for `validate_data.py`. Licensed data: kept privately by the author, not distributed. |
 | Vendor caches | `cache/tiingo/`, `cache/alphavantage/`, `cache/fred/` | Never committed: the vendors' terms do not allow redistributing their data. |
 | News headlines | Google News search restricted to an allowlist of newsrooms | Headline, outlet, date and link only (`fetch_news.py`). |
 
