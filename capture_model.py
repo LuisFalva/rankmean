@@ -13,8 +13,8 @@ portfolio of the TOP_N best, using past data only:
   by up capture (higher is better) if t-1 rose, by down capture (lower is
   better) if it fell. The TOP_N are bought and held through month t.
 
-    python capture_model.py        # original data (data.xlsx)
-    python capture_model.py --av   # Alpha Vantage prices (fetch_data.py)
+    python capture_model.py          # original data (data.xlsx)
+    python capture_model.py --live   # current prices (prices.csv, built by fetch_data.py)
 """
 
 import os
@@ -29,13 +29,13 @@ EST_WINDOW = 24  # months of history before investing
 COV_WINDOW = 36  # months used to estimate covariances (minimum-variance variant)
 MAX_WEIGHT = 0.25  # per-position cap in the minimum-variance variant
 COST_BPS = 10  # transaction cost per side, in basis points, for the net-of-costs series
-RF_PATH = os.path.join("cache", "TREASURY_3M.csv")
-PRICES = os.environ.get("RANKMEAN_PRICES", "prices_av.csv")  # alternative path, for tests only
+RF_PATH = os.path.join("cache", "fred", "TB3MS.csv")
+PRICES = os.environ.get("RANKMEAN_PRICES", "prices.csv")  # alternative path, for tests only
 
 
 def load_prices(av):
     if av:
-        # Alpha Vantage adjusted prices up to today (built by fetch_data.py).
+        # Tiingo adjusted month-end prices up to the last closed month (built by fetch_data.py).
         monthly = pd.read_csv(PRICES, index_col=0, parse_dates=True)
     else:
         # Original Bloomberg data (2007-2020, price only, no dividends).
@@ -49,13 +49,13 @@ def load_prices(av):
 
 
 def load_rf(index):
-    """Monthly risk-free rate (3-month U.S. Treasury bill) aligned to the index.
+    """Monthly risk-free rate (FRED TB3MS, 3-month U.S. Treasury bill) aligned to the index.
 
     Returns (series, True), or (zeros, False) when the rate has not been downloaded.
     """
     if not os.path.exists(RF_PATH) or not os.path.getsize(RF_PATH):
         return pd.Series(0.0, index=index), False
-    y = pd.read_csv(RF_PATH, parse_dates=["timestamp"], index_col="timestamp")["value"]
+    y = pd.read_csv(RF_PATH, parse_dates=["observation_date"], index_col="observation_date")["TB3MS"]
     y = pd.to_numeric(y, errors="coerce").sort_index()  # annual yield in %
     monthly = (1 + y / 100) ** (1 / 12) - 1
     monthly.index = monthly.index.to_period("M")
@@ -180,7 +180,7 @@ def stats(r, rf=None):
 
 
 def main():
-    res = backtest(load_prices(av="--av" in sys.argv))
+    res = backtest(load_prices(av="--live" in sys.argv or "--av" in sys.argv))
     port, bench, universe = res["port"], res["bench"], res["universe"]
     rf, has_rf = load_rf(res["stocks"].index)
     summary = pd.DataFrame({
@@ -192,7 +192,7 @@ def main():
     })
     print("Backtest {} to {} ({} months)".format(port.index[0].date(), port.index[-1].date(), len(port)))
     print("Sharpe and Sortino {}".format("use the 3-month Treasury bill as the risk-free rate" if has_rf else
-                                         "use a risk-free rate of 0 (cache/TREASURY_3M.csv is missing)"))
+                                         "use a risk-free rate of 0 (cache/fred/TB3MS.csv is missing)"))
     print("Costs: {} bp per side; average one-way turnover {:.0%} a month".format(COST_BPS, res["turnover"].iloc[1:].mean()))
     print(summary.round(3).to_string())
     print("months the model beats the benchmark: {:.0%} / the universe: {:.0%}".format((port > bench).mean(), (port > universe).mean()))

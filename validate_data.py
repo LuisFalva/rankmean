@@ -1,52 +1,60 @@
 # -*- coding: utf-8 -*-
 """
-Compares Alpha Vantage prices (cache/) with Bloomberg's (data.xlsx, sheet Hoja3)
-over the months they share, series by series, using monthly returns.
+Compares vendor prices with Bloomberg's (data.xlsx, sheet Hoja3) over the months
+they share, series by series, using monthly returns.
 
-    python validate_data.py
+    python validate_data.py                       # Tiingo (cache/tiingo/)
+    python validate_data.py --source alphavantage # Alpha Vantage (cache/alphavantage/)
 
-Bloomberg holds price-only data while Alpha Vantage is dividend-adjusted, so the
-expected mean gap is the monthly dividend (about 0-0.5%). To compare like with like,
-the typical gap is measured only on months without a dividend.
-Flags any series with correlation < 0.95 or a typical gap > 1.5 points a month.
+Bloomberg holds price-only data while the vendors are dividend-adjusted, so in
+dividend months the vendor return is higher by the dividend. The typical (median)
+gap is therefore close to zero for a correct series, and the mean gap is roughly the
+monthly dividend yield. Flags any series with correlation < 0.95 or a typical gap
+above 1.5 points a month.
 """
 
 import os
+import sys
 
-import numpy as np
 import pandas as pd
 
-from fetch_data import SYMBOLS, CACHE
+from fetch_data import CACHE, SYMBOLS, monthly
 
-bbg = pd.read_excel("data.xlsx", "Hoja3", index_col=0)
-bbg = bbg.iloc[:-1]  # the last row is an unfinished month
-bbg.index = bbg.index.to_period("M")
-rows = []
-for col, sym in SYMBOLS.items():
-    path = os.path.join(CACHE, sym + ".csv")
-    if not os.path.exists(path) or not os.path.getsize(path):
-        continue
-    av = pd.read_csv(path, parse_dates=["timestamp"], index_col="timestamp").sort_index()
-    av.index = av.index.to_period("M")
-    av = av[~av.index.duplicated(keep="last")]
-    r_bbg = bbg[col].pct_change(fill_method=None)
-    r_av = av["adjusted close"].pct_change(fill_method=None)
-    div_months = av["dividend amount"] > 0
-    both = pd.concat([r_bbg.rename("bbg"), r_av.rename("av"), div_months.rename("div")], axis=1).dropna()
-    if len(both) < 12:
-        rows.append({"series": col, "symbol": sym, "months": len(both)})
-        continue
-    nodiv = both[~both["div"].astype(bool)]
-    diff = (nodiv["av"] - nodiv["bbg"]).abs()
-    rows.append({
-        "series": col, "symbol": sym, "months": len(both),
-        "correlation": both["bbg"].corr(both["av"]),
-        "typical gap (pp)": diff.median() * 100 if len(nodiv) else np.nan,
-        "p90 gap (pp)": diff.quantile(0.9) * 100 if len(nodiv) else np.nan,
-        "mean dividend (pp/month)": (both["av"] - both["bbg"]).mean() * 100,
-    })
-rep = pd.DataFrame(rows)
-rep["review"] = (rep["correlation"] < 0.95) | (rep["typical gap (pp)"] > 1.5) | rep["correlation"].isna()
-pd.set_option("display.width", 200)
-print(rep.round(3).to_string(index=False))
-print("\n{} of {} series to review".format(int(rep["review"].sum()), len(rep)))
+
+def main():
+    source = sys.argv[sys.argv.index("--source") + 1] if "--source" in sys.argv else "tiingo"
+    bbg = pd.read_excel("data.xlsx", "Hoja3", index_col=0)
+    bbg = bbg.iloc[:-1]  # the last row is an unfinished month
+    bbg.index = bbg.index.to_period("M")
+    rows = []
+    for col, sym in SYMBOLS.items():
+        path = os.path.join(CACHE, source, sym + ".csv")
+        if col not in bbg or not os.path.exists(path) or not os.path.getsize(path):
+            continue
+        vendor = monthly(open(path).read())
+        vendor.index = vendor.index.to_period("M")
+        both = pd.concat([bbg[col].pct_change(fill_method=None).rename("bbg"),
+                          vendor.pct_change(fill_method=None).rename("vendor")], axis=1).dropna()
+        if len(both) < 12:
+            rows.append({"series": col, "symbol": sym, "months": len(both)})
+            continue
+        gap = (both["vendor"] - both["bbg"]).abs()
+        rows.append({
+            "series": col, "symbol": sym, "months": len(both),
+            "correlation": both["bbg"].corr(both["vendor"]),
+            "typical gap (pp)": gap.median() * 100,
+            "p90 gap (pp)": gap.quantile(0.9) * 100,
+            "mean dividend (pp/month)": (both["vendor"] - both["bbg"]).mean() * 100,
+        })
+    rep = pd.DataFrame(rows)
+    if rep.empty:
+        sys.exit("No cached {} series to compare.".format(source))
+    rep["review"] = (rep["correlation"] < 0.95) | (rep["typical gap (pp)"] > 1.5) | rep["correlation"].isna()
+    pd.set_option("display.width", 200)
+    print("Source: {} against Bloomberg".format(source))
+    print(rep.round(3).to_string(index=False))
+    print("\n{} of {} series to review".format(int(rep["review"].sum()), len(rep)))
+
+
+if __name__ == "__main__":
+    main()

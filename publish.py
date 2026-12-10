@@ -5,7 +5,7 @@ Monthly publication: this month's top 10 and the real track record of the previo
     python publish.py            # writes track/YYYY-MM.md, track/YYYY-MM.png, track/YYYY-MM-frontier.png and appends to track/picks.csv
     python publish.py --dry-run  # only prints the text and saves the images as muestra*.png
 
-- Uses Alpha Vantage prices (prices_av.csv); they must reach last month's close,
+- Uses Tiingo prices (prices.csv), cross-checked against Alpha Vantage; they must reach last month's close,
   otherwise nothing is published.
 - track/picks.csv is the record: each list is appended once and never rewritten.
   The track record is computed from those published lists, not from the backtest.
@@ -29,6 +29,7 @@ import frontier
 from brand import DISCLAIMER, month
 from fetch_data import SYMBOLS
 import capture_model
+import crosscheck
 from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
@@ -137,10 +138,11 @@ def manifest(d):
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "code": {"commit": commit, "uncommitted_changes": bool(git("status", "--porcelain", "--", "*.py")),
                  "url": "{}/tree/{}".format(REPO_URL, commit) if commit else None},
-        "data": {"source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED (dividend- and split-adjusted)",
+        "data": {"source": "Tiingo end-of-day prices, dividend- and split-adjusted, month-end",
                  "prices_sha256": hashlib.sha256(prices).hexdigest(),
                  "first_month": str(res["stocks"].index[0].date()), "last_month": str(res["stocks"].index[-1].date()),
-                 "risk_free_rate": "3-month U.S. Treasury bill" if load_rf(res["stocks"].index)[1] else "not available (0 used)"},
+                 "risk_free_rate": "FRED TB3MS (3-month U.S. Treasury bill)" if load_rf(res["stocks"].index)[1] else "not available (0 used)",
+                 "cross_check": crosscheck.summary(crosscheck.compare(pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True)))},
         "parameters": {"top_n": capture_model.TOP_N, "estimation_window_months": capture_model.EST_WINDOW,
                        "cost_bps_per_side": capture_model.COST_BPS, "frontier_window_months": frontier.FRONTIER_WINDOW},
         "signal": {"benchmark": "ACWX", "benchmark_return_in_as_of_month": round(bmk_ret, 6), "regime": regime,

@@ -51,6 +51,9 @@ th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .methodology li { max-width: 72ch; }
 .methodology td { white-space: normal !important; }
 code, pre { font-family: var(--mono); font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+blockquote.alert { margin: 0; border-left: 3px solid var(--list); background: var(--grid); border-radius: 8px; padding: 10px 14px; }
+blockquote.alert p { margin: 0; }
 pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
 .body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
@@ -87,14 +90,14 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 </style></head>
 <body><div class="wrap">
 <nav><a class="brand" href="index.html">rankmean</a><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html" aria-current="page">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></nav>
-<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1><p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the <a href="https://github.com/LuisFalva/rankmean/tree/master/documentation">repository</a>, next to the code they describe.</p><p><a href="#methodology">Methodology</a> · <a href="#data">Data</a> · <a href="#operations">Operations</a> · <a href="#validation">Validation</a></p></header><section class="card body-md methodology"><h1 id="methodology" style="font-size:28px;margin-top:8px">Methodology</h1>
+<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1><p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the <a href="https://github.com/LuisFalva/rankmean/tree/master/documentation">repository</a>, next to the code they describe.</p><p><a href="#methodology">Methodology</a> · <a href="#architecture">Architecture</a> · <a href="#data">Data</a> · <a href="#operations">Operations</a> · <a href="#validation">Validation</a></p></header><section class="card body-md methodology"><h1 id="methodology" style="font-size:28px;margin-top:8px">Methodology</h1>
 <p>This document specifies every calculation behind the rankmean list, in the order the code runs it. Each section names the function that implements it.</p>
 <h2>1. Data</h2>
 <ul>
-<li><strong>Prices:</strong> monthly closes adjusted for dividends and splits, one series per stock or ETF (<code>fetch_data.py</code>). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.</li>
+<li><strong>Prices:</strong> month-end closes adjusted for dividends and splits, from Tiingo and cross-checked against Alpha Vantage, one series per stock or ETF (<code>fetch_data.py</code>, <code>crosscheck.py</code>). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.</li>
 <li><strong>Benchmark:</strong> iShares MSCI ACWI ex U.S. ETF (ACWX). Its monthly return is b<sub>t</sub>.</li>
-<li><strong>Unfinished months</strong> are dropped: the last row is used only if it falls within three days of a business month-end (<code>load_prices</code>).</li>
-<li><strong>Risk-free rate:</strong> 3-month U.S. Treasury bill, converted from an annual yield y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (<code>load_rf</code>).</li>
+<li><strong>Unfinished months</strong> are dropped: each series keeps only months that have closed (<code>fetch_data.monthly</code>), and the model ignores a last row that is not a month-end (<code>load_prices</code>).</li>
+<li><strong>Risk-free rate:</strong> 3-month U.S. Treasury bill (FRED series TB3MS), converted from an annual rate y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (<code>load_rf</code>).</li>
 </ul>
 <h2>2. Capture ratios (<code>backtest</code>)</h2>
 <p>For each stock <em>i</em> and month <em>t</em>, the ratio q<sub>i,t</sub> = r<sub>i,t</sub> / b<sub>t</sub>.</p>
@@ -173,7 +176,210 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 </ul>
 <p>The frontier relies on past mean returns, which are noisy estimates. It is shown to compare risk and reward, not to set weights; the published list is always equal-weighted.</p>
 <h2>8. Minimum-variance variant (<code>min_variance_weights</code>)</h2>
-<p>A research comparison, not the published portfolio: the same 10 stocks weighted to minimize variance over 36 months, with the covariance shrunk halfway toward its diagonal, long only and capped at 25% per position.</p></section><section class="card body-md methodology"><h1 id="data" style="font-size:28px;margin-top:8px">Data</h1>
+<p>A research comparison, not the published portfolio: the same 10 stocks weighted to minimize variance over 36 months, with the covariance shrunk halfway toward its diagonal, long only and capped at 25% per position.</p></section><section class="card body-md methodology"><h1 id="architecture" style="font-size:28px;margin-top:8px">Architecture</h1>
+<p>How data flows from the vendors to the published list, the public record and the site.</p>
+<h2>System overview</h2>
+<pre class="mermaid">flowchart TB
+  subgraph Sources
+    TI[Tiingo]
+    AV[Alpha Vantage]
+    FR[FRED TB3MS]
+    GN[Google News]
+  end
+
+  subgraph Ingestion
+    FD[fetch_data.py]
+    FN[fetch_news.py]
+  end
+
+  subgraph Local[&quot;Local, not committed&quot;]
+    CA[(cache/)]
+    PR[(prices.csv)]
+    PA[(prices_alphavantage.csv)]
+  end
+
+  subgraph Engine
+    UN[universe.py]
+    CM[capture_model.py]
+    XC[crosscheck.py]
+    FT[frontier.py]
+  end
+
+  subgraph Publication
+    PB[publish.py]
+    BS[build_site.py]
+  end
+
+  subgraph Repo[&quot;Public repository&quot;]
+    TR[(track/)]
+    NW[(news/)]
+    DC[(docs/)]
+  end
+
+  TI --&gt; FD
+  AV --&gt; FD
+  FR --&gt; FD
+  FD --&gt; CA
+  CA --&gt; PR
+  CA --&gt; PA
+  UN --&gt; FD
+  UN --&gt; CM
+  PR --&gt; CM
+  PR --&gt; XC
+  PA --&gt; XC
+  CM --&gt; PB
+  XC --&gt; PB
+  FT --&gt; PB
+  PB --&gt; TR
+  GN --&gt; FN
+  FN --&gt; NW
+  TR --&gt; BS
+  NW --&gt; BS
+  CM --&gt; BS
+  BS --&gt; DC
+  DC --&gt; GP[GitHub Pages]
+</pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>universe.py</code></td>
+<td>The 60 tickers, substitutions and exclusions</td>
+</tr>
+<tr>
+<td><code>fetch_data.py</code></td>
+<td>Downloads, caches and normalizes vendor data to one value per closed month</td>
+</tr>
+<tr>
+<td><code>capture_model.py</code></td>
+<td>Capture ratios, ranking, backtest and statistics</td>
+</tr>
+<tr>
+<td><code>crosscheck.py</code></td>
+<td>Confirms Tiingo prices against Alpha Vantage, series by series</td>
+</tr>
+<tr>
+<td><code>frontier.py</code>, <code>frontier_viz.py</code></td>
+<td>Efficient frontier chart and interactive page</td>
+</tr>
+<tr>
+<td><code>publish.py</code></td>
+<td>Writes the list, manifest and images; appends to <code>track/picks.csv</code></td>
+</tr>
+<tr>
+<td><code>fetch_news.py</code></td>
+<td>Headlines from an allowlist of newsrooms</td>
+</tr>
+<tr>
+<td><code>build_site.py</code></td>
+<td>Generates the GitHub Pages site in <code>docs/</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Monthly publication</h2>
+<pre class="mermaid">sequenceDiagram
+  participant S as Scheduler
+  participant F as fetch_data.py
+  participant P as publish.py
+  participant X as crosscheck.py
+  participant B as build_site.py
+  participant G as GitHub
+
+  S-&gt;&gt;F: days 1-6, 20:30
+  F-&gt;&gt;F: refresh FRED, Tiingo, Alpha Vantage
+  S-&gt;&gt;P: once prices reach month-end
+  P-&gt;&gt;P: rank and select top 10
+  P-&gt;&gt;X: compare vendors
+  X--&gt;&gt;P: cross-check summary
+  P-&gt;&gt;P: write list, manifest, images
+  S-&gt;&gt;B: rebuild site
+  S-&gt;&gt;G: commit track/, news/, docs/
+  G-&gt;&gt;G: run tests and append-only check
+  G-&gt;&gt;G: deploy GitHub Pages
+</pre>
+<blockquote class="alert"><p><strong>Important.</strong> <code>publish.py</code> stops if prices do not reach the previous month-end, and refuses to overwrite a published month. CI rejects any change to an existing row of <code>track/picks.csv</code>.</p>
+</blockquote>
+<h2>Publication record</h2>
+<pre class="mermaid">erDiagram
+  PICKS ||--|| MANIFEST : &quot;one per month&quot;
+  PICKS ||--|| LIST_PAGE : &quot;one per month&quot;
+  PICKS {
+    date as_of
+    int rank
+    string column
+    string symbol
+  }
+  MANIFEST {
+    string commit
+    string prices_sha256
+    string regime
+    json cross_check
+    json picks_with_captures
+  }
+  LIST_PAGE {
+    md newsletter_text
+    png social_card
+    png frontier_chart
+  }
+</pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>track/picks.csv</code></td>
+<td>Every published list, append-only</td>
+</tr>
+<tr>
+<td><code>track/YYYY-MM.json</code></td>
+<td>Reproducibility manifest (§ <a href="#operations">OPERATIONS</a>)</td>
+</tr>
+<tr>
+<td><code>track/YYYY-MM.md</code>, <code>.png</code>, <code>-frontier.png</code></td>
+<td>Newsletter text, social card, frontier chart</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Trust boundaries</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendor data quality</td>
+<td>Second vendor cross-check; Bloomberg validation (<code>validate_data.py</code>)</td>
+</tr>
+<tr>
+<td>Look-ahead</td>
+<td>Signal uses data up to t-1 only; <code>test_no_lookahead</code></td>
+</tr>
+<tr>
+<td>Record tampering</td>
+<td>Append-only check in CI; git history</td>
+</tr>
+<tr>
+<td>Code regressions</td>
+<td>Test suite on every push</td>
+</tr>
+<tr>
+<td>Vendor licensing</td>
+<td>Raw prices stay in <code>cache/</code>, never committed</td>
+</tr>
+</tbody>
+</table></div></section><section class="card body-md methodology"><h1 id="data" style="font-size:28px;margin-top:8px">Data</h1>
 <h2>Sources</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -185,19 +391,29 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 </thead>
 <tbody>
 <tr>
-<td>Monthly prices</td>
+<td>Monthly prices (primary)</td>
+<td>Tiingo end-of-day prices, resampled to month-end</td>
+<td>Adjusted for dividends and splits. Builds <code>prices.csv</code>, the table the model uses.</td>
+</tr>
+<tr>
+<td>Monthly prices (cross-check)</td>
 <td>Alpha Vantage <code>TIME_SERIES_MONTHLY_ADJUSTED</code></td>
-<td>Adjusted for dividends and splits. Cached in <code>cache/</code>, never committed.</td>
+<td>Independent vendor, used only to verify Tiingo series by series (<code>crosscheck.py</code>).</td>
 </tr>
 <tr>
 <td>Risk-free rate</td>
-<td>Alpha Vantage <code>TREASURY_YIELD</code> (3-month, monthly)</td>
-<td>Annual yield converted to a monthly rate.</td>
+<td>FRED series TB3MS (Federal Reserve Bank of St. Louis)</td>
+<td>3-month Treasury bill, monthly average, annual percentage converted to a monthly rate.</td>
 </tr>
 <tr>
 <td>Original universe</td>
 <td><code>data.xlsx</code> (Bloomberg, 2007-2020, price only)</td>
 <td>Defines the universe and is the reference for <code>validate_data.py</code>.</td>
+</tr>
+<tr>
+<td>Vendor caches</td>
+<td><code>cache/tiingo/</code>, <code>cache/alphavantage/</code>, <code>cache/fred/</code></td>
+<td>Never committed: the vendors' terms do not allow redistributing their data.</td>
 </tr>
 <tr>
 <td>News headlines</td>
@@ -207,7 +423,7 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 </tbody>
 </table></div>
 <h2>Universe</h2>
-<p>The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in <code>fetch_data.py</code> (<code>SYMBOLS</code>).</p>
+<p>The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in <code>universe.py</code> (<code>SYMBOLS</code>).</p>
 <h3>Substitutions</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -319,8 +535,13 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 <li><strong>Delistings:</strong> a stock that stops trading leaves the ranking; if it is held that month, its missing return is excluded from the equal-weighted mean rather than counted as a loss.</li>
 <li><strong>Execution:</strong> returns assume trading at the month-end close used for the signal.</li>
 </ul>
-<h2>Validation against Bloomberg</h2>
-<p><code>python validate_data.py</code> compares monthly returns from Alpha Vantage and Bloomberg over 2008-2020 for every series, and flags any series with a correlation below 0.95 or a typical gap above 1.5 percentage points in months without dividends.</p></section><section class="card body-md methodology"><h1 id="operations" style="font-size:28px;margin-top:8px">Operations: recalculation and reporting</h1>
+<h2>Month-end normalization</h2>
+<p>Every vendor series is reduced to one value per month, the last adjusted close of the month, dated at the last business day. The current month is dropped until it closes, so an unfinished month can never enter a calculation (<code>fetch_data.monthly</code>).</p>
+<h2>Validation</h2>
+<ul>
+<li><strong>Against Bloomberg:</strong> <code>python validate_data.py --source tiingo</code> (or <code>alphavantage</code>) compares monthly returns with Bloomberg over 2008-2020 and flags any series with a correlation below 0.95 or a typical gap above 1.5 percentage points.</li>
+<li><strong>Between vendors:</strong> <code>python crosscheck.py</code> compares Tiingo with Alpha Vantage over every month they share and flags any series with a correlation below 0.98 or a typical gap above 0.5 percentage points. Each publication's manifest records the result.</li>
+</ul></section><section class="card body-md methodology"><h1 id="operations" style="font-size:28px;margin-top:8px">Operations: recalculation and reporting</h1>
 <h2>Calendar</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -333,12 +554,12 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 <tbody>
 <tr>
 <td>Days 1-6 of each month, 20:30 (Mexico City)</td>
-<td><code>fetch_data.py --max-age-days 20</code> refreshes every series (about 3 days on the free data plan)</td>
-<td><code>cache/</code>, <code>prices_av.csv</code></td>
+<td><code>fetch_data.py --max-age-days 20</code> refreshes FRED, Tiingo (about 80 minutes) and Alpha Vantage (about 3 days on its free plan)</td>
+<td><code>cache/</code>, <code>prices.csv</code>, <code>prices_alphavantage.csv</code></td>
 </tr>
 <tr>
-<td>Same days, once prices reach the previous month-end</td>
-<td><code>publish.py</code>, then <code>build_site.py</code></td>
+<td>Same days, once Tiingo prices reach the previous month-end</td>
+<td><code>publish.py</code> (runs the cross-check), then <code>build_site.py</code></td>
 <td><code>track/YYYY-MM.*</code>, <code>docs/</code></td>
 </tr>
 <tr>
@@ -354,12 +575,13 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 <li><strong>A list is published only after its data is complete.</strong> <code>publish.py</code> stops unless prices reach the close of the previous month.</li>
 <li><strong>A published list is never rewritten.</strong> <code>publish.py</code> refuses to overwrite a month, and the continuous-integration check <code>tools/check_append_only.py</code> fails any commit that alters an existing row of <code>track/picks.csv</code>.</li>
 <li><strong>Every list can be reproduced.</strong> <code>track/YYYY-MM.json</code> records the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. Checking out that commit with the same data reproduces the list.</li>
+<li><strong>Prices are confirmed by a second vendor.</strong> Before each publication the Tiingo series are compared with Alpha Vantage; the manifest records how many series were compared and which, if any, were flagged.</li>
 <li><strong>The code is tested on every change.</strong> The test suite runs on GitHub Actions for every push and pull request; the badge in the README shows the latest result.</li>
 </ol>
 <h2>Reproducing a list</h2>
 <pre><code class="language-bash">git checkout &lt;commit from track/YYYY-MM.json&gt;
-python fetch_data.py                 # needs ALPHAVANTAGE_API_KEY
-shasum -a 256 prices_av.csv          # compare with data.prices_sha256
+python fetch_data.py --source fred &amp;&amp; python fetch_data.py --source tiingo   # needs TIINGO_API_KEY
+shasum -a 256 prices.csv             # compare with data.prices_sha256
 python publish.py --dry-run          # prints the same list
 </code></pre>
 <p>Adjusted prices are revised whenever a company pays a dividend or splits, so a later download can differ slightly from the one fingerprinted. The capture values in the manifest let you confirm the ranking even then.</p></section><section class="card body-md methodology"><h1 id="validation" style="font-size:28px;margin-top:8px">Validation</h1>
@@ -406,13 +628,23 @@ python publish.py --dry-run          # prints the same list
 <td>Frontier portfolios match the independent <code>cvxpy</code> solver.</td>
 </tr>
 <tr>
+<td><code>test_monthly_keeps_one_row_per_closed_month</code></td>
+<td>Vendor data becomes one month-end value per closed month; the current month never enters.</td>
+</tr>
+<tr>
+<td><code>test_crosscheck_flags_a_diverging_series</code></td>
+<td>The vendor cross-check flags a series that diverges and passes one that matches.</td>
+</tr>
+<tr>
 <td><code>test_max_sharpe_close_to_cvxpy</code></td>
 <td>The grid's maximum Sharpe is within 1% of the exact tangency portfolio.</td>
 </tr>
 </tbody>
 </table></div>
-<h2>Data validation (<code>validate_data.py</code>)</h2>
-<p>Compares Alpha Vantage against Bloomberg month by month over 2008-2020. Results for the series checked so far:</p>
+<h2>Second-source cross-check (<code>crosscheck.py</code>)</h2>
+<p>Every Tiingo series is compared with Alpha Vantage, an independent vendor, on monthly returns. A series is flagged below a 0.98 correlation or above a 0.5-point typical monthly gap. The result is stored in each publication's manifest and shown on its page.</p>
+<h2>Data validation against Bloomberg (<code>validate_data.py</code>)</h2>
+<p>Compares a vendor against Bloomberg month by month over 2008-2020. Results for the Alpha Vantage series checked so far:</p>
 <ul>
 <li><strong>U.S.-listed stocks and ADRs:</strong> correlation 1.00 and a typical gap of 0.00 percentage points in months without dividends.</li>
 <li><strong>Benchmark (ACWX against the MXWDU index):</strong> correlation 0.99; the gap is the ETF's dividend yield and fees.</li>
@@ -444,6 +676,6 @@ python publish.py --dry-run          # prints the same list
 <td>Fixed in <code>publish.py</code>.</td>
 </tr>
 </tbody>
-</table></div></section>
+</table></div></section><script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script><script>mermaid.initialize({startOnLoad: true, securityLevel: "strict", theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"});</script>
 <footer><p>For educational purposes only. Not investment advice or an advisory service. Past performance does not guarantee future results.</p><p>Every list is recorded with its date in <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="https://github.com/LuisFalva/rankmean">Source code and tests</a> · <a href="https://github.com/LuisFalva/rankmean/actions/workflows/tests.yml">Test runs</a> · <a href="https://github.com/LuisFalva/rankmean/commits/master">Change history</a></p></footer>
 </div></body></html>

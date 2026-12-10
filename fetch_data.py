@@ -1,140 +1,217 @@
 # -*- coding: utf-8 -*-
 """
-Downloads monthly adjusted prices (dividends and splits) from Alpha Vantage for
-the universe in data.xlsx and builds prices_av.csv (one column per series).
+Downloads the data behind rankmean and builds the monthly price tables.
 
-    export ALPHAVANTAGE_API_KEY=...   # or in the macOS Keychain: alphavantage-api-key
-    python fetch_data.py                     # fetch whatever is missing
-    python fetch_data.py --max-age-days 20   # also refetch anything older than 20 days
+    python fetch_data.py                            # every source, only what is missing
+    python fetch_data.py --source tiingo            # one source: tiingo | alphavantage | fred
+    python fetch_data.py --max-age-days 20          # also refetch anything older than 20 days
 
-The free plan caps daily requests: each series is cached in cache/ and the
-script can be rerun the next day; it only requests what is missing.
-Alpha Vantage data is never committed to the repo (see .gitignore).
+Sources:
+- Tiingo (primary): end-of-day prices adjusted for dividends and splits, resampled
+  to month-end. Builds prices.csv, the table the model uses.
+- Alpha Vantage (secondary): monthly adjusted prices from an independent vendor.
+  Builds prices_alphavantage.csv, used only to cross-check Tiingo (crosscheck.py).
+- FRED (Federal Reserve Bank of St. Louis): TB3MS, the 3-month Treasury bill rate,
+  used as the risk-free rate. No key needed.
+
+API keys come from TIINGO_API_KEY / ALPHAVANTAGE_API_KEY, or from the macOS
+Keychain (services tiingo-api-key / alphavantage-api-key). Free plans cap requests:
+every series is cached in cache/<source>/ and reruns only request what is missing.
+Vendor data is never committed to the repo (see .gitignore).
 """
 
 import io
+import json
 import os
+import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
 import pandas as pd
 
-# data.xlsx column -> Alpha Vantage symbol. The index and the futures are replaced by the
-# equivalent ETF; non-U.S. listings were replaced by their ADR (see EXCLUDED below).
-SYMBOLS = {
-    "MXWDU Index": "ACWX",        # MSCI ACWI ex USA → iShares MSCI ACWI ex U.S. ETF
-    "HDB US Equity": "HDB", "NTES US Equity": "NTES", "BAP US EQUITY": "BAP",
-    "NVO US Equity": "NVO", "ACN US Equity": "ACN", "6861 JT Equity": "KYCCF",
-    "MELI US Equity": "MELI", "AIR FP Equity": "EADSY", "TSM US Equity": "TSM",
-    "ASML US Equity": "ASML", "ABEV US EQUITY": "ABEV", "BAX US EQUITY": "BAX",
-    "KER FP Equity": "PPRUY", "MC FP Equity": "LVMUY", "ADS GR Equity": "ADDYY",
-    "NESN SW Equity": "NSRGY", "UBI FP Equity": "UBSFY", "ITUB US Equity": "ITUB",
-    "BRFS US Equity": "BRFS", "CHKP US EQUITY": "CHKP", "AZN US Equity": "AZN",
-    "BBD US Equity": "BBD", "UL US Equity": "UL",
-    "PA1 COMB Comdty": "PALL",    # palladium future -> ETF
-    "GC1 Comdty": "GLD",          # gold future -> ETF
-    "BAYN GR Equity": "BAYRY", "DEO US Equity": "DEO", "DG FP Equity": "VCISY",
-    "RIO US Equity": "RIO", "LRLCY US Equity": "LRLCY", "NVS US Equity": "NVS",
-    "SNY US Equity": "SNY", "GSK US Equity": "GSK", "RY US Equity": "RY",
-    "TTM US Equity": "TTM", "IBE SM Equity": "IBDRY", "SAP US Equity": "SAP",
-    "BIDU US EQUITY": "BIDU", "EWL US EQUITY": "EWL", "EEM US EQUITY": "EEM",
-    "BRK/B US Equity": "BRK-B", "CRH US EQUITY": "CRH", "VALE US Equity": "VALE",
-    "EWM US EQUITY": "EWM", "EWS US EQUITY": "EWS", "EWH US EQUITY": "EWH",
-    "EWZ US EQUITY": "EWZ", "EWA US EQUITY": "EWA", "TM US Equity": "TM",
-    "EWN US EQUITY": "EWN", "EWC US EQUITY": "EWC", "SLV US EQUITY": "SLV",
-    "EWY US EQUITY": "EWY", "EWG US EQUITY": "EWG", "EWQ US EQUITY": "EWQ",
-    "EZA US EQUITY": "EZA", "VGK US EQUITY": "VGK", "ECH US EQUITY": "ECH",
-    "EWT US Equity": "EWT", "SIEGY US Equity": "SIEGY", "SNE US Equity": "SONY",
-    "EWJ US EQUITY": "EWJ", "EWU US EQUITY": "EWU", "EWI US EQUITY": "EWI",
-    "TOT US Equity": "TTE", "EWP US EQUITY": "EWP", "HMC US Equity": "HMC",
-    "SAN US Equity": "SAN", "TEVA US Equity": "TEVA", "MUFG US Equity": "MUFG",
-}
-# Series that are not prices: the risk-free rate for Sharpe and Sortino.
-EXTRA = {"TREASURY_3M": {"function": "TREASURY_YIELD", "interval": "monthly", "maturity": "3month"}}
-# Left out of the universe: non-U.S. listings whose over-the-counter ADR does not reproduce
-# the original series. validate_data.py found correlations of 0.51 to 0.93 against Bloomberg
-# (U.S.-listed names score 1.00). Bayer, Vinci and Iberdrola are dropped for the same
-# substitution, without data to validate them.
-EXCLUDED = {
-    "6861 JT Equity": "KYCCF", "AIR FP Equity": "EADSY", "KER FP Equity": "PPRUY", "MC FP Equity": "LVMUY",
-    "ADS GR Equity": "ADDYY", "NESN SW Equity": "NSRGY", "UBI FP Equity": "UBSFY",
-    "BAYN GR Equity": "BAYRY", "DG FP Equity": "VCISY", "IBE SM Equity": "IBDRY",
-}
-for _col in EXCLUDED:
-    SYMBOLS.pop(_col, None)
+from universe import SYMBOLS  # noqa: F401  (re-exported for the other scripts)
+
 CACHE = "cache"
-OUT = "prices_av.csv"
-PAUSE_S = 13  # the free plan also caps requests per minute
+OUT = {"tiingo": "prices.csv", "alphavantage": "prices_alphavantage.csv"}
+FRED_SERIES = "TB3MS"
+RF_PATH = os.path.join(CACHE, "fred", FRED_SERIES + ".csv")
+START = "1999-01-01"
+PAUSE_S = {"tiingo": 75, "alphavantage": 13}  # free plans: ~50 requests/hour (Tiingo), 5/minute and 25/day (Alpha Vantage)
 
 
-def api_key():
-    key = os.environ.get("ALPHAVANTAGE_API_KEY")
+class RateLimited(Exception):
+    pass
+
+
+def api_key(env, keychain_service):
+    key = os.environ.get(env)
     if key:
         return key
     try:
-        return subprocess.check_output(
-            ["security", "find-generic-password", "-s", "alphavantage-api-key", "-w"], text=True
-        ).strip()
+        return subprocess.check_output(["security", "find-generic-password", "-s", keychain_service, "-w"],
+                                       text=True, stderr=subprocess.DEVNULL).strip()
     except (OSError, subprocess.CalledProcessError):
-        sys.exit("ALPHAVANTAGE_API_KEY is not set")
+        return None
 
 
-def fetch(symbol, key):
-    params = EXTRA.get(symbol, {"function": "TIME_SERIES_MONTHLY_ADJUSTED", "symbol": symbol})
-    q = urllib.parse.urlencode({**params, "datatype": "csv", "apikey": key})
-    with urllib.request.urlopen("https://www.alphavantage.co/query?" + q, timeout=60) as r:
+def get(url, headers=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "rankmean/1.0", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=60) as r:
         return r.read().decode("utf-8")
+
+
+# ---------- vendors: each returns a CSV text with columns date, adj_close (or None if unknown) ----------
+
+def fetch_tiingo(symbol, key):
+    q = urllib.parse.urlencode({"startDate": START, "resampleFreq": "monthly", "format": "json"})
+    try:
+        body = get("https://api.tiingo.com/tiingo/daily/{}/prices?{}".format(symbol.lower(), q),
+                   {"Authorization": "Token " + key})
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            raise RateLimited("Tiingo request allowance used up")
+        if e.code == 404:
+            return None
+        raise
+    rows = json.loads(body)
+    if isinstance(rows, dict):  # error payloads come back as an object
+        detail = str(rows.get("detail", rows))
+        if "allocation" in detail.lower() or "limit" in detail.lower():
+            raise RateLimited(detail)
+        return None
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return None
+    return df[["date", "adjClose"]].rename(columns={"adjClose": "adj_close"}).to_csv(index=False)
+
+
+def fetch_alphavantage(symbol, key):
+    q = urllib.parse.urlencode({"function": "TIME_SERIES_MONTHLY_ADJUSTED", "symbol": symbol, "datatype": "csv", "apikey": key})
+    body = get("https://www.alphavantage.co/query?" + q)
+    if body.startswith("timestamp"):
+        df = pd.read_csv(io.StringIO(body))
+        return df[["timestamp", "adjusted close"]].rename(columns={"timestamp": "date", "adjusted close": "adj_close"}).to_csv(index=False)
+    if "Invalid API call" in body:
+        return None
+    raise RateLimited(body.replace(key, "***").strip()[:200])
+
+
+VENDORS = {
+    "tiingo": (fetch_tiingo, "TIINGO_API_KEY", "tiingo-api-key"),
+    "alphavantage": (fetch_alphavantage, "ALPHAVANTAGE_API_KEY", "alphavantage-api-key"),
+}
+
+
+# ---------- cache ----------
+
+def migrate_old_cache():
+    """Alpha Vantage files used to live directly in cache/: move them, keeping their dates."""
+    old = [f for f in os.listdir(CACHE) if f.endswith(".csv")] if os.path.isdir(CACHE) else []
+    if not old:
+        return
+    dest = os.path.join(CACHE, "alphavantage")
+    os.makedirs(dest, exist_ok=True)
+    for f in old:
+        src = os.path.join(CACHE, f)
+        if f == "TREASURY_3M.csv":
+            os.remove(src)  # replaced by FRED
+            continue
+        body = open(src).read()
+        if body.startswith("timestamp"):
+            df = pd.read_csv(io.StringIO(body))
+            body = df[["timestamp", "adjusted close"]].rename(columns={"timestamp": "date", "adjusted close": "adj_close"}).to_csv(index=False)
+        st = os.stat(src)
+        open(os.path.join(dest, f), "w").write(body)
+        os.utime(os.path.join(dest, f), (st.st_atime, st.st_mtime))
+        os.remove(src)
 
 
 def is_stale(path, max_age_days):
     if not os.path.exists(path):
         return True
-    if max_age_days is None or os.path.getsize(path) == 0:  # empty = Alpha Vantage has no data
+    if max_age_days is None or os.path.getsize(path) == 0:  # empty = the vendor has no data
         return False
     return time.time() - os.path.getmtime(path) > max_age_days * 86400
 
 
-def main():
-    os.makedirs(CACHE, exist_ok=True)
-    max_age = int(sys.argv[sys.argv.index("--max-age-days") + 1]) if "--max-age-days" in sys.argv else None
-    key = api_key()
-    missing = []
-    # Oldest first: if the daily limit runs out, tomorrow picks up where today stopped.
-    pending = [(c, s) for c, s in list(SYMBOLS.items()) + [(k, k) for k in EXTRA] if is_stale(os.path.join(CACHE, s + ".csv"), max_age)]
-    pending.sort(key=lambda cs: os.path.getmtime(os.path.join(CACHE, cs[1] + ".csv")) if os.path.exists(os.path.join(CACHE, cs[1] + ".csv")) else 0)
-    for col, sym in pending:
-        path = os.path.join(CACHE, sym + ".csv")
-        body = fetch(sym, key)
-        if body.startswith("timestamp"):
-            open(path, "w").write(body)
-            print("ok", sym)
-        elif "Invalid API call" in body:
-            open(path, "w").write("")  # the symbol does not exist on Alpha Vantage: do not retry
-            print("no data", sym)
-        else:  # request limit or another notice: stop and resume later
-            print("Alpha Vantage replied:", body.replace(key, "***").strip()[:200])
-            break
-        time.sleep(PAUSE_S)
+def monthly(csv_text):
+    """Month-end series: one row per month, dated at the last business day, without the current month."""
+    df = pd.read_csv(io.StringIO(csv_text), parse_dates=["date"])
+    df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_localize(None)
+    s = df.set_index("date")["adj_close"].astype(float).sort_index()
+    s = s.groupby(s.index.to_period("M")).last()
+    s = s[s.index < pd.Period(pd.Timestamp.today(), "M")]  # the current month has not closed
+    ends = s.index.to_timestamp(how="end").normalize()
+    s.index = pd.DatetimeIndex([pd.offsets.BMonthEnd().rollback(d) for d in ends])
+    return s
 
-    missing += [k for k in EXTRA if is_stale(os.path.join(CACHE, k + ".csv"), max_age)]
-    series = {}
+
+def update_vendor(source, max_age):
+    fetch, env, service = VENDORS[source]
+    folder = os.path.join(CACHE, source)
+    os.makedirs(folder, exist_ok=True)
+    key = api_key(env, service)
+    if not key:
+        print("{}: no API key ({} or Keychain {}); skipped".format(source, env, service))
+        return
+    pending = [s for s in SYMBOLS.values() if is_stale(os.path.join(folder, s + ".csv"), max_age)]
+    pending.sort(key=lambda s: os.path.getmtime(os.path.join(folder, s + ".csv")) if os.path.exists(os.path.join(folder, s + ".csv")) else 0)
+    for sym in pending:  # oldest first: when the allowance runs out, the next run resumes here
+        try:
+            body = fetch(sym, key)
+        except RateLimited as e:
+            print("{}: stopped, {}".format(source, e))
+            break
+        open(os.path.join(folder, sym + ".csv"), "w").write(body or "")
+        print("{}: {} {}".format(source, "ok" if body else "no data", sym))
+        time.sleep(PAUSE_S[source])
+    build_table(source, max_age)
+
+
+def build_table(source, max_age):
+    folder = os.path.join(CACHE, source)
+    series, missing = {}, []
     for col, sym in SYMBOLS.items():
-        path = os.path.join(CACHE, sym + ".csv")
+        path = os.path.join(folder, sym + ".csv")
         if is_stale(path, max_age):
             missing.append(sym)
         elif os.path.getsize(path):
-            df = pd.read_csv(path, parse_dates=["timestamp"], index_col="timestamp")
-            series[col] = df["adjusted close"]
+            series[col] = monthly(open(path).read())
     if missing:
-        print("{} series still missing; run the script again later: {}".format(len(missing), ", ".join(missing)))
+        print("{}: {} series still missing; run again later: {}".format(source, len(missing), ", ".join(missing)))
         return
     prices = pd.DataFrame(series).sort_index()
     prices = prices[[c for c in SYMBOLS if c in prices]]
-    prices.to_csv(OUT)
-    print("wrote {}: {} months, {} series".format(OUT, len(prices), prices.shape[1]))
+    prices.to_csv(OUT[source])
+    print("{}: wrote {}: {} months, {} series".format(source, OUT[source], len(prices), prices.shape[1]))
+
+
+def update_fred(max_age):
+    if not is_stale(RF_PATH, max_age):
+        return
+    os.makedirs(os.path.dirname(RF_PATH), exist_ok=True)
+    body = get("https://fred.stlouisfed.org/graph/fredgraph.csv?" + urllib.parse.urlencode({"id": FRED_SERIES}))
+    if not body.startswith("observation_date"):
+        print("fred: unexpected reply; kept the previous file")
+        return
+    open(RF_PATH, "w").write(body)
+    print("fred: ok", FRED_SERIES)
+
+
+def main():
+    max_age = int(sys.argv[sys.argv.index("--max-age-days") + 1]) if "--max-age-days" in sys.argv else None
+    source = sys.argv[sys.argv.index("--source") + 1] if "--source" in sys.argv else "all"
+    os.makedirs(CACHE, exist_ok=True)
+    migrate_old_cache()
+    if source in ("fred", "all"):
+        update_fred(max_age)
+    for vendor in ("tiingo", "alphavantage"):
+        if source in (vendor, "all"):
+            update_vendor(vendor, max_age)
 
 
 if __name__ == "__main__":

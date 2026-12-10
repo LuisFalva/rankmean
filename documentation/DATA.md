@@ -4,14 +4,16 @@
 
 | Data | Source | Notes |
 |---|---|---|
-| Monthly prices | Alpha Vantage `TIME_SERIES_MONTHLY_ADJUSTED` | Adjusted for dividends and splits. Cached in `cache/`, never committed. |
-| Risk-free rate | Alpha Vantage `TREASURY_YIELD` (3-month, monthly) | Annual yield converted to a monthly rate. |
+| Monthly prices (primary) | Tiingo end-of-day prices, resampled to month-end | Adjusted for dividends and splits. Builds `prices.csv`, the table the model uses. |
+| Monthly prices (cross-check) | Alpha Vantage `TIME_SERIES_MONTHLY_ADJUSTED` | Independent vendor, used only to verify Tiingo series by series (`crosscheck.py`). |
+| Risk-free rate | FRED series TB3MS (Federal Reserve Bank of St. Louis) | 3-month Treasury bill, monthly average, annual percentage converted to a monthly rate. |
 | Original universe | `data.xlsx` (Bloomberg, 2007-2020, price only) | Defines the universe and is the reference for `validate_data.py`. |
+| Vendor caches | `cache/tiingo/`, `cache/alphavantage/`, `cache/fred/` | Never committed: the vendors' terms do not allow redistributing their data. |
 | News headlines | Google News search restricted to an allowlist of newsrooms | Headline, outlet, date and link only (`fetch_news.py`). |
 
 ## Universe
 
-The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in `fetch_data.py` (`SYMBOLS`).
+The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in `universe.py` (`SYMBOLS`).
 
 ### Substitutions
 
@@ -47,6 +49,11 @@ Ten non-U.S. listings were removed because their over-the-counter ADRs do not re
 - **Delistings:** a stock that stops trading leaves the ranking; if it is held that month, its missing return is excluded from the equal-weighted mean rather than counted as a loss.
 - **Execution:** returns assume trading at the month-end close used for the signal.
 
-## Validation against Bloomberg
+## Month-end normalization
 
-`python validate_data.py` compares monthly returns from Alpha Vantage and Bloomberg over 2008-2020 for every series, and flags any series with a correlation below 0.95 or a typical gap above 1.5 percentage points in months without dividends.
+Every vendor series is reduced to one value per month, the last adjusted close of the month, dated at the last business day. The current month is dropped until it closes, so an unfinished month can never enter a calculation (`fetch_data.monthly`).
+
+## Validation
+
+- **Against Bloomberg:** `python validate_data.py --source tiingo` (or `alphavantage`) compares monthly returns with Bloomberg over 2008-2020 and flags any series with a correlation below 0.95 or a typical gap above 1.5 percentage points.
+- **Between vendors:** `python crosscheck.py` compares Tiingo with Alpha Vantage over every month they share and flags any series with a correlation below 0.98 or a typical gap above 0.5 percentage points. Each publication's manifest records the result.

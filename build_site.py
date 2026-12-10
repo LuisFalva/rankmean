@@ -77,6 +77,9 @@ th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .methodology li { max-width: 72ch; }
 .methodology td { white-space: normal !important; }
 code, pre { font-family: var(--mono); font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+blockquote.alert { margin: 0; border-left: 3px solid var(--list); background: var(--grid); border-radius: 8px; padding: 10px 14px; }
+blockquote.alert p { margin: 0; }
 pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
 .body-md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .share img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
@@ -171,16 +174,29 @@ def reproducibility(slug):
         p["rank"], esc(p["symbol"]), esc(p["name"]), p["up_capture"], p["down_capture"]) for p in m["picks"])
     return """<section class="card" id="audit"><h2>Reproduce this list</h2>
 <p>Generated {gen} by code at commit {code}. Price data fingerprint (SHA-256): <code style="word-break:break-all">{sha}</code>, covering {first} to {last}. Risk-free rate: {rf}.</p>
+<p>{xcheck}</p>
 <p>The benchmark returned {bret} in the month to {asof}, a <strong>{regime}</strong> month, so the universe was ranked by {by}. {n} stocks were eligible.</p>
 <div class="table-wrap"><table><thead><tr><th>#</th><th>Ticker</th><th>Name</th><th>Up capture</th><th>Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p><a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
         gen=esc(m["generated_at"].replace("T", " ").replace("+00:00", " UTC")), code=code, sha=esc(m["data"]["prices_sha256"]),
         first=esc(m["data"]["first_month"]), last=esc(m["data"]["last_month"]), rf=esc(m["data"]["risk_free_rate"]),
         bret="{:+.2%}".format(m["signal"]["benchmark_return_in_as_of_month"]).replace("-", "−"), asof=esc(m["as_of"]), regime=esc(m["signal"]["regime"]),
+        xcheck=esc(cross_check_text(m["data"].get("cross_check"))),
         by=esc(m["signal"]["ranked_by"]), n=m["universe"]["eligible"], rows=rows, repo=REPO, slug=slug)
 
 
-METHOD_DOCS = ["METHODOLOGY.md", "DATA.md", "OPERATIONS.md", "VALIDATION.md"]
+def cross_check_text(x):
+    if not x:
+        return "Second-source cross-check: not recorded."
+    if not x["series_compared"]:
+        return "Second-source cross-check: no overlapping data from {} yet.".format(x["secondary_source"])
+    flagged = ", ".join(x["series_flagged"]) or "none"
+    return ("Second-source cross-check against {}: {} series compared, lowest correlation {:.3f}, largest typical monthly gap "
+            "{:.2f} percentage points; flagged: {}.".format(x["secondary_source"], x["series_compared"], x["lowest_correlation"],
+                                                             x["largest_typical_gap_pp"], flagged))
+
+
+METHOD_DOCS = ["METHODOLOGY.md", "ARCHITECTURE.md", "DATA.md", "OPERATIONS.md", "VALIDATION.md"]
 
 
 def methodology_page(has_frontier):
@@ -191,13 +207,19 @@ def methodology_page(has_frontier):
         text = re.sub(r"\]\(([A-Z]+)\.md(#[^)]*)?\)", lambda mt: "](#{})".format(mt.group(1).lower()), text)
         html = markdown.markdown(text, extensions=["tables", "fenced_code"])
         html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
+        # Mermaid diagrams and GitHub-style alerts, rendered as on GitHub.
+        html = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>', r'<pre class="mermaid">\1</pre>', html, flags=re.S)
+        html = re.sub(r"<blockquote>\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*", lambda mt: '<blockquote class="alert"><p><strong>{}.</strong> '.format(mt.group(1).capitalize()), html)
         html = html.replace("<h1>", '<h1 id="{}" style="font-size:28px;margin-top:8px">'.format(name[:-3].lower()), 1)
         parts.append('<section class="card body-md methodology">{}</section>'.format(html))
     toc = " · ".join('<a href="#{0}">{1}</a>'.format(n[:-3].lower(), n[:-3].capitalize()) for n in METHOD_DOCS)
     body = ('<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1>'
             '<p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the '
             '<a href="{}/tree/master/documentation">repository</a>, next to the code they describe.</p><p>{}</p></header>'.format(REPO, toc))
-    return page("rankmean · Methodology", body + "".join(parts), "methodology.html", has_frontier)
+    mermaid = ('<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>'
+               '<script>mermaid.initialize({startOnLoad: true, securityLevel: "strict", theme: '
+               'window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"});</script>')
+    return page("rankmean · Methodology", body + "".join(parts) + mermaid, "methodology.html", has_frontier)
 
 
 def month_head(slug):

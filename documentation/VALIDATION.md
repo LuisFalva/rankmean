@@ -14,11 +14,17 @@ Run with `python -m pytest tests`. They use synthetic data, so they need no API 
 | `test_stats_known_values` | Statistics match hand-computed values. |
 | `test_metrics_match_empyrical` | Return, volatility, drawdown, Sharpe and Sortino match the independent `empyrical` library to 1e-9. |
 | `test_min_variance_matches_cvxpy`, `test_frontier_points_match_cvxpy` | Frontier portfolios match the independent `cvxpy` solver. |
+| `test_monthly_keeps_one_row_per_closed_month` | Vendor data becomes one month-end value per closed month; the current month never enters. |
+| `test_crosscheck_flags_a_diverging_series` | The vendor cross-check flags a series that diverges and passes one that matches. |
 | `test_max_sharpe_close_to_cvxpy` | The grid's maximum Sharpe is within 1% of the exact tangency portfolio. |
 
-## Data validation (`validate_data.py`)
+## Second-source cross-check (`crosscheck.py`)
 
-Compares Alpha Vantage against Bloomberg month by month over 2008-2020. Results for the series checked so far:
+Every Tiingo series is compared with Alpha Vantage, an independent vendor, on monthly returns. A series is flagged below a 0.98 correlation or above a 0.5-point typical monthly gap. The result is stored in each publication's manifest and shown on its page.
+
+## Data validation against Bloomberg (`validate_data.py`)
+
+Compares a vendor against Bloomberg month by month over 2008-2020. Results for the Alpha Vantage series checked so far:
 
 - **U.S.-listed stocks and ADRs:** correlation 1.00 and a typical gap of 0.00 percentage points in months without dividends.
 - **Benchmark (ACWX against the MXWDU index):** correlation 0.99; the gap is the ETF's dividend yield and fees.

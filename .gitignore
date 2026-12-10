@@ -1,4 +1,6 @@
 cache/
+prices.csv
+prices_alphavantage.csv
 prices_av.csv
 __pycache__/
 muestra/

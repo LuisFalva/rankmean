@@ -4,7 +4,7 @@
 
 A monthly list of the 10 stocks and ETFs that have behaved best against the global market, published with a public, timestamped and append-only track record.
 
-**Site:** https://luisfalva.github.io/rankmean/ · **Methodology:** [documentation/METHODOLOGY.md](documentation/METHODOLOGY.md)
+**Site:** https://luisfalva.github.io/rankmean/ · **Methodology:** [METHODOLOGY.md](documentation/METHODOLOGY.md) · **Architecture:** [ARCHITECTURE.md](documentation/ARCHITECTURE.md)
 
 ## How the list is built
 
@@ -25,7 +25,7 @@ The full specification, with every formula and the function that implements it, 
 | **Reproducible publications.** Each list ships a manifest with the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. | `track/YYYY-MM.json`, [OPERATIONS.md](documentation/OPERATIONS.md) |
 | **Real track record.** Results shown on the site come from the published lists, never from the backtest. | [`publish.py`](publish.py) |
 | **Independent checks.** Metrics are tested against `empyrical` and the efficient frontier against `cvxpy`; a look-ahead test proves no future data is used. Tests run on every push. | [`tests/`](tests), [VALIDATION.md](documentation/VALIDATION.md) |
-| **Validated data.** Prices are compared series by series against Bloomberg; series that fail are removed and documented. | [`validate_data.py`](validate_data.py), [DATA.md](documentation/DATA.md) |
+| **Two independent price sources.** Tiingo prices are confirmed against Alpha Vantage before every publication, and both were validated against Bloomberg; series that fail are removed and documented. | [`crosscheck.py`](crosscheck.py), [`validate_data.py`](validate_data.py), [DATA.md](documentation/DATA.md) |
 | **Documented changes.** Every change to how lists are computed is logged. | [CHANGELOG.md](CHANGELOG.md) |
 | **Fixed schedule.** Prices are refreshed and the list published in the first days of every month. | [OPERATIONS.md](documentation/OPERATIONS.md) |
 
@@ -34,7 +34,9 @@ The full specification, with every formula and the function that implements it, 
 | Path | Purpose |
 |---|---|
 | `capture_model.py` | Capture ratios, ranking, backtest (gross, net of costs, minimum-variance variant) and performance statistics |
-| `fetch_data.py` | Downloads and caches monthly adjusted prices and the risk-free rate from Alpha Vantage |
+| `universe.py` | The 60 tickers in the universe, substitutions and exclusions |
+| `fetch_data.py` | Downloads and caches prices from Tiingo (primary) and Alpha Vantage (cross-check), and the risk-free rate from FRED |
+| `crosscheck.py` | Compares the two price vendors series by series |
 | `publish.py` | Monthly publication: list, track record, social card, frontier chart and reproducibility manifest |
 | `frontier.py`, `frontier_viz.py` | Efficient frontier (static chart and interactive page) |
 | `fetch_news.py` | Recent headlines about the listed companies, from an allowlist of newsrooms |
@@ -43,7 +45,7 @@ The full specification, with every formula and the function that implements it, 
 | `tools/check_append_only.py` | CI check that the published record is append-only |
 | `tests/` | Test suite |
 | `track/` | Published lists, manifests and images (the public record) |
-| `documentation/` | Methodology, data, operations and validation |
+| `documentation/` | Methodology, architecture, data, operations and validation |
 | `docs/` | Generated GitHub Pages site (do not edit by hand) |
 
 ## Running it
@@ -52,9 +54,11 @@ The full specification, with every formula and the function that implements it, 
 pip install -r requirements.txt                 # pinned versions
 python capture_model.py                          # backtest on the original data (data.xlsx, 2007-2020)
 
-export ALPHAVANTAGE_API_KEY=...                  # free key from alphavantage.co
-python fetch_data.py                             # 25 requests a day on the free plan; rerun until complete
-python capture_model.py --av                     # backtest up to the latest month-end
+export TIINGO_API_KEY=...                        # free key from tiingo.com
+export ALPHAVANTAGE_API_KEY=...                  # free key from alphavantage.co (cross-check only)
+python fetch_data.py                             # FRED, Tiingo and Alpha Vantage; rerun until complete
+python crosscheck.py                             # Tiingo against Alpha Vantage, series by series
+python capture_model.py --live                   # backtest up to the latest month-end
 python publish.py --dry-run                      # this month's list, without writing anything
 python frontier.py                               # efficient frontier chart
 python build_site.py                             # rebuild the site in docs/
@@ -63,7 +67,7 @@ pip install -r requirements-dev.txt
 python -m pytest tests                           # test suite
 ```
 
-Alpha Vantage data is cached in `cache/` and never committed.
+Vendor data is cached in `cache/` and never committed.
 
 ## Known limitations
 

@@ -4,10 +4,10 @@ This document specifies every calculation behind the rankmean list, in the order
 
 ## 1. Data
 
-- **Prices:** monthly closes adjusted for dividends and splits, one series per stock or ETF (`fetch_data.py`). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.
+- **Prices:** month-end closes adjusted for dividends and splits, from Tiingo and cross-checked against Alpha Vantage, one series per stock or ETF (`fetch_data.py`, `crosscheck.py`). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.
 - **Benchmark:** iShares MSCI ACWI ex U.S. ETF (ACWX). Its monthly return is b<sub>t</sub>.
-- **Unfinished months** are dropped: the last row is used only if it falls within three days of a business month-end (`load_prices`).
-- **Risk-free rate:** 3-month U.S. Treasury bill, converted from an annual yield y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (`load_rf`).
+- **Unfinished months** are dropped: each series keeps only months that have closed (`fetch_data.monthly`), and the model ignores a last row that is not a month-end (`load_prices`).
+- **Risk-free rate:** 3-month U.S. Treasury bill (FRED series TB3MS), converted from an annual rate y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (`load_rf`).
 
 ## 2. Capture ratios (`backtest`)
 
