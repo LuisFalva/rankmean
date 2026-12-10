@@ -19,7 +19,7 @@ NAVY = "#257de0"     # the published list
 OXBLOOD = "#f47230"  # the global market
 BRASS = "#00b894"    # the universe / minimum variance
 
-SERIF = ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"]
+SERIF = ["Helvetica Neue", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans"]
 DISPLAY = SERIF
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",

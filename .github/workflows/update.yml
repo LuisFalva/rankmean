@@ -1,0 +1,120 @@
+name: update
+
+# Recalculates and publishes everything on GitHub's servers, every day:
+# - daily: FRED risk-free rate and up to 25 Alpha Vantage series (cross-check vendor)
+# - days 1-7 of each month: Tiingo prices and, once they reach the previous month-end, the new list
+# - Mondays: news headlines
+# Then rebuilds the site and, if anything changed, commits and publishes it.
+# Vendor data lives only in the Actions cache, never in the repository.
+
+on:
+  schedule:
+    - cron: "30 2 * * *"   # 02:30 UTC (20:30 in Mexico City)
+  workflow_dispatch:
+    inputs:
+      force_tiingo:
+        description: "Refresh Tiingo prices even outside days 1-7"
+        type: boolean
+        default: false
+      force_news:
+        description: "Refresh news even if it is not Monday"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies and fonts
+        run: |
+          pip install -r requirements.txt
+          sudo apt-get install -y -qq fonts-liberation > /dev/null
+
+      - name: Restore vendor data
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: vendor-data-${{ github.run_id }}
+          restore-keys: vendor-data-
+
+      - name: Decide what runs today
+        id: plan
+        run: |
+          day=$(date -u +%-d); weekday=$(date -u +%u)
+          echo "tiingo=$([ "$day" -le 7 ] || [ "${{ inputs.force_tiingo }}" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "news=$([ "$weekday" = 1 ] || [ "${{ inputs.force_news }}" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Risk-free rate (FRED) and cross-check vendor (Alpha Vantage)
+        run: |
+          python fetch_data.py --source fred --max-age-days 20
+          python fetch_data.py --source alphavantage --max-age-days 20
+
+      - name: Primary prices (Tiingo)
+        if: steps.plan.outputs.tiingo == 'true'
+        run: python fetch_data.py --source tiingo --max-age-days 20
+
+      - name: Save vendor data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: vendor-data-${{ github.run_id }}
+
+      - name: Rebuild the price table from the cache
+        run: |
+          # fetch_data writes prices.csv only when every series is present and fresh.
+          python fetch_data.py --source tiingo --max-age-days 45 || true
+          ls -la prices.csv 2>/dev/null || echo "prices.csv not available yet"
+
+      - name: Publish this month's list
+        if: hashFiles('prices.csv') != ''
+        run: |
+          # Stops without changes when prices do not reach last month-end or the month is already published.
+          python publish.py || echo "No new list today."
+
+      - name: News
+        if: steps.plan.outputs.news == 'true' && hashFiles('prices.csv') != ''
+        run: python fetch_news.py || echo "News search failed; previous headlines kept."
+
+      - name: Rebuild the site
+        if: hashFiles('prices.csv') != ''
+        run: python build_site.py
+
+      - name: Commit and publish
+        run: |
+          git config user.name "LuisFalva"
+          git config user.email "29360207+LuisFalva@users.noreply.github.com"
+          git add track/ news/ docs/
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          month=$(ls track/????-??.md 2>/dev/null | tail -1 | xargs -n1 basename 2>/dev/null | cut -c1-7)
+          if git diff --cached --name-only | grep -q "^track/.*\.md$"; then msg="Publish the ${month} list"; else msg="Update the site"; fi
+          git commit -m "$msg"
+          python tools/check_append_only.py HEAD~1
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" > /dev/null || echo "Pages build request failed; it will build on the next push."
+        env:
+          GH_TOKEN: ${{ github.token }}

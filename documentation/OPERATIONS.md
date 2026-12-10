@@ -2,13 +2,16 @@
 
 ## Calendar
 
+Everything runs on GitHub's servers through the [`update`](../.github/workflows/update.yml) workflow, every day at 02:30 UTC (20:30 in Mexico City). Each run does only what is due:
+
 | When | What runs | Output |
 |---|---|---|
-| Days 1-6 of each month, 20:30 (Mexico City) | `fetch_data.py --max-age-days 20` refreshes FRED, Tiingo (about 80 minutes) and Alpha Vantage (about 3 days on its free plan) | `cache/`, `prices.csv`, `prices_alphavantage.csv` |
-| Same days, once Tiingo prices reach the previous month-end | `publish.py` (runs the cross-check), then `build_site.py` | `track/YYYY-MM.*`, `docs/` |
-| Every Monday | `fetch_news.py`, then `build_site.py` | `news/news.json`, `docs/` |
+| Every day | FRED risk-free rate and up to 25 Alpha Vantage series (the cross-check vendor, limited to 25 requests a day) | Actions cache |
+| Days 1-7 of each month | Tiingo prices (about 80 minutes); once they reach the previous month-end, `publish.py` | `track/YYYY-MM.*` |
+| Mondays | `fetch_news.py` | `news/news.json` |
+| After any change | `build_site.py`, then a commit and a GitHub Pages build | `docs/` |
 
-Every run that changes the record or the site is committed to this repository. The commit history is the audit trail: it shows when each list was published and what changed.
+Vendor data is kept in the Actions cache between runs and is never committed. Every run is listed publicly under the repository's Actions tab, and GitHub emails the owner when a run fails. The workflow can also be started by hand from that tab.
 
 ## Guarantees
 
