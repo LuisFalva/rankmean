@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>rankmean · Methodology</title>
 <meta name="description" content="A monthly list of stocks and ETFs ranked by how they behave against the global market in rising and falling months, with a public track record.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0f1217"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"><style>
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml"><link rel="icon" href="favicon-32.png?v=2" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="theme-color" content="#0f1217"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"><style>
 :root {
   --bg: #f7f8fb; --surface: #ffffff; --fg: #151a22; --muted: #5b6372; --faint: #9aa2b1; --line: #e2e6ee; --grid: #edf0f5;
   --list: #257de0; --market: #f47230; --minvar: #00b894; --focus: #257de0;
@@ -114,592 +114,188 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 </style></head>
 <body><div class="wrap">
 <nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><div class="links"><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html" aria-current="page">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></div></nav>
-<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1><p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the <a href="https://github.com/LuisFalva/rankmean/tree/master/documentation">repository</a>, next to the code they describe.</p><p><a href="#methodology">Methodology</a> · <a href="#architecture">Architecture</a> · <a href="#data">Data</a> · <a href="#operations">Operations</a> · <a href="#validation">Validation</a></p></header><section class="card body-md methodology"><h1 id="methodology" style="font-size:28px;margin-top:8px">Methodology</h1>
-<p>This document specifies every calculation behind the rankmean list, in the order the code runs it. Each section names the function that implements it.</p>
-<h2>1. Data</h2>
-<ul>
-<li><strong>Prices:</strong> month-end closes adjusted for dividends and splits, from Tiingo and cross-checked against Alpha Vantage, one series per stock or ETF (<code>fetch_data.py</code>, <code>crosscheck.py</code>). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.</li>
-<li><strong>Benchmark:</strong> iShares MSCI ACWI ex U.S. ETF (ACWX). Its monthly return is b<sub>t</sub>.</li>
-<li><strong>Unfinished months</strong> are dropped: each series keeps only months that have closed (<code>fetch_data.monthly</code>), and the model ignores a last row that is not a month-end (<code>load_prices</code>).</li>
-<li><strong>Risk-free rate:</strong> 3-month U.S. Treasury bill (FRED series TB3MS), converted from an annual rate y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (<code>load_rf</code>).</li>
-</ul>
-<h2>2. Capture ratios (<code>backtest</code>)</h2>
-<p>For each stock <em>i</em> and month <em>t</em>, the ratio q<sub>i,t</sub> = r<sub>i,t</sub> / b<sub>t</sub>.</p>
-<ul>
-<li><strong>Up capture</strong> U<sub>i,t</sub>: median of q<sub>i,s</sub> over all months s ≤ t with b<sub>s</sub> &gt; 0.</li>
-<li><strong>Down capture</strong> D<sub>i,t</sub>: median of q<sub>i,s</sub> over all months s ≤ t with b<sub>s</sub> &lt; 0.</li>
-<li>Months with b<sub>s</sub> = 0 enter neither median (the ratio is undefined).</li>
-</ul>
-<p>Medians, rather than means, keep a single month with a tiny benchmark move (which makes q explode) from dominating the estimate.</p>
-<h2>3. Ranking and selection (<code>backtest</code>, <code>top_picks</code>)</h2>
-<p>At the close of month <em>t</em>:</p>
-<ol>
-<li><strong>Eligible stocks</strong> are those with a return in month <em>t</em>. A stock that stops trading is no longer ranked, even though its medians still exist.</li>
-<li><strong>Regime:</strong> if b<sub>t</sub> &gt; 0, eligible stocks are ranked by U<sub>i,t</sub>, higher first; if b<sub>t</sub> &lt; 0, by D<sub>i,t</sub>, lower first. Ties are broken by column order.</li>
-<li><strong>Selection:</strong> the top N = 10 form the list for month <em>t</em> + 1.</li>
-</ol>
-<p>Only information available at the close of <em>t</em> is used. <code>tests/test_model.py</code> checks this by altering every price after a date and confirming that nothing computed before that date changes.</p>
-<h2>4. Portfolio returns (<code>backtest</code>)</h2>
-<ul>
-<li><strong>Gross:</strong> equal-weighted mean of the selected stocks' returns in month <em>t</em> + 1. A stock with no return that month is left out of the mean.</li>
-<li><strong>Net of costs:</strong> one-way turnover τ<sub>t</sub> is the share of the portfolio replaced at rebalancing (the first month counts as 1). Net return = gross − 2 · τ<sub>t</sub> · c, with c = 10 basis points per side by default.</li>
-<li><strong>Benchmark and universe:</strong> ACWX, and the equal-weighted mean of all eligible stocks. The universe comparison isolates the value of the ranking from the value of the stocks chosen for the universe.</li>
-<li>The backtest starts after 24 months of history (<code>EST_WINDOW</code>).</li>
-</ul>
-<h2>5. Performance statistics (<code>stats</code>, <code>sharpe</code>, <code>sortino</code>)</h2>
-<p>With monthly returns r<sub>1</sub>…r<sub>n</sub> and excess returns e<sub>t</sub> = r<sub>t</sub> − rf<sub>t</sub>:</p>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap"><style>
+.paper { --ink: #16181d; --ink2: #555b66; --rule: #16181d; --hair: #d9dce3; --link: #1f5fbf;
+  max-width: 44rem; width: 100%; margin: 0 auto; font-family: "STIX Two Text", "Times New Roman", Times, serif;
+  font-size: 18.5px; line-height: 1.62; color: var(--ink); font-variant-numeric: lining-nums; }
+@media (prefers-color-scheme: dark) { .paper { --ink: #e9e7e2; --ink2: #a9adb5; --rule: #e9e7e2; --hair: #2f343d; --link: #7fb0ff; } }
+.paper a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.paper p { margin: 0 0 0.9em; max-width: none; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.paper-head { text-align: center; padding: 18px 0 6px; }
+.paper-head h1 { font-family: inherit; font-weight: 600; font-size: clamp(27px, 4.4vw, 36px); line-height: 1.2; letter-spacing: -0.005em; margin: 0 0 12px; }
+.paper-head .subtitle { font-style: italic; font-size: 19px; color: var(--ink2); text-align: center; margin: 0 0 14px; }
+.paper-head .byline { font-variant: small-caps; letter-spacing: .04em; font-size: 15px; color: var(--ink2); text-align: center; }
+.paper-head .byline a { color: inherit; }
+.abstract { margin: 26px 2.6rem 8px; font-size: 16.5px; line-height: 1.55; }
+.abstract h2 { text-align: center; font-variant: small-caps; font-weight: 600; letter-spacing: .06em; font-size: 16.5px; margin: 0 0 8px; }
+.abstract p { margin-bottom: 0.7em; }
+.paper h2 { font-family: inherit; font-weight: 600; font-size: 21px; line-height: 1.3; margin: 2.1em 0 0.6em; letter-spacing: 0; }
+.paper ul, .paper ol { padding-left: 1.4em; margin: 0 0 1em; }
+.paper li { margin: 0.25em 0; }
+.paper li p { margin: 0; }
+.paper code { font-family: var(--mono); font-size: 0.82em; }
+.paper .eq { margin: 1.05em 0; overflow-x: auto; overflow-y: hidden; }
+.paper .katex { font-size: 1.06em; }
+.paper .katex-display { margin: 0; }
+.paper .caption { text-align: left; font-size: 15.5px; color: var(--ink); margin: 1.4em 0 0.4em; }
+.paper .caption strong { font-variant: small-caps; letter-spacing: .03em; }
+.paper .figure-caption { text-align: center; margin: 0.4em 0 1.4em; }
+.paper .table-wrap { overflow-x: auto; margin: 0 0 1.3em; }
+.paper table { border-collapse: collapse; width: 100%; font-size: 16px; min-width: 0; }
+.paper thead tr { border-top: 1.6px solid var(--rule); border-bottom: 0.8px solid var(--rule); }
+.paper tbody tr:last-child { border-bottom: 1.6px solid var(--rule); }
+.paper th, .paper td { border: 0; padding: 6px 10px; text-align: left; white-space: normal !important; font-size: inherit; color: var(--ink); }
+.paper th { font-weight: 600; }
+.paper td.num, .paper th.num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.paper pre.mermaid { background: transparent; border: 0; padding: 0; margin: 1.2em 0 0; text-align: center; }
+.paper .refs ol { font-size: 15.5px; line-height: 1.5; padding-left: 1.8em; }
+.paper .refs li { padding-left: 0.2em; margin: 0.45em 0; }
+.paper .cite { text-decoration: none; }
+.paper .note { font-size: 15.5px; color: var(--ink2); }
+.paper-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-family: var(--body); font-size: 13px; margin: 2.4em 0 0 !important; text-align: center !important; padding-top: 14px; border-top: 0.8px solid var(--hair); }
+.paper pre.mermaid .cluster rect { fill: transparent !important; stroke: transparent !important; }
+.paper-tools a { color: var(--muted); }
+@media (max-width: 640px) {
+  .paper { font-size: 17px; }
+  .paper p { text-align: left; hyphens: manual; }
+  .abstract { margin: 20px 0 6px; }
+  .paper h2 { font-size: 19.5px; }
+  .paper table { font-size: 14.5px; }
+  .paper th, .paper td { padding: 5px 6px; }
+}
+@media print {
+  .site-nav, footer, .paper-tools { display: none !important; }
+  .paper { font-size: 11pt; max-width: none; --ink: #000; --ink2: #333; --rule: #000; --link: #000; }
+  body { background: #fff !important; }
+}
+</style><article class="paper"><header class="paper-head"><h1>A Regime-Conditional Capture Ranking for Global Equities</h1><p class="subtitle">Methodology, publication protocol and validation of the rankmean monthly list</p><p class="byline">LuisFalva · December 2026 · revised with every change to the method (see <a href="https://github.com/LuisFalva/rankmean/blob/master/CHANGELOG.md">CHANGELOG</a>)</p></header>
+<section class="abstract"><h2>Abstract</h2>
+<p>We describe a monthly selection rule that ranks a fixed universe of 60 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an <em>up capture</em> and a <em>down capture</em>, the medians of its return relative to the market in rising and in falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor.</p>
+<p><strong>Keywords:</strong> capture ratios, portfolio selection, efficient frontier, reproducibility. <strong>JEL:</strong> G11, G12, C58.</p>
+</section><h2 id="s1">1&ensp;Introduction</h2>
+<p>Capture ratios summarize the asymmetry of a security's response to market moves: an asset that participates fully in rallies and only partially in sell-offs improves the investor's ratio of gains to losses without forecasting the market's direction <a class="cite" href="#ref-1">[1]</a>. The rankmean list applies that idea as a ranking rule conditioned on the most recent market regime. The design choices favor robustness and auditability over in-sample fit: medians rather than means, equal weights rather than optimized weights, and a fixed universe documented in advance.</p>
+<p>Section 2 describes the data. Sections 3 to 5 define the estimators, the ranking and the portfolio. Section 6 defines the performance measures, Section 7 the efficient frontier used for comparison, Section 8 the publication protocol, Section 9 the validation and Section 10 the limitations.</p>
+<h2 id="s2">2&ensp;Data</h2>
+<p>Prices are month-end closes adjusted for dividends and splits from Tiingo, confirmed series by series against Alpha Vantage, an independent vendor (Section 9). For security \(i\) and month \(t\) the simple return is</p>
+<div class="eq">\[r_{i,t} = \frac{P_{i,t}}{P_{i,t-1}} - 1 .
+\tag{1}\]</div>
+<p>The benchmark is the iShares MSCI ACWI ex U.S. ETF (ACWX), with monthly return \(b_t\). Only months that have closed enter any calculation. The risk-free rate is the 3-month U.S. Treasury bill (FRED series TB3MS), converted from an annual percentage \(y_t\) to a monthly rate:</p>
+<div class="eq">\[r^{f}_{t} = \left(1 + \frac{y_t}{100}\right)^{1/12} - 1 .
+\tag{2}\]</div>
+<p>The universe, its substitutions and the ten securities excluded after failing validation are listed in <a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/DATA.md">DATA.md</a>.</p>
+<h2 id="s3">3&ensp;Capture ratios</h2>
+<p>For each security and month, the relative return is \(q_{i,t} = r_{i,t} / b_t\). The up and down captures at month \(t\) are the medians of \(q\) over all past months in which the market rose or fell:</p>
+<div class="eq">\[\begin{aligned}
+U_{i,t} &amp;= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s &gt; 0 \,\right\}, \\
+D_{i,t} &amp;= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s &lt; 0 \,\right\}.
+\end{aligned}
+\tag{3}\]</div>
+<p>Months with \(b_s = 0\) enter neither set, since the ratio is undefined. The median is used instead of the mean because a month with a very small benchmark move makes \(q\) arbitrarily large; the median is insensitive to such outliers, while a mean would be dominated by them.</p>
+<h2 id="s4">4&ensp;Ranking and selection</h2>
+<p>A security is eligible at month \(t\) only if it has a return in that month, \(\mathcal{E}_t = \{\, i : r_{i,t} \text{ observed} \,\}\). A security that stops trading therefore leaves the ranking, even though its medians remain defined. The ranking score depends on the regime of month \(t\):</p>
+<div class="eq">\[S_{i,t} =
+\begin{cases}
+\;\;\,U_{i,t} &amp; \text{if } b_t &gt; 0, \\
+-D_{i,t} &amp; \text{if } b_t &lt; 0,
+\end{cases}
+\qquad i \in \mathcal{E}_t .
+\tag{4}\]</div>
+<p>The list for month \(t+1\) is the set \(\mathcal{P}_{t+1}\) of the \(N = 10\) eligible securities with the highest scores. Ties are broken by a fixed column order. Because \(S_{i,t}\) depends only on returns up to month \(t\), the list is fully determined at the close of month \(t\).</p>
+<h2 id="s5">5&ensp;Portfolio returns and costs</h2>
+<p>The published list is equal-weighted. Its return in month \(t+1\) is</p>
+<div class="eq">\[R_{t+1} = \frac{1}{\lvert \mathcal{P}_{t+1} \rvert} \sum_{i \in \mathcal{P}_{t+1}} r_{i,t+1} ,
+\tag{5}\]</div>
+<p>where a security without a return that month is omitted from the average. To account for trading costs, let one-way turnover be the share of the portfolio replaced at rebalancing, \(\tau_{t} = \lvert \mathcal{P}_{t+1} \setminus \mathcal{P}_{t} \rvert \,/\, \lvert \mathcal{P}_{t+1} \rvert\), with \(\tau = 1\) in the first month. With a cost of \(c\) per side (10 basis points by default), the net return is</p>
+<div class="eq">\[R^{\text{net}}_{t+1} = R_{t+1} - 2\, \tau_{t}\, c .
+\tag{6}\]</div>
+<p>Two references are reported alongside: the benchmark \(b_t\), and the equal-weighted average of all eligible securities, \(R^{U}_{t}\). The second isolates the contribution of the ranking from that of the universe chosen.</p>
+<h2 id="s6">6&ensp;Performance measures</h2>
+<p>For a series of monthly returns \(R_1, \dots, R_n\) with excess returns \(e_t = R_t - r^{f}_t\) and growth of one unit \(G_t = \prod_{s \le t} (1 + R_s)\):</p>
+<p class="caption"><strong>Table 1.</strong> Performance measures.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Statistic</th>
-<th>Formula</th>
+<th>Measure</th>
+<th>Definition</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Cumulative return</td>
-<td>∏(1 + r<sub>t</sub>) − 1</td>
+<td>\(G_n - 1\)</td>
 </tr>
 <tr>
 <td>Annualized return</td>
-<td>(∏(1 + r<sub>t</sub>))<sup>12/n</sup> − 1</td>
+<td>\(G_n^{12/n} - 1\)</td>
 </tr>
 <tr>
 <td>Annualized volatility</td>
-<td>sample std(r) · √12</td>
+<td>\(\sqrt{12}\; \hat{\sigma}(R)\)</td>
 </tr>
 <tr>
 <td>Maximum drawdown</td>
-<td>min over t of (G<sub>t</sub> / max<sub>s≤t</sub> G<sub>s</sub> − 1), with G the growth of 1</td>
+<td>\(\min_{t} \left( G_t / \max_{s \le t} G_s - 1 \right)\)</td>
 </tr>
 <tr>
-<td>Sharpe ratio</td>
-<td>mean(e) / sample std(e) · √12</td>
+<td>Sharpe ratio <a class="cite" href="#ref-2">[2]</a></td>
+<td>\(\sqrt{12}\; \bar{e} \,/\, \hat{\sigma}(e)\)</td>
 </tr>
 <tr>
-<td>Sortino ratio</td>
-<td>mean(e) / √(mean(min(e, 0)²)) · √12</td>
+<td>Sortino ratio <a class="cite" href="#ref-3">[3]</a></td>
+<td>\(\sqrt{12}\; \bar{e} \,/\, \sqrt{\tfrac{1}{n} \sum_{t} \min(e_t, 0)^2}\)</td>
 </tr>
 </tbody>
 </table></div>
-<p>The Sortino downside deviation averages over <strong>all</strong> months, counting months above the risk-free rate as zero. <code>tests/test_metrics.py</code> checks every statistic against the independent <code>empyrical</code> library.</p>
-<h2>6. Published track record (<code>publish.py</code>)</h2>
-<ul>
-<li>Each month's list is appended to <code>track/picks.csv</code> with its date and is never rewritten. A continuous-integration check rejects any change to an existing row.</li>
-<li>The track record shown on the site is computed from those published lists, never from the backtest.</li>
-<li>Each publication also writes <code>track/YYYY-MM.json</code>: the code commit that produced it, a SHA-256 fingerprint of the price file, the parameters, the market regime that chose the ranking, and the up and down capture of every pick.</li>
-<li>Sharpe and Sortino ratios of the track record are shown once it reaches 12 months.</li>
-</ul>
-<h2>7. Efficient frontier (<code>frontier.py</code>)</h2>
-<p>Estimated over the last 60 months (36 and 120 on the interactive page) for the stocks on the current list, and separately for the whole universe:</p>
-<ul>
-<li>Expected returns μ = 12 · mean of monthly returns; covariance Σ = 12 · sample covariance.</li>
-<li>Long-only frontier: for each target return m between the minimum-variance return and max(μ), minimize wᵀΣw subject to Σw<sub>i</sub> = 1, w ≥ 0 and wᵀμ = m (SLSQP).</li>
-<li>Maximum Sharpe: the frontier point with the highest (wᵀμ − rf) / √(wᵀΣw).</li>
-<li><code>tests/test_frontier.py</code> checks minimum variance and frontier points against <code>cvxpy</code>, and the maximum Sharpe point against the exact tangency portfolio (within 1%).</li>
-</ul>
-<p>The frontier relies on past mean returns, which are noisy estimates. It is shown to compare risk and reward, not to set weights; the published list is always equal-weighted.</p>
-<h2>8. Minimum-variance variant (<code>min_variance_weights</code>)</h2>
-<p>A research comparison, not the published portfolio: the same 10 stocks weighted to minimize variance over 36 months, with the covariance shrunk halfway toward its diagonal, long only and capped at 25% per position.</p></section><section class="card body-md methodology"><h1 id="architecture" style="font-size:28px;margin-top:8px">Architecture</h1>
-<p>How data flows from the vendors to the published list, the public record and the site.</p>
-<h2>System overview</h2>
-<pre class="mermaid">flowchart TB
-  subgraph Sources
-    TI[Tiingo]
-    AV[Alpha Vantage]
-    FR[FRED TB3MS]
-    GN[Google News]
+<p>Here \(\hat{\sigma}\) is the sample standard deviation. The Sortino downside deviation averages over all months, counting months above the risk-free rate as zero.</p>
+<p class="caption"><strong>Table 2.</strong> Backtest, May 2010 to November 2026 (200 months), risk-free rate from FRED TB3MS. Costs: 10 basis points per side. Results before 2020 carry survivorship bias (Section 10). Preliminary: computed on a partial universe.</p><div class="table-wrap"><div class="table-wrap"><table><thead><tr><th></th><th class="num">Top 10</th><th class="num">Top 10, net of costs</th><th class="num">Universe, equal weight</th><th class="num">ACWX</th></tr></thead><tbody><tr><td>Annualized return</td><td class="num">16.2%</td><td class="num">15.5%</td><td class="num">14.5%</td><td class="num">6.1%</td></tr><tr><td>Annualized volatility</td><td class="num">16.7%</td><td class="num">16.7%</td><td class="num">17.4%</td><td class="num">15.4%</td></tr><tr><td>Sharpe ratio</td><td class="num">0.90</td><td class="num">0.86</td><td class="num">0.78</td><td class="num">0.36</td></tr><tr><td>Sortino ratio</td><td class="num">1.48</td><td class="num">1.41</td><td class="num">1.29</td><td class="num">0.54</td></tr><tr><td>Maximum drawdown</td><td class="num">−22.5%</td><td class="num">−22.9%</td><td class="num">−25.2%</td><td class="num">−28.3%</td></tr></tbody></table></div></div>
+<h2 id="s7">7&ensp;Efficient frontier</h2>
+<p>For comparison only, the long-only efficient frontier <a class="cite" href="#ref-4">[4]</a> of the current list is estimated over a trailing window of \(T = 60\) months (36 and 120 on the interactive page), with annualized mean returns \(\mu\) and covariance \(\Sigma\). For each target return \(m\):</p>
+<div class="eq">\[\min_{w} \; w^{\top} \Sigma\, w
+\quad \text{subject to} \quad
+\mathbf{1}^{\top} w = 1, \quad w \ge 0, \quad \mu^{\top} w = m .
+\tag{7}\]</div>
+<p>The maximum-Sharpe portfolio is the frontier point that maximizes \((\mu^{\top} w - r^{f}) / \sqrt{w^{\top} \Sigma\, w}\); the line from \(r^{f}\) through it is the capital market line <a class="cite" href="#ref-5">[5]</a>. Mean returns estimated from a few years of data are noisy, which makes optimized weights unstable; the frontier is shown to compare risk and reward, and the published list is always equal-weighted.</p>
+<p>A research variant weights the same ten names to minimize variance, using only the covariance, shrunk halfway toward its diagonal <a class="cite" href="#ref-6">[6]</a>, \(\hat{\Sigma} = \tfrac{1}{2} S + \tfrac{1}{2} \operatorname{diag}(S)\), with weights capped at 25%.</p>
+<h2 id="s8">8&ensp;Publication protocol</h2>
+<p>Each list is published once, within the first days of the month, after prices reach the previous month-end (Figure 1).</p>
+<pre class="mermaid">flowchart LR
+  subgraph prepare [&quot; &quot;]
+    direction LR
+    A[Month-end close] --&gt; B[Fetch prices] --&gt; C[Cross-check]
   end
-
-  subgraph Ingestion
-    FD[fetch_data.py]
-    FN[fetch_news.py]
+  subgraph publish [&quot; &quot;]
+    direction RL
+    D[Rank and select] --&gt; E[Publish list] --&gt; F[Append to record]
   end
-
-  subgraph Local[&quot;Local, not committed&quot;]
-    CA[(cache/)]
-    PR[(prices.csv)]
-    PA[(prices_alphavantage.csv)]
-  end
-
-  subgraph Engine
-    UN[universe.py]
-    CM[capture_model.py]
-    XC[crosscheck.py]
-    FT[frontier.py]
-  end
-
-  subgraph Publication
-    PB[publish.py]
-    BS[build_site.py]
-  end
-
-  subgraph Repo[&quot;Public repository&quot;]
-    TR[(track/)]
-    NW[(news/)]
-    DC[(docs/)]
-  end
-
-  TI --&gt; FD
-  AV --&gt; FD
-  FR --&gt; FD
-  FD --&gt; CA
-  CA --&gt; PR
-  CA --&gt; PA
-  UN --&gt; FD
-  UN --&gt; CM
-  PR --&gt; CM
-  PR --&gt; XC
-  PA --&gt; XC
-  CM --&gt; PB
-  XC --&gt; PB
-  FT --&gt; PB
-  PB --&gt; TR
-  GN --&gt; FN
-  FN --&gt; NW
-  TR --&gt; BS
-  NW --&gt; BS
-  CM --&gt; BS
-  BS --&gt; DC
-  DC --&gt; GP[GitHub Pages]
+  C --&gt; D
+  F -. next month .-&gt; A
 </pre>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Component</th>
-<th>Role</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>universe.py</code></td>
-<td>The 60 tickers, substitutions and exclusions</td>
-</tr>
-<tr>
-<td><code>fetch_data.py</code></td>
-<td>Downloads, caches and normalizes vendor data to one value per closed month</td>
-</tr>
-<tr>
-<td><code>capture_model.py</code></td>
-<td>Capture ratios, ranking, backtest and statistics</td>
-</tr>
-<tr>
-<td><code>crosscheck.py</code></td>
-<td>Confirms Tiingo prices against Alpha Vantage, series by series</td>
-</tr>
-<tr>
-<td><code>frontier.py</code>, <code>frontier_viz.py</code></td>
-<td>Efficient frontier chart and interactive page</td>
-</tr>
-<tr>
-<td><code>publish.py</code></td>
-<td>Writes the list, manifest and images; appends to <code>track/picks.csv</code></td>
-</tr>
-<tr>
-<td><code>fetch_news.py</code></td>
-<td>Headlines from an allowlist of newsrooms</td>
-</tr>
-<tr>
-<td><code>build_site.py</code></td>
-<td>Generates the GitHub Pages site in <code>docs/</code></td>
-</tr>
-</tbody>
-</table></div>
-<h2>Monthly publication</h2>
-<pre class="mermaid">sequenceDiagram
-  participant S as Scheduler
-  participant F as fetch_data.py
-  participant P as publish.py
-  participant X as crosscheck.py
-  participant B as build_site.py
-  participant G as GitHub
-
-  S-&gt;&gt;F: days 1-6, 20:30
-  F-&gt;&gt;F: refresh FRED, Tiingo, Alpha Vantage
-  S-&gt;&gt;P: once prices reach month-end
-  P-&gt;&gt;P: rank and select top 10
-  P-&gt;&gt;X: compare vendors
-  X--&gt;&gt;P: cross-check summary
-  P-&gt;&gt;P: write list, manifest, images
-  S-&gt;&gt;B: rebuild site
-  S-&gt;&gt;G: commit track/, news/, docs/
-  G-&gt;&gt;G: run tests and append-only check
-  G-&gt;&gt;G: deploy GitHub Pages
-</pre>
-<blockquote class="alert"><p><strong>Important.</strong> <code>publish.py</code> stops if prices do not reach the previous month-end, and refuses to overwrite a published month. CI rejects any change to an existing row of <code>track/picks.csv</code>.</p>
-</blockquote>
-<h2>Publication record</h2>
-<pre class="mermaid">erDiagram
-  PICKS ||--|| MANIFEST : &quot;one per month&quot;
-  PICKS ||--|| LIST_PAGE : &quot;one per month&quot;
-  PICKS {
-    date as_of
-    int rank
-    string column
-    string symbol
-  }
-  MANIFEST {
-    string commit
-    string prices_sha256
-    string regime
-    json cross_check
-    json picks_with_captures
-  }
-  LIST_PAGE {
-    md newsletter_text
-    png social_card
-    png frontier_chart
-  }
-</pre>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>File</th>
-<th>Content</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>track/picks.csv</code></td>
-<td>Every published list, append-only</td>
-</tr>
-<tr>
-<td><code>track/YYYY-MM.json</code></td>
-<td>Reproducibility manifest (§ <a href="#operations">OPERATIONS</a>)</td>
-</tr>
-<tr>
-<td><code>track/YYYY-MM.md</code>, <code>.png</code>, <code>-frontier.png</code></td>
-<td>Newsletter text, social card, frontier chart</td>
-</tr>
-</tbody>
-</table></div>
-<h2>Trust boundaries</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Boundary</th>
-<th>Control</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Vendor data quality</td>
-<td>Second vendor cross-check; Bloomberg validation (<code>validate_data.py</code>)</td>
-</tr>
-<tr>
-<td>Look-ahead</td>
-<td>Signal uses data up to t-1 only; <code>test_no_lookahead</code></td>
-</tr>
-<tr>
-<td>Record tampering</td>
-<td>Append-only check in CI; git history</td>
-</tr>
-<tr>
-<td>Code regressions</td>
-<td>Test suite on every push</td>
-</tr>
-<tr>
-<td>Vendor licensing</td>
-<td>Raw prices stay in <code>cache/</code>, never committed</td>
-</tr>
-</tbody>
-</table></div></section><section class="card body-md methodology"><h1 id="data" style="font-size:28px;margin-top:8px">Data</h1>
-<h2>Sources</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Data</th>
-<th>Source</th>
-<th>Notes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Monthly prices (primary)</td>
-<td>Tiingo end-of-day prices, resampled to month-end</td>
-<td>Adjusted for dividends and splits. Builds <code>prices.csv</code>, the table the model uses.</td>
-</tr>
-<tr>
-<td>Monthly prices (cross-check)</td>
-<td>Alpha Vantage <code>TIME_SERIES_MONTHLY_ADJUSTED</code></td>
-<td>Independent vendor, used only to verify Tiingo series by series (<code>crosscheck.py</code>).</td>
-</tr>
-<tr>
-<td>Risk-free rate</td>
-<td>FRED series TB3MS (Federal Reserve Bank of St. Louis)</td>
-<td>3-month Treasury bill, monthly average, annual percentage converted to a monthly rate.</td>
-</tr>
-<tr>
-<td>Original study</td>
-<td>Bloomberg, 2007-2020, price only</td>
-<td>Defined the universe and is the reference for <code>validate_data.py</code>. Licensed data: kept privately by the author, not distributed.</td>
-</tr>
-<tr>
-<td>Vendor caches</td>
-<td><code>cache/tiingo/</code>, <code>cache/alphavantage/</code>, <code>cache/fred/</code></td>
-<td>Never committed: the vendors' terms do not allow redistributing their data.</td>
-</tr>
-<tr>
-<td>News headlines</td>
-<td>Google News search restricted to an allowlist of newsrooms</td>
-<td>Headline, outlet, date and link only (<code>fetch_news.py</code>).</td>
-</tr>
-</tbody>
-</table></div>
-<h2>Universe</h2>
-<p>The universe comes from the original 2020 study: 60 U.S.-listed stocks, ADRs and ETFs after the exclusions below. It is fixed in <code>universe.py</code> (<code>SYMBOLS</code>).</p>
-<h3>Substitutions</h3>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Original series</th>
-<th>Used instead</th>
-<th>Reason</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>MXWDU Index (MSCI ACWI ex USA)</td>
-<td>ACWX</td>
-<td>Investable ETF tracking the same index</td>
-</tr>
-<tr>
-<td>GC1 Comdty (gold future)</td>
-<td>GLD</td>
-<td>Physically backed gold ETF</td>
-</tr>
-<tr>
-<td>PA1 COMB Comdty (palladium future)</td>
-<td>PALL</td>
-<td>Physically backed palladium ETF</td>
-</tr>
-<tr>
-<td>SNE US Equity</td>
-<td>SONY</td>
-<td>Ticker change</td>
-</tr>
-<tr>
-<td>TOT US Equity</td>
-<td>TTE</td>
-<td>Ticker change (TotalEnergies)</td>
-</tr>
-<tr>
-<td>BRK/B US Equity</td>
-<td>BRK-B</td>
-<td>Ticker format</td>
-</tr>
-</tbody>
-</table></div>
-<h3>Exclusions</h3>
-<p>Ten non-U.S. listings were removed because their over-the-counter ADRs do not reproduce the original series. Against Bloomberg, their monthly returns correlate between 0.51 and 0.93, while every U.S.-listed name scores 1.00. Bayer, Vinci and Iberdrola were removed for the same substitution without data to test them.</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Original listing</th>
-<th>ADR tested</th>
-<th>Correlation</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Keyence (6861 JT)</td>
-<td>KYCCF</td>
-<td>0.51</td>
-</tr>
-<tr>
-<td>Nestlé (NESN SW)</td>
-<td>NSRGY</td>
-<td>0.51</td>
-</tr>
-<tr>
-<td>Airbus (AIR FP)</td>
-<td>EADSY</td>
-<td>0.57</td>
-</tr>
-<tr>
-<td>LVMH (MC FP)</td>
-<td>LVMUY</td>
-<td>0.77</td>
-</tr>
-<tr>
-<td>Kering (KER FP)</td>
-<td>PPRUY</td>
-<td>0.85</td>
-</tr>
-<tr>
-<td>Ubisoft (UBI FP)</td>
-<td>UBSFY</td>
-<td>0.87</td>
-</tr>
-<tr>
-<td>Adidas (ADS GR)</td>
-<td>ADDYY</td>
-<td>0.93</td>
-</tr>
-<tr>
-<td>Bayer (BAYN GR)</td>
-<td>BAYRY</td>
-<td>not tested</td>
-</tr>
-<tr>
-<td>Vinci (DG FP)</td>
-<td>VCISY</td>
-<td>not tested</td>
-</tr>
-<tr>
-<td>Iberdrola (IBE SM)</td>
-<td>IBDRY</td>
-<td>not tested</td>
-</tr>
-</tbody>
-</table></div>
-<h2>Known limitations</h2>
-<ul>
-<li><strong>Survivorship bias:</strong> the universe was chosen in 2020 from names that existed then. Backtest results before 2020 are flattered by that choice; the published track record (from January 2027) is not.</li>
-<li><strong>Delistings:</strong> a stock that stops trading leaves the ranking; if it is held that month, its missing return is excluded from the equal-weighted mean rather than counted as a loss.</li>
-<li><strong>Execution:</strong> returns assume trading at the month-end close used for the signal.</li>
-</ul>
-<h2>Month-end normalization</h2>
-<p>Every vendor series is reduced to one value per month, the last adjusted close of the month, dated at the last business day. The current month is dropped until it closes, so an unfinished month can never enter a calculation (<code>fetch_data.monthly</code>).</p>
-<h2>Validation</h2>
-<ul>
-<li><strong>Against Bloomberg:</strong> <code>python validate_data.py --source tiingo</code> (or <code>alphavantage</code>) compares monthly returns with Bloomberg over 2008-2020 and flags any series with a correlation below 0.95 or a typical gap above 1.5 percentage points.</li>
-<li><strong>Between vendors:</strong> <code>python crosscheck.py</code> compares Tiingo with Alpha Vantage over every month they share and flags any series with a correlation below 0.98 or a typical gap above 0.5 percentage points. Each publication's manifest records the result.</li>
-</ul></section><section class="card body-md methodology"><h1 id="operations" style="font-size:28px;margin-top:8px">Operations: recalculation and reporting</h1>
-<h2>Calendar</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>When</th>
-<th>What runs</th>
-<th>Output</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Days 1-6 of each month, 20:30 (Mexico City)</td>
-<td><code>fetch_data.py --max-age-days 20</code> refreshes FRED, Tiingo (about 80 minutes) and Alpha Vantage (about 3 days on its free plan)</td>
-<td><code>cache/</code>, <code>prices.csv</code>, <code>prices_alphavantage.csv</code></td>
-</tr>
-<tr>
-<td>Same days, once Tiingo prices reach the previous month-end</td>
-<td><code>publish.py</code> (runs the cross-check), then <code>build_site.py</code></td>
-<td><code>track/YYYY-MM.*</code>, <code>docs/</code></td>
-</tr>
-<tr>
-<td>Every Monday</td>
-<td><code>fetch_news.py</code>, then <code>build_site.py</code></td>
-<td><code>news/news.json</code>, <code>docs/</code></td>
-</tr>
-</tbody>
-</table></div>
-<p>Every run that changes the record or the site is committed to this repository. The commit history is the audit trail: it shows when each list was published and what changed.</p>
-<h2>Guarantees</h2>
+<p class="caption figure-caption"><strong>Figure 1.</strong> The monthly cycle. Each step is automated; each publication is committed to the public repository.</p>
+<p>Three rules make the record verifiable:</p>
 <ol>
-<li><strong>A list is published only after its data is complete.</strong> <code>publish.py</code> stops unless prices reach the close of the previous month.</li>
-<li><strong>A published list is never rewritten.</strong> <code>publish.py</code> refuses to overwrite a month, and the continuous-integration check <code>tools/check_append_only.py</code> fails any commit that alters an existing row of <code>track/picks.csv</code>.</li>
-<li><strong>Every list can be reproduced.</strong> <code>track/YYYY-MM.json</code> records the code commit, a SHA-256 fingerprint of the price data, the parameters, the market regime and each pick's capture values. Checking out that commit with the same data reproduces the list.</li>
-<li><strong>Prices are confirmed by a second vendor.</strong> Before each publication the Tiingo series are compared with Alpha Vantage; the manifest records how many series were compared and which, if any, were flagged.</li>
-<li><strong>The code is tested on every change.</strong> The test suite runs on GitHub Actions for every push and pull request; the badge in the README shows the latest result.</li>
+<li><strong>Append-only record.</strong> Each list is added with its date to <code>track/picks.csv</code> and never rewritten. A continuous-integration check rejects any change to an existing row.</li>
+<li><strong>Real track record.</strong> Reported results are computed from the published lists, never from a backtest.</li>
+<li><strong>Reproducibility manifest.</strong> Each publication stores the code commit, a SHA-256 fingerprint of the price data, the parameters, the regime that selected the ranking, the up and down capture of every pick, and the second-vendor cross-check.</li>
 </ol>
-<h2>Reproducing a list</h2>
-<pre><code class="language-bash">git checkout &lt;commit from track/YYYY-MM.json&gt;
-python fetch_data.py --source fred &amp;&amp; python fetch_data.py --source tiingo   # needs TIINGO_API_KEY
-shasum -a 256 prices.csv             # compare with data.prices_sha256
-python publish.py --dry-run          # prints the same list
-</code></pre>
-<p>Adjusted prices are revised whenever a company pays a dividend or splits, so a later download can differ slightly from the one fingerprinted. The capture values in the manifest let you confirm the ranking even then.</p></section><section class="card body-md methodology"><h1 id="validation" style="font-size:28px;margin-top:8px">Validation</h1>
-<h2>Automated tests (<code>tests/</code>)</h2>
-<p>Run with <code>python -m pytest tests</code>. They use synthetic data, so they need no API key, and they run on every push.</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Test</th>
-<th>What it proves</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>test_no_lookahead</code></td>
-<td>Altering every price after a date changes no ranking or return computed before it.</td>
-</tr>
-<tr>
-<td><code>test_capture_ranking_by_hand</code></td>
-<td>Rankings match a case computed by hand, in both regimes.</td>
-</tr>
-<tr>
-<td><code>test_portfolio_holds_previous_month_picks</code></td>
-<td>Each month's return comes from the list chosen the month before.</td>
-</tr>
-<tr>
-<td><code>test_delisted_stock_is_not_selected</code></td>
-<td>A stock that stops trading cannot re-enter the list on a stale median.</td>
-</tr>
-<tr>
-<td><code>test_net_of_costs_charges_turnover</code></td>
-<td>Net returns subtract exactly 2 × turnover × cost.</td>
-</tr>
-<tr>
-<td><code>test_stats_known_values</code></td>
-<td>Statistics match hand-computed values.</td>
-</tr>
-<tr>
-<td><code>test_metrics_match_empyrical</code></td>
-<td>Return, volatility, drawdown, Sharpe and Sortino match the independent <code>empyrical</code> library to 1e-9.</td>
-</tr>
-<tr>
-<td><code>test_min_variance_matches_cvxpy</code>, <code>test_frontier_points_match_cvxpy</code></td>
-<td>Frontier portfolios match the independent <code>cvxpy</code> solver.</td>
-</tr>
-<tr>
-<td><code>test_monthly_keeps_one_row_per_closed_month</code></td>
-<td>Vendor data becomes one month-end value per closed month; the current month never enters.</td>
-</tr>
-<tr>
-<td><code>test_crosscheck_flags_a_diverging_series</code></td>
-<td>The vendor cross-check flags a series that diverges and passes one that matches.</td>
-</tr>
-<tr>
-<td><code>test_max_sharpe_close_to_cvxpy</code></td>
-<td>The grid's maximum Sharpe is within 1% of the exact tangency portfolio.</td>
-</tr>
-</tbody>
-</table></div>
-<h2>Second-source cross-check (<code>crosscheck.py</code>)</h2>
-<p>Every Tiingo series is compared with Alpha Vantage, an independent vendor, on monthly returns. A series is flagged below a 0.98 correlation or above a 0.5-point typical monthly gap. The result is stored in each publication's manifest and shown on its page.</p>
-<h2>Data validation against Bloomberg (<code>validate_data.py</code>)</h2>
-<p>Compares a vendor against Bloomberg month by month over 2008-2020. Results for the Alpha Vantage series checked so far:</p>
+<p>The schedule and the steps to reproduce a list are in <a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/OPERATIONS.md">OPERATIONS.md</a>; the system design is in <a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p>
+<h2 id="s9">9&ensp;Validation</h2>
+<p><strong>Implementation.</strong> The test suite runs on every change. Performance measures are compared with the independent <code>empyrical</code> library to a tolerance of \(10^{-9}\); frontier portfolios with the convex solver <code>cvxpy</code>, and the grid's maximum Sharpe lies within 1% of the exact tangency portfolio. A look-ahead test alters every price after a given date and confirms that no ranking or return computed before that date changes.</p>
+<p><strong>Data.</strong> Each Tiingo series is compared with Alpha Vantage on monthly returns; a series is flagged if the correlation falls below 0.98 or the median absolute difference exceeds 0.5 percentage points. Both vendors were also compared with the original Bloomberg study data for 2008–2020; U.S.-listed securities matched with a correlation of 1.00, and the over-the-counter ADRs that did not were removed. Details are in <a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/VALIDATION.md">VALIDATION.md</a>.</p>
+<h2 id="s10">10&ensp;Limitations</h2>
 <ul>
-<li><strong>U.S.-listed stocks and ADRs:</strong> correlation 1.00 and a typical gap of 0.00 percentage points in months without dividends.</li>
-<li><strong>Benchmark (ACWX against the MXWDU index):</strong> correlation 0.99; the gap is the ETF's dividend yield and fees.</li>
-<li><strong>Over-the-counter ADRs standing in for foreign listings:</strong> correlation 0.51 to 0.93. These were removed (see <a href="#data">DATA.md</a>).</li>
+<li><strong>Survivorship.</strong> The universe was fixed in 2020 from securities that existed then, so backtest results before 2020 are biased upward <a class="cite" href="#ref-7">[7]</a>. The published track record, which starts in January 2027, is not affected.</li>
+<li><strong>Selection and overfitting.</strong> A single rule tested on one history can look better than it is; the published record, not the backtest, is the evidence that matters <a class="cite" href="#ref-8">[8]</a>.</li>
+<li><strong>Execution.</strong> Returns assume trading at the month-end close used for the signal. The published track record excludes transaction costs; the backtest also reports them net of costs, Eq. (6).</li>
+<li><strong>Delistings.</strong> The return of a held security that stops trading is omitted from the average rather than counted as a loss.</li>
 </ul>
-<h2>Issues found and fixed</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Issue</th>
-<th>Effect</th>
-<th>Fix</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A stock that stopped trading kept its last median and stayed eligible.</td>
-<td>It could top the ranking for years after delisting.</td>
-<td>Only stocks that traded that month are ranked (<code>backtest</code>).</td>
-</tr>
-<tr>
-<td>Over-the-counter ADRs did not match the original series.</td>
-<td>Two of them were on the current list.</td>
-<td>Removed from the universe.</td>
-</tr>
-<tr>
-<td>Rendering: signs disappeared in one typeface; a hyphen was replaced by a minus sign.</td>
-<td>Wrong-looking figures in images and text.</td>
-<td>Fixed in <code>publish.py</code>.</td>
-</tr>
-</tbody>
-</table></div></section><script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script><script>mermaid.initialize({startOnLoad: true, securityLevel: "strict", theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"});</script>
+<section class="refs" id="references"><h2>References</h2><ol><li id="ref-1">Bacon, C. R. (2008). <em>Practical Portfolio Performance Measurement and Attribution</em> (2nd ed.). Wiley.</li>
+<li id="ref-2">Sharpe, W. F. (1966). Mutual fund performance. <em>Journal of Business</em>, 39(1), 119–138.</li>
+<li id="ref-3">Sortino, F. A., &amp; Price, L. N. (1994). Performance measurement in a downside risk framework. <em>Journal of Investing</em>, 3(3), 59–64.</li>
+<li id="ref-4">Markowitz, H. (1952). Portfolio selection. <em>Journal of Finance</em>, 7(1), 77–91.</li>
+<li id="ref-5">Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium under conditions of risk. <em>Journal of Finance</em>, 19(3), 425–442.</li>
+<li id="ref-6">Ledoit, O., &amp; Wolf, M. (2004). Honey, I shrunk the sample covariance matrix. <em>Journal of Portfolio Management</em>, 30(4), 110–119.</li>
+<li id="ref-7">Brown, S. J., Goetzmann, W., Ibbotson, R. G., &amp; Ross, S. A. (1992). Survivorship bias in performance studies. <em>Review of Financial Studies</em>, 5(4), 553–580.</li>
+<li id="ref-8">Bailey, D. H., &amp; López de Prado, M. (2014). The deflated Sharpe ratio: Correcting for selection bias, backtest overfitting, and non-normality. <em>Journal of Portfolio Management</em>, 40(5), 94–107.</li>
+</ol></section><p class="paper-tools"><a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/METHODOLOGY.md">Source (Markdown + LaTeX)</a><a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/ARCHITECTURE.md">Architecture</a><a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/DATA.md">Data</a><a href="https://github.com/LuisFalva/rankmean/blob/master/documentation/VALIDATION.md">Validation</a><a href="https://github.com/LuisFalva/rankmean/actions/workflows/tests.yml">Test runs</a></p></article><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('.paper'),{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script><script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script><script>mermaid.initialize({startOnLoad: true, securityLevel: "strict", theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"});</script>
 <footer><p>For educational purposes only. Not investment advice or an advisory service. Past performance does not guarantee future results.</p><p>Every list is recorded with its date in <a href="https://github.com/LuisFalva/rankmean/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="https://github.com/LuisFalva/rankmean">Source code and tests</a> · <a href="https://github.com/LuisFalva/rankmean/actions/workflows/tests.yml">Test runs</a> · <a href="https://github.com/LuisFalva/rankmean/commits/master">Change history</a></p></footer>
 </div></body></html>

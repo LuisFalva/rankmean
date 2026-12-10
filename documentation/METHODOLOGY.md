@@ -1,74 +1,169 @@
-# Methodology
+# A Regime-Conditional Capture Ranking for Global Equities
 
-This document specifies every calculation behind the rankmean list, in the order the code runs it. Each section names the function that implements it.
+**Methodology, publication protocol and validation of the rankmean monthly list**
 
-## 1. Data
+LuisFalva · December 2026 · revised with every change to the method (see [CHANGELOG](../CHANGELOG.md))
 
-- **Prices:** month-end closes adjusted for dividends and splits, from Tiingo and cross-checked against Alpha Vantage, one series per stock or ETF (`fetch_data.py`, `crosscheck.py`). Returns are simple monthly returns, r<sub>i,t</sub> = P<sub>i,t</sub> / P<sub>i,t−1</sub> − 1.
-- **Benchmark:** iShares MSCI ACWI ex U.S. ETF (ACWX). Its monthly return is b<sub>t</sub>.
-- **Unfinished months** are dropped: each series keeps only months that have closed (`fetch_data.monthly`), and the model ignores a last row that is not a month-end (`load_prices`).
-- **Risk-free rate:** 3-month U.S. Treasury bill (FRED series TB3MS), converted from an annual rate y to a monthly rate (1 + y)<sup>1/12</sup> − 1 (`load_rf`).
+## Abstract
 
-## 2. Capture ratios (`backtest`)
+We describe a monthly selection rule that ranks a fixed universe of 60 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an *up capture* and a *down capture*, the medians of its return relative to the market in rising and in falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor.
 
-For each stock *i* and month *t*, the ratio q<sub>i,t</sub> = r<sub>i,t</sub> / b<sub>t</sub>.
+**Keywords:** capture ratios, portfolio selection, efficient frontier, reproducibility. **JEL:** G11, G12, C58.
 
-- **Up capture** U<sub>i,t</sub>: median of q<sub>i,s</sub> over all months s ≤ t with b<sub>s</sub> > 0.
-- **Down capture** D<sub>i,t</sub>: median of q<sub>i,s</sub> over all months s ≤ t with b<sub>s</sub> < 0.
-- Months with b<sub>s</sub> = 0 enter neither median (the ratio is undefined).
+## 1. Introduction
 
-Medians, rather than means, keep a single month with a tiny benchmark move (which makes q explode) from dominating the estimate.
+Capture ratios summarize the asymmetry of a security's response to market moves: an asset that participates fully in rallies and only partially in sell-offs improves the investor's ratio of gains to losses without forecasting the market's direction [1]. The rankmean list applies that idea as a ranking rule conditioned on the most recent market regime. The design choices favor robustness and auditability over in-sample fit: medians rather than means, equal weights rather than optimized weights, and a fixed universe documented in advance.
 
-## 3. Ranking and selection (`backtest`, `top_picks`)
+Section 2 describes the data. Sections 3 to 5 define the estimators, the ranking and the portfolio. Section 6 defines the performance measures, Section 7 the efficient frontier used for comparison, Section 8 the publication protocol, Section 9 the validation and Section 10 the limitations.
 
-At the close of month *t*:
+## 2. Data
 
-1. **Eligible stocks** are those with a return in month *t*. A stock that stops trading is no longer ranked, even though its medians still exist.
-2. **Regime:** if b<sub>t</sub> > 0, eligible stocks are ranked by U<sub>i,t</sub>, higher first; if b<sub>t</sub> < 0, by D<sub>i,t</sub>, lower first. Ties are broken by column order.
-3. **Selection:** the top N = 10 form the list for month *t* + 1.
+Prices are month-end closes adjusted for dividends and splits from Tiingo, confirmed series by series against Alpha Vantage, an independent vendor (Section 9). For security $i$ and month $t$ the simple return is
 
-Only information available at the close of *t* is used. `tests/test_model.py` checks this by altering every price after a date and confirming that nothing computed before that date changes.
+$$
+r_{i,t} = \frac{P_{i,t}}{P_{i,t-1}} - 1 .
+\tag{1}
+$$
 
-## 4. Portfolio returns (`backtest`)
+The benchmark is the iShares MSCI ACWI ex U.S. ETF (ACWX), with monthly return $b_t$. Only months that have closed enter any calculation. The risk-free rate is the 3-month U.S. Treasury bill (FRED series TB3MS), converted from an annual percentage $y_t$ to a monthly rate:
 
-- **Gross:** equal-weighted mean of the selected stocks' returns in month *t* + 1. A stock with no return that month is left out of the mean.
-- **Net of costs:** one-way turnover τ<sub>t</sub> is the share of the portfolio replaced at rebalancing (the first month counts as 1). Net return = gross − 2 · τ<sub>t</sub> · c, with c = 10 basis points per side by default.
-- **Benchmark and universe:** ACWX, and the equal-weighted mean of all eligible stocks. The universe comparison isolates the value of the ranking from the value of the stocks chosen for the universe.
-- The backtest starts after 24 months of history (`EST_WINDOW`).
+$$
+r^{f}_{t} = \left(1 + \frac{y_t}{100}\right)^{1/12} - 1 .
+\tag{2}
+$$
 
-## 5. Performance statistics (`stats`, `sharpe`, `sortino`)
+The universe, its substitutions and the ten securities excluded after failing validation are listed in [DATA.md](DATA.md).
 
-With monthly returns r<sub>1</sub>…r<sub>n</sub> and excess returns e<sub>t</sub> = r<sub>t</sub> − rf<sub>t</sub>:
+## 3. Capture ratios
 
-| Statistic | Formula |
+For each security and month, the relative return is $q_{i,t} = r_{i,t} / b_t$. The up and down captures at month $t$ are the medians of $q$ over all past months in which the market rose or fell:
+
+$$
+\begin{aligned}
+U_{i,t} &= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s > 0 \,\right\}, \\
+D_{i,t} &= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s < 0 \,\right\}.
+\end{aligned}
+\tag{3}
+$$
+
+Months with $b_s = 0$ enter neither set, since the ratio is undefined. The median is used instead of the mean because a month with a very small benchmark move makes $q$ arbitrarily large; the median is insensitive to such outliers, while a mean would be dominated by them.
+
+## 4. Ranking and selection
+
+A security is eligible at month $t$ only if it has a return in that month, $\mathcal{E}_t = \{\, i : r_{i,t} \text{ observed} \,\}$. A security that stops trading therefore leaves the ranking, even though its medians remain defined. The ranking score depends on the regime of month $t$:
+
+$$
+S_{i,t} =
+\begin{cases}
+\;\;\,U_{i,t} & \text{if } b_t > 0, \\
+-D_{i,t} & \text{if } b_t < 0,
+\end{cases}
+\qquad i \in \mathcal{E}_t .
+\tag{4}
+$$
+
+The list for month $t+1$ is the set $\mathcal{P}_{t+1}$ of the $N = 10$ eligible securities with the highest scores. Ties are broken by a fixed column order. Because $S_{i,t}$ depends only on returns up to month $t$, the list is fully determined at the close of month $t$.
+
+## 5. Portfolio returns and costs
+
+The published list is equal-weighted. Its return in month $t+1$ is
+
+$$
+R_{t+1} = \frac{1}{\lvert \mathcal{P}_{t+1} \rvert} \sum_{i \in \mathcal{P}_{t+1}} r_{i,t+1} ,
+\tag{5}
+$$
+
+where a security without a return that month is omitted from the average. To account for trading costs, let one-way turnover be the share of the portfolio replaced at rebalancing, $\tau_{t} = \lvert \mathcal{P}_{t+1} \setminus \mathcal{P}_{t} \rvert \,/\, \lvert \mathcal{P}_{t+1} \rvert$, with $\tau = 1$ in the first month. With a cost of $c$ per side (10 basis points by default), the net return is
+
+$$
+R^{\text{net}}_{t+1} = R_{t+1} - 2\, \tau_{t}\, c .
+\tag{6}
+$$
+
+Two references are reported alongside: the benchmark $b_t$, and the equal-weighted average of all eligible securities, $R^{U}_{t}$. The second isolates the contribution of the ranking from that of the universe chosen.
+
+## 6. Performance measures
+
+For a series of monthly returns $R_1, \dots, R_n$ with excess returns $e_t = R_t - r^{f}_t$ and growth of one unit $G_t = \prod_{s \le t} (1 + R_s)$:
+
+**Table 1.** Performance measures.
+
+| Measure | Definition |
 |---|---|
-| Cumulative return | ∏(1 + r<sub>t</sub>) − 1 |
-| Annualized return | (∏(1 + r<sub>t</sub>))<sup>12/n</sup> − 1 |
-| Annualized volatility | sample std(r) · √12 |
-| Maximum drawdown | min over t of (G<sub>t</sub> / max<sub>s≤t</sub> G<sub>s</sub> − 1), with G the growth of 1 |
-| Sharpe ratio | mean(e) / sample std(e) · √12 |
-| Sortino ratio | mean(e) / √(mean(min(e, 0)²)) · √12 |
+| Cumulative return | $G_n - 1$ |
+| Annualized return | $G_n^{12/n} - 1$ |
+| Annualized volatility | $\sqrt{12}\; \hat{\sigma}(R)$ |
+| Maximum drawdown | $\min_{t} \left( G_t / \max_{s \le t} G_s - 1 \right)$ |
+| Sharpe ratio [2] | $\sqrt{12}\; \bar{e} \,/\, \hat{\sigma}(e)$ |
+| Sortino ratio [3] | $\sqrt{12}\; \bar{e} \,/\, \sqrt{\tfrac{1}{n} \sum_{t} \min(e_t, 0)^2}$ |
 
-The Sortino downside deviation averages over **all** months, counting months above the risk-free rate as zero. `tests/test_metrics.py` checks every statistic against the independent `empyrical` library.
+Here $\hat{\sigma}$ is the sample standard deviation. The Sortino downside deviation averages over all months, counting months above the risk-free rate as zero.
 
-## 6. Published track record (`publish.py`)
+<!-- RESULTS -->
 
-- Each month's list is appended to `track/picks.csv` with its date and is never rewritten. A continuous-integration check rejects any change to an existing row.
-- The track record shown on the site is computed from those published lists, never from the backtest.
-- Each publication also writes `track/YYYY-MM.json`: the code commit that produced it, a SHA-256 fingerprint of the price file, the parameters, the market regime that chose the ranking, and the up and down capture of every pick.
-- Sharpe and Sortino ratios of the track record are shown once it reaches 12 months.
+## 7. Efficient frontier
 
-## 7. Efficient frontier (`frontier.py`)
+For comparison only, the long-only efficient frontier [4] of the current list is estimated over a trailing window of $T = 60$ months (36 and 120 on the interactive page), with annualized mean returns $\mu$ and covariance $\Sigma$. For each target return $m$:
 
-Estimated over the last 60 months (36 and 120 on the interactive page) for the stocks on the current list, and separately for the whole universe:
+$$
+\min_{w} \; w^{\top} \Sigma\, w
+\quad \text{subject to} \quad
+\mathbf{1}^{\top} w = 1, \quad w \ge 0, \quad \mu^{\top} w = m .
+\tag{7}
+$$
 
-- Expected returns μ = 12 · mean of monthly returns; covariance Σ = 12 · sample covariance.
-- Long-only frontier: for each target return m between the minimum-variance return and max(μ), minimize wᵀΣw subject to Σw<sub>i</sub> = 1, w ≥ 0 and wᵀμ = m (SLSQP).
-- Maximum Sharpe: the frontier point with the highest (wᵀμ − rf) / √(wᵀΣw).
-- `tests/test_frontier.py` checks minimum variance and frontier points against `cvxpy`, and the maximum Sharpe point against the exact tangency portfolio (within 1%).
+The maximum-Sharpe portfolio is the frontier point that maximizes $(\mu^{\top} w - r^{f}) / \sqrt{w^{\top} \Sigma\, w}$; the line from $r^{f}$ through it is the capital market line [5]. Mean returns estimated from a few years of data are noisy, which makes optimized weights unstable; the frontier is shown to compare risk and reward, and the published list is always equal-weighted.
 
-The frontier relies on past mean returns, which are noisy estimates. It is shown to compare risk and reward, not to set weights; the published list is always equal-weighted.
+A research variant weights the same ten names to minimize variance, using only the covariance, shrunk halfway toward its diagonal [6], $\hat{\Sigma} = \tfrac{1}{2} S + \tfrac{1}{2} \operatorname{diag}(S)$, with weights capped at 25%.
 
-## 8. Minimum-variance variant (`min_variance_weights`)
+## 8. Publication protocol
 
-A research comparison, not the published portfolio: the same 10 stocks weighted to minimize variance over 36 months, with the covariance shrunk halfway toward its diagonal, long only and capped at 25% per position.
+Each list is published once, within the first days of the month, after prices reach the previous month-end (Figure 1).
+
+```mermaid
+flowchart LR
+  subgraph prepare [" "]
+    direction LR
+    A[Month-end close] --> B[Fetch prices] --> C[Cross-check]
+  end
+  subgraph publish [" "]
+    direction RL
+    D[Rank and select] --> E[Publish list] --> F[Append to record]
+  end
+  C --> D
+  F -. next month .-> A
+```
+
+**Figure 1.** The monthly cycle. Each step is automated; each publication is committed to the public repository.
+
+Three rules make the record verifiable:
+
+1. **Append-only record.** Each list is added with its date to `track/picks.csv` and never rewritten. A continuous-integration check rejects any change to an existing row.
+2. **Real track record.** Reported results are computed from the published lists, never from a backtest.
+3. **Reproducibility manifest.** Each publication stores the code commit, a SHA-256 fingerprint of the price data, the parameters, the regime that selected the ranking, the up and down capture of every pick, and the second-vendor cross-check.
+
+The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS.md); the system design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## 9. Validation
+
+**Implementation.** The test suite runs on every change. Performance measures are compared with the independent `empyrical` library to a tolerance of $10^{-9}$; frontier portfolios with the convex solver `cvxpy`, and the grid's maximum Sharpe lies within 1% of the exact tangency portfolio. A look-ahead test alters every price after a given date and confirms that no ranking or return computed before that date changes.
+
+**Data.** Each Tiingo series is compared with Alpha Vantage on monthly returns; a series is flagged if the correlation falls below 0.98 or the median absolute difference exceeds 0.5 percentage points. Both vendors were also compared with the original Bloomberg study data for 2008–2020; U.S.-listed securities matched with a correlation of 1.00, and the over-the-counter ADRs that did not were removed. Details are in [VALIDATION.md](VALIDATION.md).
+
+## 10. Limitations
+
+- **Survivorship.** The universe was fixed in 2020 from securities that existed then, so backtest results before 2020 are biased upward [7]. The published track record, which starts in January 2027, is not affected.
+- **Selection and overfitting.** A single rule tested on one history can look better than it is; the published record, not the backtest, is the evidence that matters [8].
+- **Execution.** Returns assume trading at the month-end close used for the signal. The published track record excludes transaction costs; the backtest also reports them net of costs, Eq. (6).
+- **Delistings.** The return of a held security that stops trading is omitted from the average rather than counted as a loss.
+
+## References
+
+1. Bacon, C. R. (2008). *Practical Portfolio Performance Measurement and Attribution* (2nd ed.). Wiley.
+2. Sharpe, W. F. (1966). Mutual fund performance. *Journal of Business*, 39(1), 119–138.
+3. Sortino, F. A., & Price, L. N. (1994). Performance measurement in a downside risk framework. *Journal of Investing*, 3(3), 59–64.
+4. Markowitz, H. (1952). Portfolio selection. *Journal of Finance*, 7(1), 77–91.
+5. Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium under conditions of risk. *Journal of Finance*, 19(3), 425–442.
+6. Ledoit, O., & Wolf, M. (2004). Honey, I shrunk the sample covariance matrix. *Journal of Portfolio Management*, 30(4), 110–119.
+7. Brown, S. J., Goetzmann, W., Ibbotson, R. G., & Ross, S. A. (1992). Survivorship bias in performance studies. *Review of Financial Studies*, 5(4), 553–580.
+8. Bailey, D. H., & López de Prado, M. (2014). The deflated Sharpe ratio: Correcting for selection bias, backtest overfitting, and non-normality. *Journal of Portfolio Management*, 40(5), 94–107.

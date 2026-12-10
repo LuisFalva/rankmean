@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0f1217"><style>body{margin:0}</style></head><body><title>rankmean Frontier</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="favicon.svg?v=2" type="image/svg+xml"><link rel="icon" href="favicon-32.png?v=2" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="theme-color" content="#0f1217"><style>body{margin:0}</style></head><body><title>rankmean Frontier</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,9 +72,10 @@ h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 19px; 
 .ctl-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
-.chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 10px; min-width: 0; }
-.plot { position: relative; width: 100%; aspect-ratio: 4 / 3; max-width: 100%; }
+/* Chart and panel share one row height: both cards start and end at the same line. */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: stretch; }
+.chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 10px; min-width: 0; display: flex; flex-direction: column; }
+.plot { position: relative; width: 100%; max-width: 100%; flex: 1 1 auto; min-height: 460px; }  /* grows to the panel height */
 .plot canvas, .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plot svg { overflow: visible; touch-action: none; }
 .chart figcaption { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 12px; color: var(--muted); padding: 8px 4px 0; }
@@ -91,7 +92,7 @@ svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px
 .tip .row { display: flex; justify-content: space-between; gap: 14px; }
 .tip .row span:first-child { opacity: .72; }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; align-content: start; }
 .panel p { margin: 0; font-size: 13px; color: var(--muted); }
 .slider-row { display: grid; gap: 6px; }
 .slider-row label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
@@ -130,6 +131,8 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
 
 @media (max-width: 960px) {
   .stage { grid-template-columns: minmax(0, 1fr); }
+  .panel { order: -1; }   /* single column: the controls come before the chart */
+  .plot { flex: none; min-height: 0; aspect-ratio: 4 / 3; }
   .read { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
@@ -144,7 +147,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
   .ctl-label { width: 100%; }
   .seg button { padding: 8px 14px; }
   .chart { padding: 10px 6px 8px; }
-  .plot { aspect-ratio: 1 / 1.12; }
+  .plot { aspect-ratio: 1 / 1.12; min-height: 0; }
   .chart figcaption { gap: 6px 14px; font-size: 11.5px; }
   .panel { padding: 15px; }
   .quick button { padding: 8px 12px; }

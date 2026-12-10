@@ -142,9 +142,9 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 }
 """
 
-ICONS = ('<link rel="icon" href="favicon.svg" type="image/svg+xml">'
-         '<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">'
-         '<link rel="apple-touch-icon" href="apple-touch-icon.png">'
+ICONS = ('<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">'
+         '<link rel="icon" href="favicon-32.png?v=2" type="image/png" sizes="32x32">'
+         '<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">'
          '<meta name="theme-color" content="#0f1217">')
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -232,30 +232,157 @@ def cross_check_text(x):
                                                              x["largest_typical_gap_pp"], flagged))
 
 
-METHOD_DOCS = ["METHODOLOGY.md", "ARCHITECTURE.md", "DATA.md", "OPERATIONS.md", "VALIDATION.md"]
+PAPER = os.path.join("documentation", "METHODOLOGY.md")
+KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/"
+
+PAPER_CSS = """
+.paper { --ink: #16181d; --ink2: #555b66; --rule: #16181d; --hair: #d9dce3; --link: #1f5fbf;
+  max-width: 44rem; width: 100%; margin: 0 auto; font-family: "STIX Two Text", "Times New Roman", Times, serif;
+  font-size: 18.5px; line-height: 1.62; color: var(--ink); font-variant-numeric: lining-nums; }
+@media (prefers-color-scheme: dark) { .paper { --ink: #e9e7e2; --ink2: #a9adb5; --rule: #e9e7e2; --hair: #2f343d; --link: #7fb0ff; } }
+.paper a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.paper p { margin: 0 0 0.9em; max-width: none; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.paper-head { text-align: center; padding: 18px 0 6px; }
+.paper-head h1 { font-family: inherit; font-weight: 600; font-size: clamp(27px, 4.4vw, 36px); line-height: 1.2; letter-spacing: -0.005em; margin: 0 0 12px; }
+.paper-head .subtitle { font-style: italic; font-size: 19px; color: var(--ink2); text-align: center; margin: 0 0 14px; }
+.paper-head .byline { font-variant: small-caps; letter-spacing: .04em; font-size: 15px; color: var(--ink2); text-align: center; }
+.paper-head .byline a { color: inherit; }
+.abstract { margin: 26px 2.6rem 8px; font-size: 16.5px; line-height: 1.55; }
+.abstract h2 { text-align: center; font-variant: small-caps; font-weight: 600; letter-spacing: .06em; font-size: 16.5px; margin: 0 0 8px; }
+.abstract p { margin-bottom: 0.7em; }
+.paper h2 { font-family: inherit; font-weight: 600; font-size: 21px; line-height: 1.3; margin: 2.1em 0 0.6em; letter-spacing: 0; }
+.paper ul, .paper ol { padding-left: 1.4em; margin: 0 0 1em; }
+.paper li { margin: 0.25em 0; }
+.paper li p { margin: 0; }
+.paper code { font-family: var(--mono); font-size: 0.82em; }
+.paper .eq { margin: 1.05em 0; overflow-x: auto; overflow-y: hidden; }
+.paper .katex { font-size: 1.06em; }
+.paper .katex-display { margin: 0; }
+.paper .caption { text-align: left; font-size: 15.5px; color: var(--ink); margin: 1.4em 0 0.4em; }
+.paper .caption strong { font-variant: small-caps; letter-spacing: .03em; }
+.paper .figure-caption { text-align: center; margin: 0.4em 0 1.4em; }
+.paper .table-wrap { overflow-x: auto; margin: 0 0 1.3em; }
+.paper table { border-collapse: collapse; width: 100%; font-size: 16px; min-width: 0; }
+.paper thead tr { border-top: 1.6px solid var(--rule); border-bottom: 0.8px solid var(--rule); }
+.paper tbody tr:last-child { border-bottom: 1.6px solid var(--rule); }
+.paper th, .paper td { border: 0; padding: 6px 10px; text-align: left; white-space: normal !important; font-size: inherit; color: var(--ink); }
+.paper th { font-weight: 600; }
+.paper td.num, .paper th.num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.paper pre.mermaid { background: transparent; border: 0; padding: 0; margin: 1.2em 0 0; text-align: center; }
+.paper .refs ol { font-size: 15.5px; line-height: 1.5; padding-left: 1.8em; }
+.paper .refs li { padding-left: 0.2em; margin: 0.45em 0; }
+.paper .cite { text-decoration: none; }
+.paper .note { font-size: 15.5px; color: var(--ink2); }
+.paper-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-family: var(--body); font-size: 13px; margin: 2.4em 0 0 !important; text-align: center !important; padding-top: 14px; border-top: 0.8px solid var(--hair); }
+.paper pre.mermaid .cluster rect { fill: transparent !important; stroke: transparent !important; }
+.paper-tools a { color: var(--muted); }
+@media (max-width: 640px) {
+  .paper { font-size: 17px; }
+  .paper p { text-align: left; hyphens: manual; }
+  .abstract { margin: 20px 0 6px; }
+  .paper h2 { font-size: 19.5px; }
+  .paper table { font-size: 14.5px; }
+  .paper th, .paper td { padding: 5px 6px; }
+}
+@media print {
+  .site-nav, footer, .paper-tools { display: none !important; }
+  .paper { font-size: 11pt; max-width: none; --ink: #000; --ink2: #333; --rule: #000; --link: #000; }
+  body { background: #fff !important; }
+}
+"""
+
+
+def results_table():
+    """Table 2 of the paper: the backtest, recomputed every time the site is built."""
+    if not os.path.exists(model1_prices()):
+        return '<p class="note">The backtest table appears here once the full price data set is loaded.</p>'
+    import capture_model as cm
+    res = cm.backtest(cm.load_prices(av=True))
+    rf, has_rf = cm.load_rf(res["stocks"].index)
+    cols = [("Top 10", res["port"]), ("Top 10, net of costs", res["port_net"]),
+            ("Universe, equal weight", res["universe"]), ("ACWX", res["bench"])]
+    stats = {name: cm.stats(r, rf) for name, r in cols}
+    rows = [("Annualized return", "annualized return", "{:.1%}"), ("Annualized volatility", "annualized volatility", "{:.1%}"),
+            ("Sharpe ratio", "Sharpe", "{:.2f}"), ("Sortino ratio", "Sortino", "{:.2f}"), ("Maximum drawdown", "max drawdown", "{:.1%}")]
+    head = "".join('<th class="num">{}</th>'.format(html_lib.escape(n)) for n, _ in cols)
+    body = "".join("<tr><td>{}</td>{}</tr>".format(label, "".join(
+        '<td class="num">{}</td>'.format(fmt.format(stats[n][key]).replace("-", "−")) for n, _ in cols)) for label, key, fmt in rows)
+    port = res["port"]
+    caption = ("<strong>Table 2.</strong> Backtest, {} to {} ({} months), {}. Costs: {} basis points per side. "
+               "Results before 2020 carry survivorship bias (Section 10).").format(
+        port.index[0].strftime("%B %Y"), port.index[-1].strftime("%B %Y"), len(port),
+        "risk-free rate from FRED TB3MS" if has_rf else "risk-free rate 0", cm.COST_BPS)
+    if PRELIMINARY:
+        caption += " Preliminary: computed on a partial universe."
+    return ('<p class="caption">{}</p><div class="table-wrap"><table><thead><tr><th></th>{}</tr></thead><tbody>{}</tbody>'
+            '</table></div>').format(caption, head, body)
+
+
+def model1_prices():
+    import capture_model
+    return capture_model.PRICES
+
+
+def paper_html():
+    text = open(PAPER, encoding="utf-8").read()
+    # Protect LaTeX from Markdown: display math, then inline math.
+    maths = []
+
+    def keep(tex, display):
+        maths.append((tex.strip(), display))
+        return "@@MATH{}@@".format(len(maths) - 1)
+
+    text = re.sub(r"\$\$(.+?)\$\$", lambda m: "\n\n" + keep(m.group(1), True) + "\n\n", text, flags=re.S)
+    text = re.sub(r"(?<![\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$", lambda m: keep(m.group(1), False), text)
+    # Links to other documents point to the repository.
+    text = text.replace("](../CHANGELOG.md)", "]({}/blob/master/CHANGELOG.md)".format(REPO))
+    text = re.sub(r"\]\(([A-Z]+\.md)\)", lambda m: "]({}/blob/master/documentation/{})".format(REPO, m.group(1)), text)
+    text = text.replace("<!-- RESULTS -->", "@@RESULTS@@")
+    html = markdown.markdown(text, extensions=["tables", "fenced_code"])
+
+    def restore(m):
+        tex, display = maths[int(m.group(1))]
+        tex = html_lib.escape(tex, quote=False)
+        return '<div class="eq">\\[{}\\]</div>'.format(tex) if display else "\\({}\\)".format(tex)
+
+    html = re.sub(r"<p>\s*@@MATH(\d+)@@\s*</p>", restore, html)
+    html = re.sub(r"@@MATH(\d+)@@", restore, html)
+    html = html.replace("<p>@@RESULTS@@</p>", results_table())
+    # Title block.
+    html = re.sub(r"^<h1>(.*?)</h1>\s*<p><strong>(.*?)</strong></p>\s*<p>(.*?)</p>",
+                  r'<header class="paper-head"><h1>\1</h1><p class="subtitle">\2</p><p class="byline">\3</p></header>', html, flags=re.S)
+    # Abstract and references.
+    html = re.sub(r"<h2>Abstract</h2>(.*?)(?=<h2>)", r'<section class="abstract"><h2>Abstract</h2>\1</section>', html, flags=re.S)
+    html = re.sub(r"<h2>References</h2>\s*<ol>(.*?)</ol>", lambda m: '<section class="refs" id="references"><h2>References</h2><ol>{}</ol></section>'.format(
+        "".join('<li id="ref-{}">{}'.format(i, li) for i, li in enumerate(m.group(1).split("<li>")[1:], 1))), html, flags=re.S)
+    # Numbered citations link to the reference list.
+    html = re.sub(r"(?<![\w>])\[(\d)\]", r'<a class="cite" href="#ref-\1">[\1]</a>', html)
+    # Section anchors, captions, tables and figures.
+    html = re.sub(r"<h2>(\d+)\. (.*?)</h2>", r'<h2 id="s\1">\1&ensp;\2</h2>', html)
+    html = re.sub(r"<p><strong>(Table \d+\.)</strong>", r'<p class="caption"><strong>\1</strong>', html)
+    html = re.sub(r"<p><strong>(Figure \d+\.)</strong>", r'<p class="caption figure-caption"><strong>\1</strong>', html)
+    html = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>', r'<pre class="mermaid">\1</pre>', html, flags=re.S)
+    html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
+    return html
 
 
 def methodology_page(has_frontier):
-    parts = []
-    for name in METHOD_DOCS:
-        text = open(os.path.join("documentation", name), encoding="utf-8").read()
-        # Links between documents become links between sections of this page.
-        text = re.sub(r"\]\(([A-Z]+)\.md(#[^)]*)?\)", lambda mt: "](#{})".format(mt.group(1).lower()), text)
-        html = markdown.markdown(text, extensions=["tables", "fenced_code"])
-        html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
-        # Mermaid diagrams and GitHub-style alerts, rendered as on GitHub.
-        html = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>', r'<pre class="mermaid">\1</pre>', html, flags=re.S)
-        html = re.sub(r"<blockquote>\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*", lambda mt: '<blockquote class="alert"><p><strong>{}.</strong> '.format(mt.group(1).capitalize()), html)
-        html = html.replace("<h1>", '<h1 id="{}" style="font-size:28px;margin-top:8px">'.format(name[:-3].lower()), 1)
-        parts.append('<section class="card body-md methodology">{}</section>'.format(html))
-    toc = " · ".join('<a href="#{0}">{1}</a>'.format(n[:-3].lower(), n[:-3].capitalize()) for n in METHOD_DOCS)
-    body = ('<header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1>'
-            '<p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the '
-            '<a href="{}/tree/master/documentation">repository</a>, next to the code they describe.</p><p>{}</p></header>'.format(REPO, toc))
-    mermaid = ('<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>'
-               '<script>mermaid.initialize({startOnLoad: true, securityLevel: "strict", theme: '
-               'window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"});</script>')
-    return page("rankmean · Methodology", body + "".join(parts) + mermaid, "methodology.html", has_frontier)
+    tools = ('<p class="paper-tools"><a href="{0}/blob/master/documentation/METHODOLOGY.md">Source (Markdown + LaTeX)</a>'
+             '<a href="{0}/blob/master/documentation/ARCHITECTURE.md">Architecture</a>'
+             '<a href="{0}/blob/master/documentation/DATA.md">Data</a>'
+             '<a href="{0}/blob/master/documentation/VALIDATION.md">Validation</a>'
+             '<a href="{0}/actions/workflows/tests.yml">Test runs</a></p>').format(REPO)
+    head = ('<link rel="stylesheet" href="{k}katex.min.css">'
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">'
+            '<style>{css}</style>').format(k=KATEX, css=PAPER_CSS)
+    scripts = ('<script defer src="{k}katex.min.js"></script>'
+               '<script defer src="{k}contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector(\'.paper\'),'
+               '{{delimiters:[{{left:\'\\\\[\',right:\'\\\\]\',display:true}},{{left:\'\\\\(\',right:\'\\\\)\',display:false}}],throwOnError:false}})"></script>'
+               '<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>'
+               '<script>mermaid.initialize({{startOnLoad: true, securityLevel: "strict", theme: '
+               'window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral"}});</script>').format(k=KATEX)
+    body = head + '<article class="paper">{}{}</article>'.format(paper_html(), tools) + scripts
+    return page("rankmean · Methodology", body, "methodology.html", has_frontier)
 
 
 def month_head(slug):
