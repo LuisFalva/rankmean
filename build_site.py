@@ -104,6 +104,21 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .archive li { display: grid; grid-template-columns: minmax(130px, 180px) auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
   padding: 9px 0; border-bottom: 1px solid var(--line); }
 .archive li:last-child { border-bottom: 0; }
+.archive li[hidden] { display: none; }   /* rows on other pages */
+.archive { transition: opacity .18s ease, transform .18s ease; }
+.archive.leaving { opacity: 0; transform: translateY(var(--shift, -8px)); }
+.archive.entering { opacity: 0; transform: translateY(var(--shift, 8px)); transition: none; }
+.archive li:nth-last-child(1 of :not([hidden])) { border-bottom: 0; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pager-status { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pager-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.pager-btns button { font: 500 13px var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  min-width: 34px; height: 34px; padding: 0 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pager-btns button:hover:not(:disabled) { border-color: var(--fg); }
+.pager-btns button[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.pager-btns button:disabled:not([aria-current]) { opacity: .4; cursor: default; }
+.pager-btns button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .archive { transition: none; } }
 .archive .res { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .archive-intro { color: var(--muted); font-size: 14px; }
 .archive-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
@@ -558,6 +573,48 @@ run on today's data, would have chosen at the close of {asof}. Published lists a
     return page("rankmean · {} (backtest)".format(month_name(e["slug"])), body, "backtest-{}.html".format(e["slug"]), has_frontier)
 
 
+# Archive pagination: 10 rows per page, cross-fade between pages, fixed height while switching.
+PAGER_JS = """
+(function () {
+  var list = document.getElementById("archive-list"); if (!list) return;
+  var rows = Array.prototype.slice.call(list.children), per = 10, pages = Math.ceil(rows.length / per), page = 0;
+  if (pages < 2) return;
+  var pager = list.parentNode.querySelector(".pager"), status = pager.querySelector(".pager-status"),
+      btns = pager.querySelector(".pager-btns"), reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function button(label, target, opts) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.className = opts && opts.num ? "num" : "step";
+    if (opts && opts.aria) b.setAttribute("aria-label", opts.aria);
+    if (target === page && opts && opts.num) b.setAttribute("aria-current", "page");
+    b.disabled = target < 0 || target >= pages || (opts && opts.num && target === page);
+    b.addEventListener("click", function () { go(target); }); return b;
+  }
+  function render() {
+    rows.forEach(function (r, i) { r.hidden = Math.floor(i / per) !== page; });
+    status.textContent = (page * per + 1) + "\u2013" + Math.min((page + 1) * per, rows.length) + " of " + rows.length;
+    btns.innerHTML = "";
+    btns.appendChild(button("\u2190 Previous", page - 1, { aria: "Previous page" }));
+    for (var i = 0; i < pages; i++) btns.appendChild(button(String(i + 1), i, { num: true, aria: "Page " + (i + 1) }));
+    btns.appendChild(button("Next \u2192", page + 1, { aria: "Next page" }));
+  }
+  function go(target) {
+    if (target === page || target < 0 || target >= pages) return;
+    if (reduce) { page = target; render(); return; }
+    var dir = target > page ? 1 : -1;
+    list.style.minHeight = list.offsetHeight + "px";           // keep the card height while rows change
+    list.classList.add("leaving"); list.style.setProperty("--shift", (-8 * dir) + "px");
+    setTimeout(function () {
+      page = target; render();
+      list.style.setProperty("--shift", (8 * dir) + "px"); list.classList.remove("leaving"); list.classList.add("entering");
+      void list.offsetHeight;                                     // apply the start state, then animate in
+      setTimeout(function () { list.classList.remove("entering"); }, 20);
+      setTimeout(function () { list.style.minHeight = ""; }, 260);
+    }, 180);
+  }
+  pager.hidden = false; render();
+})();
+"""
+
+
 def archive_section(months, backtests):
     """One archive: real publications tagged Published, simulated lists tagged Backtest."""
     rows = []
@@ -574,7 +631,10 @@ def archive_section(months, backtests):
     intro = ('<p class="archive-intro">Every list, newest first. <em>Published</em> lists were recorded on the date shown and are never '
              'rewritten. <em>Backtest</em> lists were not published at the time: they show what the current model would have chosen, '
              'computed on today\'s data.</p>' if backtests else "")
-    return '<section class="card" id="archive"><h2>Archive</h2>{}<ul class="archive">{}</ul></section>'.format(intro, items)
+    pager = ('<div class="pager" hidden><span class="pager-status" aria-live="polite"></span>'
+             '<div class="pager-btns" role="group" aria-label="Archive pages"></div></div>')
+    return ('<section class="card" id="archive"><h2>Archive</h2>{}<ul class="archive" id="archive-list">{}</ul>{}</section>'
+            '<script>{}</script>').format(intro, items, pager, PAGER_JS)
 
 
 def month_head(slug):

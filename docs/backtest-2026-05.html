@@ -58,6 +58,21 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .archive li { display: grid; grid-template-columns: minmax(130px, 180px) auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
   padding: 9px 0; border-bottom: 1px solid var(--line); }
 .archive li:last-child { border-bottom: 0; }
+.archive li[hidden] { display: none; }   /* rows on other pages */
+.archive { transition: opacity .18s ease, transform .18s ease; }
+.archive.leaving { opacity: 0; transform: translateY(var(--shift, -8px)); }
+.archive.entering { opacity: 0; transform: translateY(var(--shift, 8px)); transition: none; }
+.archive li:nth-last-child(1 of :not([hidden])) { border-bottom: 0; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pager-status { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pager-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.pager-btns button { font: 500 13px var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  min-width: 34px; height: 34px; padding: 0 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pager-btns button:hover:not(:disabled) { border-color: var(--fg); }
+.pager-btns button[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.pager-btns button:disabled:not([aria-current]) { opacity: .4; cursor: default; }
+.pager-btns button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .archive { transition: none; } }
 .archive .res { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .archive-intro { color: var(--muted); font-size: 14px; }
 .archive-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
