@@ -52,6 +52,10 @@ header { display: grid; gap: 10px; max-width: 70ch; }
 .eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .lede { margin: 0; color: var(--muted); font-size: 16px; }
+.howto { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; color: var(--fg); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 6px; background: var(--surface); }
+.howto span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--fg); color: var(--bg); font: 700 11.5px var(--body); }
+.howto:hover { border-color: var(--fg); }
 h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
 
 /* The three reference portfolios double as legend and summary. */
@@ -205,6 +209,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
     <p class="eyebrow">rankmean · <span id="asof"></span></p>
     <h1>How far is the list from its best possible mix?</h1>
     <p class="lede">Every dot in the cloud is a different way to split money across the <span id="n-list"></span> stocks on this month's list. The solid line is the efficient frontier: for each level of risk, the highest expected return those stocks can offer.</p>
+    <a class="howto" href="https://github.com/LuisFalva/rankmean/blob/master/documentation/GUIDE.md#the-efficient-frontier-the-calculator" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">?</span>How to use this?</a>
   </header>
 
   <section class="refs" aria-label="Reference portfolios">
