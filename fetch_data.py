@@ -5,6 +5,7 @@ Downloads the data behind rankmean and builds the monthly price tables.
     python fetch_data.py                            # every source, only what is missing
     python fetch_data.py --source tiingo            # one source: tiingo | alphavantage | fred
     python fetch_data.py --max-age-days 20          # also refetch anything older than 20 days
+    python fetch_data.py --offline                  # only rebuild the price tables from the cache
 
 Sources:
 - Tiingo (primary): end-of-day prices adjusted for dividends and splits, resampled
@@ -207,6 +208,10 @@ def main():
     source = sys.argv[sys.argv.index("--source") + 1] if "--source" in sys.argv else "all"
     os.makedirs(CACHE, exist_ok=True)
     migrate_old_cache()
+    if "--offline" in sys.argv:
+        for vendor in ("tiingo", "alphavantage"):
+            build_table(vendor, max_age)
+        return
     if source in ("fred", "all"):
         update_fred(max_age)
     for vendor in ("tiingo", "alphavantage"):

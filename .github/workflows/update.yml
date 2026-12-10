@@ -74,17 +74,10 @@ jobs:
         if: steps.plan.outputs.tiingo == 'true'
         run: python fetch_data.py --source tiingo --max-age-days 20
 
-      - name: Save vendor data
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: cache
-          key: vendor-data-${{ github.run_id }}
-
-      - name: Rebuild the price table from the cache
+      - name: Rebuild the price tables from the cache
         run: |
-          # fetch_data writes prices.csv only when every series is present and fresh.
-          python fetch_data.py --source tiingo --max-age-days 45 || true
+          # Writes prices.csv only when every Tiingo series is cached and less than 45 days old.
+          python fetch_data.py --offline --max-age-days 45
           ls -la prices.csv 2>/dev/null || echo "prices.csv not available yet"
 
       - name: Publish this month's list
@@ -118,3 +111,10 @@ jobs:
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" > /dev/null || echo "Pages build request failed; it will build on the next push."
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Save vendor data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: vendor-data-${{ github.run_id }}
