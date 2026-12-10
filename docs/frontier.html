@@ -241,7 +241,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
     <span class="ctl-label">Estimated over</span>
     <div class="seg" role="group" aria-label="Estimation window" id="win"></div>
     <label class="toggle"><input type="checkbox" id="t-cloud" checked> Portfolio cloud</label>
-    <label class="toggle"><input type="checkbox" id="t-uni" checked> Universe frontier</label>
+    <label class="toggle"><input type="checkbox" id="t-uni"> Universe frontier</label>
     <label class="toggle"><input type="checkbox" id="t-cml" checked> Capital market line</label>
   </div>
 
@@ -255,7 +255,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
       <figcaption>
         <span class="key" id="key-cloud">Sharpe of each mix: low<span class="ramp"></span>high</span>
         <span class="key"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--fg)" stroke-width="2"></line></svg>List frontier</span>
-        <span class="key" id="key-uni"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"></line></svg><span id="uni-label"></span></span>
+        <span class="key" id="key-uni" style="opacity:.35"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"></line></svg><span id="uni-label"></span></span>
         <span class="key" id="key-cml"><svg viewBox="0 0 26 8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3"></line></svg>Capital market line</span>
       </figcaption>
     </figure>
@@ -306,7 +306,7 @@ const fix2 = (x) => x.toFixed(2).replace("-", "−");
 const WIN_LABEL = { "36": "3 years", "60": "5 years", "120": "10 years" };
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-const state = { win: DATA.windows["60"] ? "60" : Object.keys(DATA.windows)[0], cloud: true, uni: true, cml: true, sel: "frontier", idx: 0 };
+const state = { win: DATA.windows["60"] ? "60" : Object.keys(DATA.windows)[0], cloud: true, uni: false, cml: true, sel: "frontier", idx: 0 };
 let D, cloudCache = {}, geom = null, hoverIdx = null;
 
 /* ---------- derived data ---------- */
@@ -407,7 +407,7 @@ function draw() {
   if (state.uni) {
     D.universe_points.forEach((p) => {
       if (D.symbols.includes(p.sym)) return;
-      s.push(`<circle cx="${sx(p.vol)}" cy="${sy(p.ret)}" r="2.6" fill="none" stroke="var(--faint)" stroke-width="1"></circle>`);
+      s.push(`<circle cx="${sx(p.vol)}" cy="${sy(p.ret)}" r="2.2" fill="none" stroke="var(--faint)" stroke-width="1" opacity=".55"></circle>`);
     });
     s.push(`<path d="${path(D.universe_curve)}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"></path>`);
   }

@@ -65,7 +65,7 @@ The big number on each card is the **Sharpe ratio**: how much return you got for
 | **Gray dots with tickers** | Each stock on the list, on its own. |
 | **The purple cloud** | Thousands of random ways to split money across the 10 stocks. Darker dots earn more return for their risk. |
 | **The solid line (frontier)** | The best mixes possible: for each level of risk, nothing earns more. Nothing can sit above it. |
-| **The dashed line** | The same frontier, but using all 59 stocks in the universe. If it is far above the solid line, the list leaves better mixes out. |
+| **The dashed line** (turn on *Universe frontier*) | The same frontier, but using all 59 stocks in the universe. If it is far above the solid line, the list leaves higher-return mixes out: the list is chosen for how it behaves in rises and falls, not for the highest past return. |
 | **The dotted straight line** | The capital market line: mixing the maximum-Sharpe portfolio with safe Treasury bills. |
 | **Colored points** | Blue: the published list. Green: the safest mix (minimum variance). Ring: the best mix (maximum Sharpe). Orange: the market. |
 
