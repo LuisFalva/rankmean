@@ -162,6 +162,11 @@ def render_png(d, path):
     if hist.empty:
         text(0.07, 0.50, "Primera lista publicada.", 14, weight="bold")
         text(0.07, 0.47, "El historial mes a mes empieza con la próxima publicación.", 10, INK2)
+        # La primera edición explica el método en el espacio del historial.
+        import textwrap
+        text(0.07, 0.39, "Cómo se arma la lista", 11, weight="bold")
+        for i, line in enumerate(textwrap.wrap(METODO, 78)):
+            text(0.07, 0.355 - i * 0.026, line, 10, INK2)
     else:
         last = hist.iloc[-1]
         text(0.07, 0.515, "Resultado de {}".format(mes(last["periodo"])), 11, weight="bold")
