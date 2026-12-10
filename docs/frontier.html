@@ -45,6 +45,7 @@ body { background: var(--bg); color: var(--fg); font-family: var(--body); font-s
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: grid; gap: 28px;
 }
+.wrap > *, .stage > *, .panel > *, details { min-width: 0; }  /* wide children scroll inside, never widen the page */
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 header { display: grid; gap: 10px; max-width: 70ch; }
 .eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -104,8 +105,9 @@ input[type="range"] { width: 100%; accent-color: var(--fg); }
 .metric span { display: block; font-size: 11.5px; color: var(--muted); }
 .metric strong { font-family: var(--mono); font-size: 18px; font-weight: 500; }
 .weights { display: grid; gap: 7px; }
-.w-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 48px; gap: 8px; align-items: center; font-size: 12.5px; }
-.w-row .sym { font-weight: 600; }
+.w-row { display: grid; grid-template-columns: minmax(0, 132px) minmax(0, 1fr) 50px; gap: 10px; align-items: center; font-size: 12.5px; }
+.w-row .sym { font-weight: 600; display: grid; line-height: 1.2; min-width: 0; }
+.w-row .sym small { font-weight: 400; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-row .bar { height: 16px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; }
 .w-row .bar i { position: absolute; inset: 0 auto 0 0; background: var(--fg); border-radius: 0 3px 3px 0; transition: width .25s ease; }
 .w-row .bar em { position: absolute; left: 6px; top: 0; font-style: normal; font-size: 11px; line-height: 16px; color: var(--muted); mix-blend-mode: normal; white-space: nowrap; }
@@ -130,15 +132,44 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
   .stage { grid-template-columns: minmax(0, 1fr); }
   .read { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 560px) {
-  .refs { grid-template-columns: minmax(0, 1fr); }
-  .plot { aspect-ratio: 4 / 4.4; }
-  .ref-value { font-size: 26px; }
+@media (max-width: 640px) {
+  .wrap { gap: 22px; padding-block: 16px 40px; }
+  /* Reference portfolios as compact rows: name on the left, Sharpe on the right. */
+  .refs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ref { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 11px 14px; gap: 2px 12px; }
+  .ref-head { grid-column: 1; font-size: 13px; }
+  .ref-value { grid-column: 2; grid-row: 1 / span 2; font-size: 24px; text-align: right; }
+  .ref-sub { grid-column: 1; font-size: 11.5px; }
+  .controls { gap: 10px 16px; }
+  .ctl-label { width: 100%; }
+  .seg button { padding: 8px 14px; }
+  .chart { padding: 10px 6px 8px; }
+  .plot { aspect-ratio: 1 / 1.12; }
+  .chart figcaption { gap: 6px 14px; font-size: 11.5px; }
+  .panel { padding: 15px; }
+  .quick button { padding: 8px 12px; }
+  .read { gap: 14px; }
+  table { min-width: 560px; }
 }
 @media (prefers-reduced-motion: reduce) { .w-row .bar i { transition: none; } }
 </style>
 
-<main class="wrap"><nav style="display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding-bottom:16px;border-bottom:1px solid var(--line)"><a href="index.html" style="font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--fg);text-decoration:none;margin-right:auto">rankmean</a><a href="index.html" style="color:var(--muted);text-decoration:none;font-size:14px">This month's list</a><a href="frontier.html" aria-current="page" style="color:var(--fg);text-decoration:none;font-size:14px">Efficient frontier</a><a href="methodology.html" style="color:var(--muted);text-decoration:none;font-size:14px">Methodology</a><a href="index.html#archive" style="color:var(--muted);text-decoration:none;font-size:14px">Archive</a><a href="https://github.com/LuisFalva/rankmean" style="color:var(--muted);text-decoration:none;font-size:14px">Source</a></nav><p style="margin:0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--market);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)">Preliminary data: 16 of the 60 stocks are loaded so far. The full universe arrives in the coming days.</p>
+<main class="wrap"><style>
+.site-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.site-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
+.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.site-nav .links a { color: var(--muted); text-decoration: none; font-size: 14px; }
+.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
+@media (max-width: 640px) {
+  /* Phone: brand on its own row, links as one swipeable row of pills. */
+  .site-nav { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
+  .site-nav .links { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin-inline: -16px; padding-inline: 16px; }
+  .site-nav .links::-webkit-scrollbar { display: none; }
+  .site-nav .links a { flex: none; font-size: 13.5px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  .site-nav .links a[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+}
+</style><nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><div class="links"><a href="index.html">This month's list</a><a href="frontier.html" aria-current="page">Efficient frontier</a><a href="methodology.html">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></div></nav><p style="margin:0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--market);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)">Preliminary data: 16 of the 60 stocks are loaded so far. The full universe arrives in the coming days.</p>
   <header>
     <p class="eyebrow">rankmean · <span id="asof"></span></p>
     <h1>How far is the list from its best possible mix?</h1>
@@ -279,7 +310,7 @@ function draw() {
   D = DATA.windows[state.win];
   const box = $("plot").getBoundingClientRect(), W = box.width, H = box.height;
   const narrow = W < 520;
-  const m = { t: 14, r: narrow ? 64 : 120, b: 40, l: 46 };
+  const m = { t: 18, r: narrow ? 44 : 120, b: 40, l: narrow ? 40 : 46 };
   const e = extents();
   const sx = (v) => m.l + ((v - e.x0) / (e.x1 - e.x0)) * (W - m.l - m.r);
   const sy = (v) => H - m.b - ((v - e.y0) / (e.y1 - e.y0)) * (H - m.t - m.b);
@@ -336,7 +367,7 @@ function draw() {
   D.symbols.forEach((sym, i) => {
     const x = sx(D.vol[i]), y = sy(D.mu[i]);
     s.push(`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--stock)" stroke="var(--surface)" stroke-width="1.5"></circle>`);
-    s.push(`<text class="halo" x="${x + 7}" y="${y + 4}" font-size="11" fill="var(--muted)">${sym}</text>`);
+    s.push(`<text class="halo" x="${x + 7}" y="${y + 4}" font-size="${narrow ? 10 : 11}" fill="var(--muted)">${sym}</text>`);
   });
 
   // Reference portfolios, with labels that do not overlap.
@@ -357,6 +388,7 @@ function draw() {
       ? `<circle cx="${r.x}" cy="${r.y}" r="7" fill="var(--surface)" stroke="var(--fg)" stroke-width="2.5"></circle>`
       : `<circle cx="${r.x}" cy="${r.y}" r="7" fill="${r.fill}" stroke="var(--surface)" stroke-width="2"></circle>`);
     const left = r.label.startsWith("Market");
+    if (narrow && !r.ring) return;  // on phones the cards above are the legend for these three
     s.push(`<text x="${r.x + (left ? -12 : 12)}" y="${r.ly + 4}" text-anchor="${left ? "end" : "start"}" font-size="12" font-weight="600" fill="var(--fg)" class="halo">${r.label}</text>`);
   });
 
@@ -396,8 +428,8 @@ function panel() {
   const rows = D.symbols.map((s, i) => ({ s, name: DATA.names[s] || s, w: w[i] })).sort((a, b) => b.w - a.w);
   $("weights").innerHTML = rows.map((r) => `
     <div class="w-row${r.w < 0.005 ? " zero" : ""}">
-      <span class="sym">${r.s}</span>
-      <span class="bar" title="${r.name}"><i style="width:${(r.w * 100).toFixed(1)}%"></i><em style="left:${Math.min(r.w * 100 + 2, 60).toFixed(1)}%">${r.name}</em></span>
+      <span class="sym">${r.s}<small>${r.name}</small></span>
+      <span class="bar" aria-hidden="true"><i style="width:${(r.w * 100).toFixed(1)}%"></i></span>
       <span class="pct num">${(r.w * 100).toFixed(1)}%</span>
     </div>`).join("");
 }

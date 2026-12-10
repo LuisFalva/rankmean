@@ -21,10 +21,6 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(-
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .wrap > *, .card > *, .body-md > * { min-width: 0; }
 code { overflow-wrap: anywhere; }  /* wide children (tables, the carousel) scroll inside, never widen the page */
-nav { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
-nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
-nav a:hover, nav a[aria-current="page"] { color: var(--fg); }
 a { color: var(--list); }
 a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -87,9 +83,37 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 @media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
 footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
 @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .wrap { gap: 22px; padding-block: 16px 40px; }
+  .card { padding: 15px 15px; }
+  .lede { font-size: 15px; }
+  th, td { padding: 7px 8px; font-size: 13.5px; }
+  .body-md td, .body-md th { white-space: nowrap; }   /* month names stay on one line; the table scrolls */
+  .chips button { padding: 7px 13px; font-size: 13px; }
+  .track { grid-auto-columns: 82%; gap: 12px; }
+  .story { min-height: 190px; }
+  .nav-btns { display: none; }   /* swipe on touch screens */
+  .news-head p { font-size: 13px; }
+  footer { font-size: 12px; }
+}
+
+.site-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.site-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
+.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.site-nav .links a { color: var(--muted); text-decoration: none; font-size: 14px; }
+.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
+@media (max-width: 640px) {
+  /* Phone: brand on its own row, links as one swipeable row of pills. */
+  .site-nav { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
+  .site-nav .links { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin-inline: -16px; padding-inline: 16px; }
+  .site-nav .links::-webkit-scrollbar { display: none; }
+  .site-nav .links a { flex: none; font-size: 13.5px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  .site-nav .links a[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+}
 </style></head>
 <body><div class="wrap">
-<nav><a class="brand" href="index.html">rankmean</a><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html" aria-current="page">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></nav>
+<nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><div class="links"><a href="index.html">This month's list</a><a href="frontier.html">Efficient frontier</a><a href="methodology.html" aria-current="page">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean">Source</a></div></nav>
 <header class="head"><p class="eyebrow">rankmean · how it works</p><h1>Methodology</h1><p class="lede">Every calculation, data source and safeguard behind the list. The same documents live in the <a href="https://github.com/LuisFalva/rankmean/tree/master/documentation">repository</a>, next to the code they describe.</p><p><a href="#methodology">Methodology</a> · <a href="#architecture">Architecture</a> · <a href="#data">Data</a> · <a href="#operations">Operations</a> · <a href="#validation">Validation</a></p></header><section class="card body-md methodology"><h1 id="methodology" style="font-size:28px;margin-top:8px">Methodology</h1>
 <p>This document specifies every calculation behind the rankmean list, in the order the code runs it. Each section names the function that implements it.</p>
 <h2>1. Data</h2>
@@ -406,9 +430,9 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
 <td>3-month Treasury bill, monthly average, annual percentage converted to a monthly rate.</td>
 </tr>
 <tr>
-<td>Original universe</td>
-<td><code>data.xlsx</code> (Bloomberg, 2007-2020, price only)</td>
-<td>Defines the universe and is the reference for <code>validate_data.py</code>.</td>
+<td>Original study</td>
+<td>Bloomberg, 2007-2020, price only</td>
+<td>Defined the universe and is the reference for <code>validate_data.py</code>. Licensed data: kept privately by the author, not distributed.</td>
 </tr>
 <tr>
 <td>Vendor caches</td>

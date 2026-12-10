@@ -29,6 +29,24 @@ DOCS = "docs"
 REPO = "https://github.com/LuisFalva/rankmean"
 PRELIMINARY = os.environ.get("RANKMEAN_PRELIMINARY", "").strip()
 
+# Site navigation, shared by every page (the frontier page gets it injected).
+NAV_CSS = """
+.site-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.site-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
+.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.site-nav .links a { color: var(--muted); text-decoration: none; font-size: 14px; }
+.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
+@media (max-width: 640px) {
+  /* Phone: brand on its own row, links as one swipeable row of pills. */
+  .site-nav { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
+  .site-nav .links { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin-inline: -16px; padding-inline: 16px; }
+  .site-nav .links::-webkit-scrollbar { display: none; }
+  .site-nav .links a { flex: none; font-size: 13.5px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  .site-nav .links a[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+}
+"""
+
 STYLE = """
 :root {
   --bg: #f7f8fb; --surface: #ffffff; --fg: #151a22; --muted: #5b6372; --faint: #9aa2b1; --line: #e2e6ee; --grid: #edf0f5;
@@ -47,10 +65,6 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(-
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .wrap > *, .card > *, .body-md > * { min-width: 0; }
 code { overflow-wrap: anywhere; }  /* wide children (tables, the carousel) scroll inside, never widen the page */
-nav { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
-nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
-nav a:hover, nav a[aria-current="page"] { color: var(--fg); }
 a { color: var(--list); }
 a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -113,6 +127,19 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 @media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
 footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
 @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .wrap { gap: 22px; padding-block: 16px 40px; }
+  .card { padding: 15px 15px; }
+  .lede { font-size: 15px; }
+  th, td { padding: 7px 8px; font-size: 13.5px; }
+  .body-md td, .body-md th { white-space: nowrap; }   /* month names stay on one line; the table scrolls */
+  .chips button { padding: 7px 13px; font-size: 13px; }
+  .track { grid-auto-columns: 82%; gap: 12px; }
+  .story { min-height: 190px; }
+  .nav-btns { display: none; }   /* swipe on touch screens */
+  .news-head p { font-size: 13px; }
+  footer { font-size: 12px; }
+}
 """
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -129,25 +156,29 @@ def notice():
     return '<p class="notice">{}</p>'.format(PRELIMINARY) if PRELIMINARY else ""
 
 
-def page(title, body, current, has_frontier):
+def nav_html(current, has_frontier):
     links = [("index.html", "This month's list")]
     if has_frontier:
         links.append(("frontier.html", "Efficient frontier"))
-    links.append(("methodology.html", "Methodology"))
-    links.append(("index.html#archive", "Archive"))
-    nav = "".join('<a href="{}"{}>{}</a>'.format(h, ' aria-current="page"' if h == current else "", t) for h, t in links)
+    links += [("methodology.html", "Methodology"), ("index.html#archive", "Archive"), (REPO, "Source")]
+    items = "".join('<a href="{}"{}>{}</a>'.format(h, ' aria-current="page"' if h == current else "", t) for h, t in links)
+    return '<nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><div class="links">{}</div></nav>'.format(items)
+
+
+def page(title, body, current, has_frontier):
+    nav = nav_html(current, has_frontier)
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="A monthly list of stocks and ETFs ranked by how they behave against the global market in rising and falling months, with a public track record.">
-{fonts}<style>{style}</style></head>
+{fonts}<style>{style}{nav_css}</style></head>
 <body><div class="wrap">
-<nav><a class="brand" href="index.html">rankmean</a>{nav}<a href="{repo}">Source</a></nav>
+{nav}
 {body}
 <footer><p>{disc}</p><p>Every list is recorded with its date in <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and is never rewritten. Each publication links to the exact code and data fingerprint that produced it. <a href="methodology.html">Methodology</a> · <a href="{repo}">Source code and tests</a> · <a href="{repo}/actions/workflows/tests.yml">Test runs</a> · <a href="{repo}/commits/master">Change history</a></p></footer>
 </div></body></html>
-""".format(title=title, fonts=FONTS, style=STYLE, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
+""".format(title=title, fonts=FONTS, style=STYLE, nav_css=NAV_CSS, nav=nav, repo=REPO, body=body, disc=DISCLAIMER)
 
 
 def render_month(path):
@@ -287,13 +318,7 @@ def frontier_page():
     frontier_viz.build(tmp)
     content = open(tmp, encoding="utf-8").read()
     os.remove(tmp)
-    nav = ('<nav style="display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding-bottom:16px;border-bottom:1px solid var(--line)">'
-           '<a href="index.html" style="font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--fg);text-decoration:none;margin-right:auto">rankmean</a>'
-           '<a href="index.html" style="color:var(--muted);text-decoration:none;font-size:14px">This month\'s list</a>'
-           '<a href="frontier.html" aria-current="page" style="color:var(--fg);text-decoration:none;font-size:14px">Efficient frontier</a>'
-           '<a href="methodology.html" style="color:var(--muted);text-decoration:none;font-size:14px">Methodology</a>'
-           '<a href="index.html#archive" style="color:var(--muted);text-decoration:none;font-size:14px">Archive</a>'
-           '<a href="{}" style="color:var(--muted);text-decoration:none;font-size:14px">Source</a></nav>'.format(REPO))
+    nav = "<style>{}</style>".format(NAV_CSS) + nav_html("frontier.html", True)
     if PRELIMINARY:
         nav += ('<p style="margin:0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--market);'
                 'border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)">{}</p>'.format(PRELIMINARY))
