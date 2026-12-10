@@ -30,7 +30,9 @@ p { margin: 0; max-width: 68ch; }
 .lede { color: var(--muted); font-size: 16px; }
 .head { display: grid; gap: 10px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
-.grid2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }   /* equal width and height */
+.grid2 > .card { display: flex; flex-direction: column; gap: 12px; }
+.grid2 .cta { margin-top: auto; }   /* button sits at the bottom of the card */
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
