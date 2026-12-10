@@ -17,6 +17,7 @@
   --market: #f47230;
   --minvar: #00b894;
   --stock: #a7afbd;
+  --neg: #b4433b;
   --cloud-lo: #e6e1f7;
   --cloud-hi: #4b3aa8;
   --focus: #257de0;
@@ -28,13 +29,13 @@
   :root:not([data-theme="light"]) {
     --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --faint: #6b7381;
     --line: #262c36; --grid: #1d222a; --list: #338ced; --market: #e76624; --minvar: #00a888;
-    --stock: #6f7888; --cloud-lo: #2a2542; --cloud-hi: #b5a8f6; --focus: #338ced; color-scheme: dark;
+    --stock: #6f7888; --neg: #e5847b; --cloud-lo: #2a2542; --cloud-hi: #b5a8f6; --focus: #338ced; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0f1217; --surface: #161a21; --fg: #edf0f5; --muted: #a0a8b6; --faint: #6b7381;
   --line: #262c36; --grid: #1d222a; --list: #338ced; --market: #e76624; --minvar: #00a888;
-  --stock: #6f7888; --cloud-lo: #2a2542; --cloud-hi: #b5a8f6; --focus: #338ced; color-scheme: dark;
+  --stock: #6f7888; --neg: #e5847b; --cloud-lo: #2a2542; --cloud-hi: #b5a8f6; --focus: #338ced; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
@@ -120,13 +121,34 @@ input[type="range"] { width: 100%; accent-color: var(--fg); }
 .read h3 { margin: 0; font-family: var(--display); font-size: 16px; }
 .read p { margin: 0; font-size: 14px; color: var(--muted); max-width: 46ch; }
 
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-summary { cursor: pointer; font-weight: 600; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0; overflow: hidden; }
+summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  transform: rotate(-45deg); transition: transform .2s ease; margin-right: 2px; }
+details[open] summary::before { transform: rotate(45deg); }
+summary:focus { outline: none; }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+summary .hint { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+details .table-wrap { margin: 0; padding: 0 18px 16px; }
+.data-note { font-size: 12.5px; color: var(--muted); padding: 0 18px 10px; margin: 0; }
 .table-wrap { overflow-x: auto; margin-top: 12px; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 620px; }
-th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-th { font-weight: 600; color: var(--muted); font-size: 12px; }
+table.data { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 700px; }
+table.data th, table.data td { padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
+table.data .r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.data thead th { font: 600 11px var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--fg); }
+table.data thead th.r { font-family: var(--body); }
+table.data tbody tr:hover td { background: var(--grid); }
+table.data .group td { padding: 16px 12px 8px; font: 600 12px var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: transparent !important; }
+table.data .tick { font-family: var(--mono); font-weight: 500; }
+table.data .name { color: var(--muted); }
+table.data .neg { color: var(--neg); }
+table.data .dim { color: var(--faint); }
+table.data .portfolio td:first-child { font-weight: 600; }
+table.data .portfolio .dot { width: 9px; height: 9px; display: inline-block; vertical-align: 1px; margin-right: 8px; }
+table.data .w { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
+table.data .w i { display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--grid); position: relative; overflow: hidden; flex: none; }
+table.data .w i b { position: absolute; inset: 0 auto 0 0; background: var(--fg); border-radius: 3px; opacity: .75; }
 footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
 
 @media (max-width: 960px) {
@@ -238,8 +260,9 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
   </section>
 
   <details>
-    <summary>View the data as a table</summary>
-    <div class="table-wrap"><table id="table"></table></div>
+    <summary>View the data as a table <span class="hint" id="table-hint"></span></summary>
+    <p class="data-note" id="table-note"></p>
+    <div class="table-wrap"><table class="data" id="table"></table></div>
   </details>
 
   <footer id="foot"></footer>
@@ -447,10 +470,30 @@ function summary() {
   $("uni-label").textContent = `Frontier of all ${D.universe_size} in the universe`;
   $("foot").textContent = `Returns and covariances estimated from the last ${D.months} months of dividend-adjusted monthly prices; long only; risk-free rate ${pct(D.rf)}${D.has_rf ? " (3-month U.S. Treasury bill)" : " (no rate data yet: 0 is used)"}. The frontier leans heavily on past returns: use it to compare risk and reward, not to set weights. For educational purposes only; not investment advice.`;
   const mi = maxIdx();
-  const port = [["Equal-weighted list", D.equal], ["Minimum variance", D.curve[0]], ["Maximum Sharpe", D.curve[mi]], ["Global market (ACWX)", D.market]];
-  $("table").innerHTML = `<thead><tr><th>Ticker</th><th>Name</th><th>Exp. return</th><th>Volatility</th><th>Sharpe</th><th>Min. variance weight</th><th>Max. Sharpe weight</th></tr></thead><tbody>` +
-    D.symbols.map((s, i) => `<tr><td>${s}</td><td>${DATA.names[s] || s}</td><td class="num">${sig(D.mu[i])}</td><td class="num">${pct(D.vol[i])}</td><td class="num">${fix2((D.mu[i] - D.rf) / D.vol[i])}</td><td class="num">${pct(D.curve[0].w[i])}</td><td class="num">${pct(D.curve[mi].w[i])}</td></tr>`).join("") +
-    port.map(([n, p]) => `<tr><td colspan="2"><strong>${n}</strong></td><td class="num">${sig(p.ret)}</td><td class="num">${pct(p.vol)}</td><td class="num">${fix2(sharpe(p))}</td><td></td><td></td></tr>`).join("") + `</tbody>`;
+  const port = [
+    ["Equal-weighted list", D.equal, '<span class="dot" style="border-radius:50%;background:var(--list)"></span>'],
+    ["Minimum variance", D.curve[0], '<span class="dot" style="border-radius:50%;background:var(--minvar)"></span>'],
+    ["Maximum Sharpe", D.curve[mi], '<span class="dot" style="border-radius:50%;border:2px solid var(--fg);box-sizing:border-box"></span>'],
+    ["Global market (ACWX)", D.market, '<span class="dot" style="border-radius:50%;background:var(--market)"></span>'],
+  ];
+  const signed = (x) => `<span class="${x < 0 ? "neg" : ""}">${sig(x)}</span>`;
+  const ratio = (x) => `<span class="${x < 0 ? "neg" : ""}">${fix2(x)}</span>`;
+  const weight = (w) => w < 0.0005 ? '<span class="dim">—</span>'
+    : `<span class="w">${(w * 100).toFixed(1)}%<i><b style="width:${(w * 100).toFixed(1)}%"></b></i></span>`;
+  $("table-hint").textContent = `${D.symbols.length} stocks · ${D.months} months`;
+  $("table-note").textContent = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe ratios use a risk-free rate of ${pct(D.rf)}.`;
+  $("table").innerHTML =
+    `<thead><tr><th>Ticker</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th>` +
+    `<th class="r">Min. variance weight</th><th class="r">Max. Sharpe weight</th></tr></thead><tbody>` +
+    `<tr class="group"><td colspan="7">Stocks on the list</td></tr>` +
+    D.symbols.map((s, i) => `<tr><td class="tick">${s}</td><td class="name">${DATA.names[s] || s}</td>` +
+      `<td class="r">${signed(D.mu[i])}</td><td class="r">${pct(D.vol[i])}</td><td class="r">${ratio((D.mu[i] - D.rf) / D.vol[i])}</td>` +
+      `<td class="r">${weight(D.curve[0].w[i])}</td><td class="r">${weight(D.curve[mi].w[i])}</td></tr>`).join("") +
+    `<tr class="group"><td colspan="7">Reference portfolios</td></tr>` +
+    port.map(([n, p, dot]) => `<tr class="portfolio"><td colspan="2">${dot}${n}</td>` +
+      `<td class="r">${signed(p.ret)}</td><td class="r">${pct(p.vol)}</td><td class="r">${ratio(sharpe(p))}</td>` +
+      `<td class="r"><span class="dim">—</span></td><td class="r"><span class="dim">—</span></td></tr>`).join("") +
+    `</tbody>`;
 }
 
 /* ---------- interaction ---------- */
