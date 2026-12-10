@@ -6,7 +6,7 @@ A monthly list of the 10 stocks and ETFs that have behaved best against the glob
 
 **Authors:** L. Vargas, D. Jaime, José C. Jaime and J. Vargas.
 
-**Site:** https://luisfalva.github.io/rankmean/ · **Methodology:** [METHODOLOGY.md](documentation/METHODOLOGY.md) · **Architecture:** [ARCHITECTURE.md](documentation/ARCHITECTURE.md)
+**Site:** https://luisfalva.github.io/rankmean/ · **New here?** [How to read rankmean](documentation/GUIDE.md) · **Methodology:** [METHODOLOGY.md](documentation/METHODOLOGY.md) · **Architecture:** [ARCHITECTURE.md](documentation/ARCHITECTURE.md)
 
 ## How the list is built
 
@@ -47,7 +47,7 @@ The full specification, with every formula and the function that implements it, 
 | `tools/check_append_only.py` | CI check that the published record is append-only |
 | `tests/` | Test suite |
 | `track/` | Published lists, manifests and images (the public record) |
-| `documentation/` | Methodology, architecture, data, operations and validation |
+| `documentation/` | Reader's guide, methodology, architecture, data, operations and validation |
 | `docs/` | Generated GitHub Pages site (do not edit by hand) |
 
 ## Running it
