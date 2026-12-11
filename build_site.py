@@ -138,6 +138,7 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .share-row p { margin: 0 0 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
 .btn { display: inline-block; font: 600 13.5px var(--body); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 8px 16px; text-decoration: none; }
 .btn:hover { opacity: .88; }
+.table-note { font-size: 13px; color: var(--muted); max-width: 92ch; margin-top: 10px; }
 .btn.ghost { color: var(--fg); background: transparent; border: 1px solid var(--line); margin-left: 6px; }
 figure.frontier { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
 figure.frontier figcaption { color: var(--muted); font-size: 13px; }
@@ -342,6 +343,16 @@ def render_month(path):
     return '<div class="body-md">{}</div>'.format(html)
 
 
+def capture_note(sym, up, down):
+    """One line under every capture table, read with the first name on the list as the example."""
+    sym = html_lib.escape(sym)
+    return ('<p class="table-note"><strong>How to read it.</strong> Up capture {u:.2f} means {s} has typically risen about '
+            '{u:.2f}% when the market rose 1%; down capture {d:.2f}, that it has typically fallen about {d:.2f}% when the '
+            'market fell 1%. Higher up capture keeps up in rises; lower down capture protects in falls, and a negative '
+            'value means it tended to rise while the market fell. Medians of past months only, not a forecast.</p>'
+            .format(s=sym, u=up, d=down))
+
+
 def reproducibility(slug):
     """Audit card from track/YYYY-MM.json: code commit, data fingerprint, regime and capture values."""
     path = "track/{}.json".format(slug)
@@ -360,7 +371,9 @@ def reproducibility(slug):
 <p>{xcheck}</p>
 <p>The benchmark returned {bret} in the month to {asof}, a <strong>{regime}</strong> month, so the universe was ranked by {by}. {n} stocks were eligible.</p>
 <div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
+{note}
 <p>{report}<a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
+        note=capture_note(m["picks"][0]["symbol"], m["picks"][0]["up_capture"], m["picks"][0]["down_capture"]),
         report='<a href="track/{0}.pdf">Report (PDF)</a> · '.format(slug) if os.path.exists("track/{}.pdf".format(slug)) else "",
         gen=esc(m["generated_at"].replace("T", " ").replace("+00:00", " UTC")), code=code, sha=esc(m["data"]["prices_sha256"]),
         first=esc(m["data"]["first_month"]), last=esc(m["data"]["last_month"]), rf=esc(m["data"]["risk_free_rate"]),
@@ -668,8 +681,10 @@ run on today's data, would have chosen at the close of {asof}. Published lists a
 <div class="body-md"><p>The market {moved} in the month to {asof}, so the universe was ranked by {by}.</p>
 <div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
+{note}
 <h2>{month} result</h2>{result}
 <p><a href="methodology.html">How the list is built</a> · <a href="index.html#archive">Back to the archive</a></p></div>""".format(
+        note=capture_note(e["picks"][0]["symbol"], e["picks"][0]["up"], e["picks"][0]["down"]),
         asof=e["as_of"].strftime("%B %-d, %Y"), repo=REPO, month=month_name(e["slug"]), rows=rows, result=result,
         moved="rose" if e["regime"] == "up" else "fell",
         by="up capture (higher is better)" if e["regime"] == "up" else "down capture (lower is better)")
