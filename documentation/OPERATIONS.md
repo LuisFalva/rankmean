@@ -7,7 +7,7 @@ Everything runs on GitHub's servers through the [`update`](../.github/workflows/
 | When | What runs | Output |
 |---|---|---|
 | Every day | FRED risk-free rate and up to 25 Alpha Vantage series (the cross-check vendor, limited to 25 requests a day); on days 1-7 every series is refreshed, the benchmark and the current list first | Actions cache |
-| Days 1-7 of each month | Tiingo prices (about an hour: 50 at once, the rest when the hourly allowance renews); once they reach the previous month-end and Alpha Vantage confirms that month, `publish.py`, which only publishes by day 5 | `track/YYYY-MM.*` |
+| Days 1-7 of each month | Tiingo prices (about an hour: 50 at once, the rest when the hourly allowance renews); once they reach the previous month-end and Alpha Vantage confirms that month, `publish.py`, which only publishes by day 5 | `track/YYYY-MM.*`, including the PDF report (`report.py`, printed by headless Chrome; skipped with a warning if Chrome is missing) |
 | Mondays | `fetch_news.py` | `news/news.json` |
 | After any change | `build_site.py`, then a commit and a GitHub Pages build | `docs/` |
 

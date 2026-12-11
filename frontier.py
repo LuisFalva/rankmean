@@ -120,30 +120,34 @@ SVG_THEME = {"#010203": "var(--fg)", "#040506": "var(--muted)", "#070809": "var(
 
 
 def place_labels(fig, ax, items, avoid_points):
-    """Place each label at the first candidate offset that overlaps neither earlier labels nor
-    any marker. items: (text, x, y, style, candidates), in priority order; candidates are
-    (dx, dy, ha) offsets in points."""
+    """Place each label at the candidate offset that covers the least: earlier labels, then
+    weighted markers and curve points (avoid_points: x, y, weight). items: (text, x, y, style,
+    candidates), in priority order; candidates are (dx, dy, ha) offsets in points."""
     renderer = fig.canvas.get_renderer()
     to_px = ax.transData.transform
     pt = fig.dpi / 72
-    markers = [to_px((x, y)) for x, y in avoid_points]
+    markers = [(*to_px((x, y)), w) for x, y, w in avoid_points]
     placed = []
 
     def clashes(bb):
+        """How many earlier labels and markers or curve points this box would cover."""
         bb = bb.expanded(1.04, 1.15)
-        if any(bb.overlaps(o) for o in placed):
-            return True
-        return any(bb.x0 - 5 * pt <= mx <= bb.x1 + 5 * pt and bb.y0 - 5 * pt <= my <= bb.y1 + 5 * pt for mx, my in markers)
+        n = sum(bb.overlaps(o) for o in placed) * 100  # covering a label is worse than touching a line
+        n += sum(w for mx, my, w in markers if bb.x0 - 3 * pt <= mx <= bb.x1 + 3 * pt and bb.y0 - 3 * pt <= my <= bb.y1 + 3 * pt)
+        return n
 
     for text, x, y, style, candidates in items:
-        ann = None
+        best = None
         for dx, dy, ha in candidates:
-            if ann is not None:
-                ann.remove()
             ann = ax.annotate(text, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", **style)
-            bb = ann.get_window_extent(renderer)
-            if not clashes(bb):
+            n = clashes(ann.get_window_extent(renderer))
+            ann.remove()
+            if best is None or n < best[0]:
+                best = (n, dx, dy, ha)
+            if n == 0:
                 break
+        _, dx, dy, ha = best
+        ann = ax.annotate(text, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", **style)
         placed.append(ann.get_window_extent(renderer))
 
 
@@ -196,12 +200,23 @@ def draw(d, colors, title=None, footer=True, size=(7.2, 6.6)):
     right, left = [(9, -2, "left"), (-9, -2, "right"), (0, -12, "center"), (0, 12, "center")], \
         [(-9, -2, "right"), (9, -2, "left"), (0, -12, "center"), (0, 12, "center")]
     items = [("Maximum Sharpe", m["vol"] * 100, m["ret"] * 100, bold, right)]
-    items += [(label, p["vol"] * 100, p["ret"] * 100, bold, left if "ACWX" in label else right) for label, p, _ in points]
+    # The minimum-variance point sits on the curve's start: it chooses before the points beside it.
+    order = sorted(points, key=lambda t: {"Minimum variance": 0, "Global market (ACWX)": 1}.get(t[0], 2))
+    items += [(label, p["vol"] * 100, p["ret"] * 100, bold, left if label != "Global market (ACWX)" else right)
+              if label == "Minimum variance" else
+              (label, p["vol"] * 100, p["ret"] * 100, bold, left if "ACWX" in label else right) for label, p, _ in order]
     items.append(("Frontier of all {}".format(d["universe_size"]), ux[-1], uy[-1], small, [(-4, 8, "right"), (-4, -10, "right")]))
     stock_offsets = [(6, 0, "left"), (-6, 0, "right"), (0, 8, "center"), (0, -8, "center"), (6, 7, "left"), (6, -7, "left")]
+    right += [(12, -12, "left"), (12, 10, "left"), (-12, -12, "right")]
+    left += [(-12, -12, "right"), (-12, 10, "right"), (12, -12, "left")]
     items += [(sym, s_ * 100, r_ * 100, small, stock_offsets) for sym, s_, r_ in zip(d["symbols"], d["vol"], d["mu"])]
-    avoid = [(p["vol"] * 100, p["ret"] * 100) for _, p, _ in points] + [(m["vol"] * 100, m["ret"] * 100)]
-    avoid += [(s_ * 100, r_ * 100) for s_, r_ in zip(d["vol"], d["mu"])]
+    # (x, y, weight): markers matter most, then the list's frontier, then the dashed universe frontier.
+    avoid = [(p["vol"] * 100, p["ret"] * 100, 5) for _, p, _ in points] + [(m["vol"] * 100, m["ret"] * 100, 5)]
+    avoid += [(s_ * 100, r_ * 100, 5) for s_, r_ in zip(d["vol"], d["mu"])]
+    for (xs, ys), w in [(pc(d["curve"]), 1.0), ((ux, uy), 0.25)]:
+        fine = np.linspace(0, 1, 80)
+        t = np.linspace(0, 1, len(xs))
+        avoid += [(a, b, w) for a, b in zip(np.interp(fine, t, xs), np.interp(fine, t, ys))]
     place_labels(fig, ax, items, avoid)
     return fig, plt
 
@@ -219,7 +234,7 @@ def render_png(d, path, title="The efficient frontier of this month's list"):
     plt.close(fig)
 
 
-def render_svg(d, path):
+def render_svg(d, path, size=(7.2, 5.6)):
     """The chart for the site: no title or footer (the page has them), colors from the page's theme."""
     import io
     import re
@@ -227,7 +242,7 @@ def render_svg(d, path):
     keys = ["INK", "INK2", "RULE", "STOCK", "LIST", "MARKET", "MINVAR", "BG"]
     sentinels = ["#010203", "#040506", "#070809", "#0a0b0c", "#0d0e0f", "#101112", "#131415", "#161718"]
     with matplotlib.rc_context({"svg.fonttype": "none", "svg.hashsalt": "rankmean"}):
-        fig, plt = draw(d, dict(zip(keys, sentinels)), title=None, footer=False, size=(7.2, 5.6))
+        fig, plt = draw(d, dict(zip(keys, sentinels)), title=None, footer=False, size=size)
         buf = io.StringIO()
         fig.savefig(buf, format="svg", transparent=True)
         plt.close(fig)

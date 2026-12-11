@@ -2,7 +2,7 @@
 """
 Monthly publication: this month's top 10 and the real track record of the previous lists.
 
-    python publish.py            # writes track/YYYY-MM.md, .json, .png, -frontier.png and -frontier.svg, and appends to track/picks.csv
+    python publish.py            # writes track/YYYY-MM.md, .json, .pdf, .png, -frontier.png and -frontier.svg, and appends to track/picks.csv
     python publish.py --dry-run  # only prints the text and saves the images as muestra*.png
 
 - Uses Tiingo prices (prices.csv), cross-checked against Alpha Vantage; they must reach last month's close,
@@ -30,6 +30,7 @@ from brand import DISCLAIMER, month
 from fetch_data import SYMBOLS
 import capture_model
 import crosscheck
+import report
 import shadow
 from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
@@ -348,9 +349,15 @@ def main():
         return
     d["log"].assign(as_of=pd.to_datetime(d["log"]["as_of"]).dt.date).to_csv(PICKS, index=False)
     render_png(d, os.path.join(TRACK, "{}.png".format(d["holding"])))
-    json.dump(manifest(d), open(os.path.join(TRACK, "{}.json".format(d["holding"])), "w"), indent=1)
+    man = manifest(d)
+    json.dump(man, open(os.path.join(TRACK, "{}.json".format(d["holding"])), "w"), indent=1)
     frontier.render_png(d["frontier"], os.path.join(TRACK, "{}-frontier.png".format(d["holding"])))
     frontier.render_svg(d["frontier"], os.path.join(TRACK, "{}-frontier.svg".format(d["holding"])))
+    try:  # the two-page PDF report; a failure here never blocks the publication
+        report.render_pdf(json.loads(json.dumps(man, default=str)), d["hist"], d["frontier"], len(SYMBOLS) - 1,
+                          os.path.join(TRACK, "{}.pdf".format(d["holding"])))
+    except Exception as e:  # noqa: BLE001
+        print("report: PDF not written ({})".format(e))
     shadow.record(d["res"], d["as_of"])  # recorded, not published as a list (documentation/EXPERIMENTS.md)
     open(out, "w").write(text)
     print("published", out)

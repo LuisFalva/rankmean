@@ -138,6 +138,7 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .share-row p { margin: 0 0 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
 .btn { display: inline-block; font: 600 13.5px var(--body); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 8px 16px; text-decoration: none; }
 .btn:hover { opacity: .88; }
+.btn.ghost { color: var(--fg); background: transparent; border: 1px solid var(--line); margin-left: 6px; }
 figure.frontier { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
 figure.frontier figcaption { color: var(--muted); font-size: 13px; }
 svg.chart { display: block; width: 100%; max-width: 820px; height: auto; margin: 0 auto; }
@@ -359,7 +360,8 @@ def reproducibility(slug):
 <p>{xcheck}</p>
 <p>The benchmark returned {bret} in the month to {asof}, a <strong>{regime}</strong> month, so the universe was ranked by {by}. {n} stocks were eligible.</p>
 <div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p><a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
+<p>{report}<a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
+        report='<a href="track/{0}.pdf">Report (PDF)</a> · '.format(slug) if os.path.exists("track/{}.pdf".format(slug)) else "",
         gen=esc(m["generated_at"].replace("T", " ").replace("+00:00", " UTC")), code=code, sha=esc(m["data"]["prices_sha256"]),
         first=esc(m["data"]["first_month"]), last=esc(m["data"]["last_month"]), rf=esc(m["data"]["risk_free_rate"]),
         bret="{:+.2%}".format(m["signal"]["benchmark_return_in_as_of_month"]).replace("-", "−"), asof=esc(m["as_of"]), regime=esc(m["signal"]["regime"]),
@@ -820,8 +822,8 @@ def main():
     open(os.path.join(DOCS, ".nojekyll"), "w").close()
     for icon in glob.glob("assets/*"):
         shutil.copy(icon, DOCS)
-    for png in glob.glob("track/*.png"):
-        shutil.copy(png, os.path.join(DOCS, "track"))
+    for f in glob.glob("track/*.png") + glob.glob("track/*.pdf"):
+        shutil.copy(f, os.path.join(DOCS, "track"))
 
     has_frontier = os.path.exists(capture_model.PRICES)
     if has_frontier:
@@ -838,9 +840,11 @@ def main():
         m = months[-1]
         share = ('<section class="card share"><h2>Share this list</h2><div class="share-row">'
                  '<a href="track/{0}.png"><img src="track/{0}.png" alt="Summary card for the {1} list" width="1080" height="1350" loading="lazy"></a>'
-                 '<div><p>A ready-made image of this month\'s list, sized for Instagram and LinkedIn (1080 × 1350).</p>'
-                 '<a class="btn" href="track/{0}.png" download="rankmean-{0}.png">Download the image</a></div></div></section>'
-                 .format(m, month_name(m)))
+                 '<div><p>A ready-made image of this month\'s list, sized for Instagram and LinkedIn (1080 × 1350), '
+                 'and the two-page report with the list, the efficient frontier, the data behind them, sources and references.</p>'
+                 '<a class="btn" href="track/{0}.png" download="rankmean-{0}.png">Download the image</a>{2}</div></div></section>'
+                 .format(m, month_name(m), ' <a class="btn ghost" href="track/{0}.pdf" download="rankmean-{0}.pdf">Download the report (PDF)</a>'.format(m)
+                         if os.path.exists("track/{}.pdf".format(m)) else ""))
         body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + reproducibility(m) + share
     else:
         body = notice() + """<header class="head"><p class="eyebrow">rankmean · monthly list</p>

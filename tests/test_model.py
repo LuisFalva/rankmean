@@ -206,3 +206,45 @@ def test_style_tables_matches_frontier_format():
     html = style_tables(link_tickers('<table><tr><td style="text-align: right;">1</td><td>GSK</td><td>GSK</td></tr></table>'))
     assert '<table class="data">' in html and '<td class="r">1</td>' in html
     assert html.count('class="ticker"') == 1 and '<td class="name">GSK</td>' in html
+
+
+def report_fixture():
+    pt = lambda v, r: {"vol": v, "ret": r}
+    curve = [pt(0.12, 0.08), pt(0.14, 0.12), pt(0.18, 0.15)]
+    f = {"curve": curve, "universe_curve": [pt(0.11, 0.09), pt(0.2, 0.3)], "universe_size": 20,
+         "symbols": ["AAA", "BBB"], "vol": [0.2, 0.3], "mu": [0.1, 0.05], "equal": pt(0.15, 0.08),
+         "min_var": curve[0], "max_sharpe": curve[1], "market": pt(0.16, 0.07), "rf": 0.03, "has_rf": True,
+         "months": 60, "as_of": "2026-11-30"}
+    man = {"list": "2027-01", "as_of": "2026-12-31", "generated_at": "2027-01-02T03:04:05+00:00",
+           "code": {"commit": "abc123"}, "universe": {"eligible": 57},
+           "parameters": {"top_n": 10, "estimation_window_months": 24, "frontier_window_months": 60},
+           "signal": {"regime": "up", "benchmark_return_in_as_of_month": 0.012},
+           "data": {"first_month": "2008-04-30", "last_month": "2026-12-31", "prices_sha256": "f" * 64,
+                    "risk_free_rate": "FRED TB3MS", "cross_check": {"series_compared": 60, "series_without_secondary_data": 0,
+                    "series_flagged": [], "lowest_correlation": 1.0, "largest_typical_gap_pp": 0.0}},
+           "picks": [{"rank": i, "symbol": "S{}".format(i), "name": "Name {}".format(i), "up_capture": 1.1, "down_capture": 0.4}
+                     for i in range(1, 11)]}
+    return man, f
+
+
+def test_report_html_is_complete():
+    """The report holds the list, Figure 1, the provenance, the sources and the numbered references."""
+    import report
+    man, f = report_fixture()
+    page = report.build_html(man, pd.DataFrame(), f, 59)
+    for needed in ["The January 2027 list", "Figure 1.", "Data and reproducibility", "Sources", "References",
+                   "Markowitz", "f" * 64, "Up capture", "<svg", "Page \" counter(page)"]:
+        assert needed in page, needed
+    assert page.count('<td class="tick">') == 10
+
+
+def test_report_pdf_fits_two_pages(tmp_path):
+    """Printed by headless Chrome, the report never exceeds two pages, even with a year of history."""
+    import report
+    if not report.chrome():
+        pytest.skip("Chrome not available")
+    man, f = report_fixture()
+    hist = pd.DataFrame({"period": pd.period_range("2026-01", periods=14, freq="M"), "model": 0.01,
+                         "benchmark": -0.005, "universe": 0.002})
+    n = report.render_pdf(man, hist, f, 59, str(tmp_path / "r.pdf"))
+    assert 1 <= n <= report.MAX_PAGES
