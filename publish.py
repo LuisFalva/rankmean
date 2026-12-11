@@ -32,6 +32,7 @@ import capture_model
 import crosscheck
 import report
 import shadow
+import track
 from capture_model import backtest, load_prices, load_rf, sharpe, sortino, top_picks
 
 MIN_MONTHS_RATIOS = 12  # Sharpe and Sortino mean little with fewer months
@@ -66,6 +67,14 @@ def publication_window(holding, today):
 
 TRACK = "track"
 PICKS = os.path.join(TRACK, "picks.csv")
+PICK_COLUMNS = ["as_of", "rank", "column", "symbol", "published_at"]
+
+
+def now_utc():
+    """Publication time; a rehearsal pretends 02:30 UTC of its date, like the scheduled run."""
+    if REHEARSAL and os.environ.get("RANKMEAN_TODAY"):
+        return dt.datetime.fromisoformat(os.environ["RANKMEAN_TODAY"] + "T02:30:00+00:00")
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 METHOD = ("Each month the universe is ranked by up capture if the prior month rose, or by down capture if it fell "
           "(expanding medians, using past data only). Returns run month-end to month-end, equal-weighted, "
           "dividends included, before transaction costs.")
@@ -125,30 +134,30 @@ def build():
     if check and "--dry-run" not in sys.argv:
         sys.exit("Not published: the second price vendor does not confirm the data yet.\n- " + "\n- ".join(check))
 
-    log = pd.read_csv(PICKS, parse_dates=["as_of"]) if os.path.exists(PICKS) else pd.DataFrame(columns=["as_of", "rank", "column", "symbol"])
+    log = pd.read_csv(PICKS, parse_dates=["as_of"]) if os.path.exists(PICKS) else pd.DataFrame(columns=PICK_COLUMNS)
     if (log["as_of"] == as_of).any():
         published = list(log.loc[log["as_of"] == as_of].sort_values("rank")["column"])
         if published != picks:
             sys.exit("The {} list was already published and differs from the current one; the record is never rewritten.".format(holding))
     else:
-        new = pd.DataFrame({"as_of": as_of, "rank": range(1, len(picks) + 1), "column": picks, "symbol": [SYMBOLS[c] for c in picks]})
+        published_at = now_utc().isoformat(timespec="seconds")  # the follower's clock starts here (track.py)
+        new = pd.DataFrame({"as_of": as_of, "rank": range(1, len(picks) + 1), "column": picks,
+                            "symbol": [SYMBOLS[c] for c in picks], "published_at": published_at})
         log = pd.concat([log, new], ignore_index=True)
 
-    # Real track record: each published list against the following month.
-    stocks, bmk = res["stocks"], res["bmk"]
-    rf, _ = load_rf(stocks.index)
-    rows = []
-    for a, g in log.groupby("as_of"):
-        nxt = stocks.index[stocks.index > a]
-        if len(nxt) == 0 or (nxt[0].to_period("M") != pd.Timestamp(a).to_period("M") + 1):
-            continue  # the month has not ended yet
-        m = nxt[0]
-        rows.append({"period": m.to_period("M"), "model": stocks.loc[m, list(g["column"])].mean(),
-                     "benchmark": bmk.loc[m], "universe": stocks.loc[m].mean(), "rf": rf.loc[m]})
+    # Real track record: each list from the first close after its publication to the first close
+    # after the next one (track.py); the previous list's last day is still provisional here.
+    stocks = res["stocks"]
+    daily = track.load_daily()
+    if daily is None and "--dry-run" not in sys.argv:
+        sys.exit("{} is missing: run fetch_data.py (Tiingo daily prices).".format(track.DAILY_OUT))
+    months = pd.date_range(stocks.index[0], stocks.index[-1] + pd.offsets.MonthEnd(2), freq="BME")
+    rf, _ = load_rf(months)
+    hist = track.record(log, daily, rf)
     return {
         "as_of": as_of, "holding": holding, "log": log, "n_universe": stocks.shape[1],
         "picks": [(SYMBOLS[c], NAMES.get(SYMBOLS[c], SYMBOLS[c])) for c in picks],
-        "hist": pd.DataFrame(rows, columns=["period", "model", "benchmark", "universe", "rf"]),
+        "hist": hist,
         "frontier": frontier.compute(res),
         "res": res,
         "columns": picks,
@@ -180,7 +189,10 @@ def manifest(d):
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "code": {"commit": commit, "uncommitted_changes": bool(git("status", "--porcelain", "--", "*.py")),
                  "url": "{}/tree/{}".format(REPO_URL, commit) if commit else None},
+        "published_at": str(d["log"].loc[d["log"]["as_of"] == as_of, "published_at"].iloc[0]),
+        "measurement": "track record from the first U.S. close after publication to the first close after the next list (track.py)",
         "data": {"source": "Tiingo end-of-day prices, dividend- and split-adjusted, month-end",
+                 "daily_prices_sha256": hashlib.sha256(open(track.DAILY_OUT, "rb").read()).hexdigest() if os.path.exists(track.DAILY_OUT) else None,
                  "prices_sha256": hashlib.sha256(prices).hexdigest(),
                  "first_month": str(res["stocks"].index[0].date()), "last_month": str(res["stocks"].index[-1].date()),
                  "risk_free_rate": "FRED TB3MS (3-month U.S. Treasury bill)" if load_rf(res["stocks"].index)[1] else "not available (0 used)",
@@ -198,12 +210,16 @@ def manifest(d):
     }
 
 
+RECORD_KEYS = ["model", "universe", "acwi", "benchmark"]  # the universe first: the fair comparison
+RECORD_LABELS = {"model": "Published list", "universe": "Universe, equal-weighted", "acwi": "ACWI", "benchmark": "ACWX"}
+
+
 def ratios_of(hist, fn):
     """Sharpe or Sortino of each column against the 3-month Treasury rate; empty with a short record."""
     if len(hist) < MIN_MONTHS_RATIOS:
         return []
     rf = pd.Series(hist["rf"].values)
-    return ["{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in ["model", "benchmark", "universe"]]
+    return ["{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in RECORD_KEYS]
 
 
 def as_of_text(ts):
@@ -218,26 +234,9 @@ def render_md(d):
              "| # | Ticker | Name |", "|---:|---|---|"]
     lines += ["| {} | {} | {} |".format(i, s, n) for i, (s, n) in enumerate(d["picks"], 1)]
     lines.append("")
-    if hist.empty:
-        lines += ["This is the first published list; the track record begins next month.", ""]
-    else:
-        last = hist.iloc[-1]
-        lines += ["## {} in review".format(month(last["period"])), "",
-                  "Published list **{}** · Global market (ACWX) **{}** · All {} equal-weighted **{}**".format(
-                      pct(last["model"]), pct(last["benchmark"]), d["n_universe"], pct(last["universe"])), "",
-                  "## Track record since the first list", "",
-                  "| Month | Published list | ACWX | Universe |", "|---|---:|---:|---:|"]
-        lines += ["| {} | {} | {} | {} |".format(month(r["period"]), pct(r["model"]), pct(r["benchmark"]), pct(r["universe"]))
-                  for _, r in hist.iterrows()]
-        acc = (1 + hist[["model", "benchmark", "universe"]]).prod() - 1
-        lines.append("| **Cumulative** | **{}** | **{}** | **{}** |".format(pct(acc["model"]), pct(acc["benchmark"]), pct(acc["universe"])))
-        for name, fn in [("Sharpe", sharpe), ("Sortino", sortino)]:
-            ratios = ratios_of(hist, fn)
-            if ratios:
-                lines.append("| {} (annualized) | {} | {} | {} |".format(name, *ratios))
-        lines.append("")
-        if len(hist) < MIN_MONTHS_RATIOS:
-            lines += ["Sharpe and Sortino ratios are reported once the record reaches {} months.".format(MIN_MONTHS_RATIOS), ""]
+    lines += ["Results are measured as a follower could have earned them: from the first U.S. close after this list is "
+              "published to the first close after the next one, against the {} names of the universe at equal weights, "
+              "ACWI and ACWX over the same days. The track record on the site updates every day.".format(d["n_universe"]), ""]
     f = d["frontier"]
     sh = {k: frontier.sharpe_of(f[k], f["rf"]) for k in ["equal", "max_sharpe", "market"]}
     lines += ["## The efficient frontier", "",

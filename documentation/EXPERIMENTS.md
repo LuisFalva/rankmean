@@ -5,6 +5,9 @@ Ideas tested against the published method and not adopted (or not yet), with eno
 | Date | Experiment | Verdict | Script |
 |---|---|---|---|
 | 2026-12-10 | [Multi-asset universe](#multi-asset-universe) | Rejected | [`experiments/multiasset.py`](../experiments/multiasset.py) |
+| Planned | Standard capture definition (compounded returns in rising and falling months) | Not run yet | |
+| Planned | Trailing instead of expanding capture window | Not run yet | |
+| Planned | A held security that stops trading counted as a loss | Not run yet | |
 | 2026-12-10 | [Markov regime blend](#markov-regime-blend) | Not adopted; recorded as a shadow list from January 2027 | [`experiments/markov.py`](../experiments/markov.py), [`shadow.py`](../shadow.py) |
 
 ## Multi-asset universe

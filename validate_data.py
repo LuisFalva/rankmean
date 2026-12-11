@@ -4,7 +4,7 @@ Compares vendor prices with Bloomberg's over the months they share, series by
 series, using monthly returns. Needs a local copy of the original study data
 (data.xlsx, licensed, not distributed with the repository).
 
-    python validate_data.py                       # Tiingo (cache/tiingo/)
+    python validate_data.py                       # Tiingo (cache/tiingo_daily/)
     python validate_data.py --source alphavantage # Alpha Vantage (cache/alphavantage/)
 
 Bloomberg holds price-only data while the vendors are dividend-adjusted, so in
@@ -19,7 +19,7 @@ import sys
 
 import pandas as pd
 
-from fetch_data import CACHE, SYMBOLS, monthly
+from fetch_data import CACHE, FOLDER, SYMBOLS, monthly
 
 
 def main():
@@ -29,7 +29,7 @@ def main():
     bbg.index = bbg.index.to_period("M")
     rows = []
     for col, sym in SYMBOLS.items():
-        path = os.path.join(CACHE, source, sym + ".csv")
+        path = os.path.join(CACHE, FOLDER[source], sym + ".csv")
         if col not in bbg or not os.path.exists(path) or not os.path.getsize(path):
             continue
         vendor = monthly(open(path).read())

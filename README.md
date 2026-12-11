@@ -40,6 +40,8 @@ The full specification, with every formula and the function that implements it, 
 | `fetch_data.py` | Downloads and caches prices from Tiingo (primary) and Alpha Vantage (cross-check), and the risk-free rate from FRED |
 | `crosscheck.py` | Compares the two price vendors series by series |
 | `report.py` | The two-page PDF report of each published list (list, efficient frontier, data, sources, references) |
+| `track.py` | The published track record, from the first close after each publication to the first close after the next |
+| `significance.py` | Paired t-statistics, Sharpe standard errors and the deflated Sharpe ratio (Table 3 of the paper) |
 | `shadow.py` | Records and reviews the shadow list (Markov regime blend), not published as a list |
 | `publish.py` | Monthly publication: list, track record, social card, frontier chart and reproducibility manifest |
 | `frontier.py`, `frontier_viz.py` | Efficient frontier (static chart and interactive page) |

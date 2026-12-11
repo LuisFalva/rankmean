@@ -2,6 +2,16 @@
 
 All changes that affect how lists are computed or published. Dates are when the change reached `master`.
 
+## 2026-12-11
+
+Changes after an external review, before the first published list.
+
+- **Changed:** the published record is measured from the first U.S. close after each list's publication to the first close after the next (`track.py`), against the universe at equal weights, ACWI and ACWX over the same days. `track/picks.csv` records `published_at`. Tiingo is fetched daily (`prices_daily.csv`).
+- **Added:** ACWI as a second benchmark; the universe at equal weights is presented as the fair comparison.
+- **Added:** Table 3 of the methodology, recomputed on every build: paired t-statistics against the universe, ACWI and ACWX, the Sharpe standard error and the deflated Sharpe ratio (`significance.py`).
+- **Changed:** the efficient frontier page says plainly that every optimized result is in hindsight (DeMiguel, Garlappi and Uppal, 2009), the capital market line stops at the maximum-Sharpe mix, and every number is published as `frontier-data.json` and in the page's HTML.
+- **Changed:** the methodology declares the non-standard capture definition, reports the test of the regime switch against single-capture rankings, and adds a statistical-power limitation. The home page states that the list is an educational tool, not an investment signal.
+
 ## 2026-12-10
 
 - **Added:** a two-page PDF report for each published list (`track/YYYY-MM.pdf`, `report.py`), linked from the site: the list with its captures, the efficient frontier, track record, method, data and reproducibility, sources and references.

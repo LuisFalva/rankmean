@@ -5,6 +5,8 @@
 | Data | Source | Notes |
 |---|---|---|
 | Monthly prices (primary) | Tiingo end-of-day prices, resampled to month-end | Adjusted for dividends and splits. Builds `prices.csv`, the table the model uses. |
+| Daily prices (primary) | Tiingo end-of-day, adjusted, in `cache/tiingo_daily/` | Month-end closes for the model (`prices.csv`) and daily closes to measure each published list from its publication day (`prices_daily.csv`). |
+| Second benchmark | Tiingo, ACWI (`benchmarks.csv`) | The global market including the U.S., for comparison only; not part of the universe. |
 | Monthly prices (cross-check) | Alpha Vantage `TIME_SERIES_MONTHLY_ADJUSTED` | Independent vendor, used only to verify Tiingo series by series (`crosscheck.py`). |
 | Risk-free rate | FRED series TB3MS (Federal Reserve Bank of St. Louis) | 3-month Treasury bill, monthly average, annual percentage converted to a monthly rate. |
 | Original study | Bloomberg, 2007-2020, price only | Defined the universe and is the reference for `validate_data.py`. Licensed data: kept privately by the author, not distributed. |

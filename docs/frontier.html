@@ -52,6 +52,8 @@ header { display: grid; gap: 10px; max-width: 70ch; }
 .eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .lede { margin: 0; color: var(--muted); font-size: 16px; }
+.hindsight { margin: 0; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); max-width: none; }
+.hindsight strong { color: var(--fg); }
 .howto { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; color: var(--fg); text-decoration: none;
   border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 6px; background: var(--surface); }
 .howto span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--fg); color: var(--bg); font: 700 11.5px var(--body); }
@@ -228,14 +230,16 @@ a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(
 </script>
   <header>
     <p class="eyebrow">rankmean · <span id="asof"></span></p>
-    <h1>How far is the list from its best possible mix?</h1>
-    <p class="lede">Every dot in the cloud is a different way to split money across the <span id="n-list"></span> stocks on this month's list. The solid line is the efficient frontier: for each level of risk, the highest expected return those stocks can offer.</p>
+    <h1>Risk and return of this month's list</h1>
+    <p class="lede">Every dot in the cloud is a different way to split money across the <span id="n-list"></span> stocks on this month's list. The solid line is the efficient frontier: for each level of risk, the highest return those stocks would have offered over the period shown.</p>
     <a class="howto" href="https://github.com/LuisFalva/rankmean/blob/master/documentation/GUIDE.md#the-efficient-frontier-the-calculator" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">?</span>How to use this?</a>
   </header>
 
+  <p class="hindsight"><strong>Read this first.</strong> Everything optimized on this page (the frontier, the maximum-Sharpe mix and the universe frontier) is computed with hindsight from past returns, so it always looks better than equal weights here. That gap is mostly estimation error, not money left on the table: out of sample, equal weights are hard to beat (DeMiguel, Garlappi and Uppal, 2009), which is why the list is held at equal weights. The capital market line stops at the maximum-Sharpe mix, because going further would mean borrowing.</p>
+
   <section class="refs" aria-label="Reference portfolios">
     <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--list)"></span>Equal-weighted list</div><div class="ref-value num" id="ref-equal"></div><div class="ref-sub num" id="ref-equal-sub"></div></div>
-    <div class="ref"><div class="ref-head"><span class="dot ring"></span>Maximum Sharpe (same stocks)</div><div class="ref-value num" id="ref-max"></div><div class="ref-sub num" id="ref-max-sub"></div></div>
+    <div class="ref"><div class="ref-head"><span class="dot ring"></span>Maximum Sharpe, in hindsight</div><div class="ref-value num" id="ref-max"></div><div class="ref-sub num" id="ref-max-sub"></div></div>
     <div class="ref"><div class="ref-head"><span class="dot" style="background:var(--market)"></span>Global market (ACWX)</div><div class="ref-value num" id="ref-market"></div><div class="ref-sub num" id="ref-market-sub"></div></div>
   </section>
 
@@ -243,7 +247,7 @@ a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(
     <span class="ctl-label">Estimated over</span>
     <div class="seg" role="group" aria-label="Estimation window" id="win"></div>
     <label class="toggle"><input type="checkbox" id="t-cloud" checked> Portfolio cloud</label>
-    <label class="toggle"><input type="checkbox" id="t-uni"> Universe frontier</label>
+    <label class="toggle"><input type="checkbox" id="t-uni"> Universe frontier (hindsight)</label>
     <label class="toggle"><input type="checkbox" id="t-cml" checked> Capital market line</label>
   </div>
 
@@ -293,7 +297,7 @@ a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(
   <details>
     <summary>View the data as a table <span class="hint" id="table-hint"></span></summary>
     <p class="data-note" id="table-note"></p>
-    <div class="table-wrap"><table class="data" id="table"></table></div>
+    <div class="table-wrap"><table class="data" id="table"><thead><tr><th>Stock</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th><th class="r">Sortino</th><th class="r">Min. variance weight</th><th class="r">Max. Sharpe weight</th></tr></thead><tbody><tr><td class="tick">NTES</td><td class="name">NetEase</td><td class="r">+7.7%</td><td class="r">34.9%</td><td class="r">0.11</td><td class="r">0.17</td><td class="r">9.3%</td><td class="r">—</td></tr><tr><td class="tick">GLD</td><td class="name">SPDR Gold Shares</td><td class="r">+15.6%</td><td class="r">17.9%</td><td class="r">0.66</td><td class="r">1.10</td><td class="r">34.9%</td><td class="r">45.8%</td></tr><tr><td class="tick">CHKP</td><td class="name">Check Point Software</td><td class="r">+12.3%</td><td class="r">28.2%</td><td class="r">0.30</td><td class="r">0.47</td><td class="r">9.8%</td><td class="r">5.9%</td></tr><tr><td class="tick">GSK</td><td class="name">GSK</td><td class="r">+7.1%</td><td class="r">25.0%</td><td class="r">0.13</td><td class="r">0.17</td><td class="r">2.7%</td><td class="r">—</td></tr><tr><td class="tick">NVS</td><td class="name">Novartis</td><td class="r">+18.6%</td><td class="r">20.5%</td><td class="r">0.72</td><td class="r">1.26</td><td class="r">—</td><td class="r">43.3%</td></tr><tr><td class="tick">NVO</td><td class="name">Novo Nordisk</td><td class="r">+4.6%</td><td class="r">37.2%</td><td class="r">0.02</td><td class="r">0.03</td><td class="r">4.3%</td><td class="r">—</td></tr><tr><td class="tick">AZN</td><td class="name">AstraZeneca</td><td class="r">+14.9%</td><td class="r">22.4%</td><td class="r">0.50</td><td class="r">0.87</td><td class="r">21.6%</td><td class="r">5.0%</td></tr><tr><td class="tick">ACN</td><td class="name">Accenture</td><td class="r">+1.5%</td><td class="r">39.7%</td><td class="r">-0.06</td><td class="r">-0.09</td><td class="r">—</td><td class="r">—</td></tr><tr><td class="tick">DEO</td><td class="name">Diageo</td><td class="r">−8.6%</td><td class="r">23.6%</td><td class="r">-0.53</td><td class="r">-0.68</td><td class="r">10.7%</td><td class="r">—</td></tr><tr><td class="tick">TM</td><td class="name">Toyota</td><td class="r">+9.4%</td><td class="r">25.9%</td><td class="r">0.22</td><td class="r">0.34</td><td class="r">6.6%</td><td class="r">—</td></tr></tbody></table></div>
     <div class="table-wrap"><table class="data ref-table" id="table-ref"></table></div>
   </details>
 
@@ -416,10 +420,11 @@ function draw() {
     });
     s.push(`<path d="${path(D.universe_curve)}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"></path>`);
   }
-  // Capital market line: from (0, rf) through maximum Sharpe.
+  // Capital market line: from (0, rf) to the maximum-Sharpe mix. It stops there: beyond it a
+  // long-only investor would have to borrow at the risk-free rate.
   if (state.cml) {
-    const p = D.curve[maxIdx()], slope = (p.ret - D.rf) / p.vol;
-    s.push(`<line x1="${sx(0)}" y1="${sy(D.rf)}" x2="${sx(e.x1)}" y2="${sy(D.rf + slope * e.x1)}" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3.5"></line>`);
+    const p = D.curve[maxIdx()];
+    s.push(`<line x1="${sx(0)}" y1="${sy(D.rf)}" x2="${sx(p.vol)}" y2="${sy(p.ret)}" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="1.5 3.5"></line>`);
   }
   // List frontier.
   s.push(`<path d="${path(D.curve)}" fill="none" stroke="var(--fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>`);
@@ -502,7 +507,7 @@ function summary() {
   $("n-list").textContent = D.symbols.length;
   const set = (id, p) => { $(id).innerHTML = `${fix2(sharpe(p))}<small>Sharpe</small>`; $(id + "-sub").textContent = `${sig(p.ret)} a year · volatility ${pct(p.vol)} · Sortino ${fix2(p.sortino)}`; };
   set("ref-equal", D.equal); set("ref-max", D.curve[maxIdx()]); set("ref-market", D.market);
-  $("uni-label").textContent = `Frontier of all ${D.universe_size} in the universe`;
+  $("uni-label").textContent = `Frontier of all ${D.universe_size} in the universe, in hindsight`;
   $("foot").textContent = `Returns and covariances estimated from the last ${D.months} months of dividend-adjusted monthly prices; long only; risk-free rate ${pct(D.rf)}${D.has_rf ? " (3-month U.S. Treasury bill)" : " (no rate data yet: 0 is used)"}. The frontier leans heavily on past returns: use it to compare risk and reward, not to set weights. For educational purposes only; not investment advice.`;
   const mi = maxIdx();
   const port = [
@@ -516,7 +521,7 @@ function summary() {
   const weight = (w) => w < 0.0005 ? '<span class="dim">—</span>'
     : `<span class="w">${(w * 100).toFixed(1)}%<i><b style="width:${(w * 100).toFixed(1)}%"></b></i></span>`;
   $("table-hint").textContent = `${D.symbols.length} stocks · ${D.months} months`;
-  $("table-note").textContent = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe and Sortino ratios use a risk-free rate of ${pct(D.rf)}; Sortino only counts the months below it.`;
+  $("table-note").innerHTML = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe and Sortino ratios use a risk-free rate of ${pct(D.rf)}; Sortino only counts the months below it. Every number on this page, for every window: <a href="frontier-data.json">frontier-data.json</a>.`;
   $("table").innerHTML =
     `<thead><tr><th>Stock</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th><th class="r">Sortino</th>` +
     `<th class="r">Min. variance weight</th><th class="r">Max. Sharpe weight</th></tr></thead><tbody>` +

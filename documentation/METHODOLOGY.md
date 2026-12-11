@@ -6,7 +6,7 @@
 
 ## Abstract
 
-We describe a monthly selection rule that ranks a fixed universe of 59 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an *up capture* and a *down capture*, the medians of its return relative to the market in rising and in falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor.
+We describe a monthly selection rule that ranks a fixed universe of 59 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an *up capture* and a *down capture*, the medians of its return relative to the market in rising and in falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision, and the published record is measured from the first market close after each list is published. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor. In the backtest the list beats its own universe at equal weights by about 3 percentage points a year, an advantage not yet distinguishable from chance; the method is offered as a transparent, reproducible educational tool, not as an investment signal.
 
 *Keywords:* capture ratios, portfolio selection, efficient frontier, reproducibility.
 
@@ -50,6 +50,8 @@ $$
 
 Months with $b_s = 0$ enter neither set, since the ratio is undefined. The median is used instead of the mean because a month with a very small benchmark move makes $q$ arbitrarily large; the median is insensitive to such outliers, while a mean would be dominated by them.
 
+This is not the industry-standard definition. The usual capture ratio [1] divides the security's compounded return over the benchmark's rising (or falling) months by the benchmark's compounded return over the same months, typically over a fixed trailing window. Eq. (3) is a robust, rank-oriented variant: it resists months with tiny benchmark moves, but it uses an expanding window, so a month in 2010 weighs as much as a month in 2026. The standard definition and a trailing window are documented alternatives (see [EXPERIMENTS.md](EXPERIMENTS.md)).
+
 ## 4. Ranking and selection
 
 A security is eligible at month $t$ only if it has a return in that month, $\mathcal{E}_t = \{\, i : r_{i,t} \text{ observed} \,\}$. A security that stops trading therefore leaves the ranking, even though its medians remain defined. The ranking score depends on the regime of month $t$:
@@ -65,6 +67,8 @@ S_{i,t} =
 $$
 
 The list for month $t+1$ is the set $\mathcal{P}_{t+1}$ of the $N = 10$ eligible securities with the highest scores. Ties are broken by a fixed column order. Because $S_{i,t}$ depends only on returns up to month $t$, the list is fully determined at the close of month $t$.
+
+Eq. (4) implicitly bets that the market's direction persists from one month to the next, and that persistence is weak: over 2008–2026 the benchmark rose in 57% of months, rose after a rising month 61% of the time and fell after a falling month only 48% of the time, so last month's direction matched the next month's 56% of the time. The switch was therefore tested in isolation, against ranking always by up capture, always by down capture and by blends of both. Over 2010–2026, net of costs, the switch has a Sharpe ratio of 0.78 against 0.67 (always up capture) and 0.61 (always down capture): it adds value, but more as defensive diversification in falling months than as a forecast. A blend weighted by Markov transition probabilities did better (0.86) with a third of the turnover, but not significantly (t = 0.90); it is recorded as a shadow list from January 2027 rather than adopted (see [EXPERIMENTS.md](EXPERIMENTS.md)).
 
 ## 5. Portfolio returns and costs
 
@@ -82,7 +86,7 @@ R^{\text{net}}_{t+1} = R_{t+1} - 2\, \tau_{t}\, c .
 \tag{6}
 $$
 
-Two references are reported alongside: the benchmark $b_t$, and the equal-weighted average of all eligible securities, $R^{U}_{t}$. The second isolates the contribution of the ranking from that of the universe chosen.
+Three references are reported alongside. The equal-weighted average of all eligible securities, $R^{U}_{t}$, is the fair comparison: it holds the same securities without the ranking, so the difference isolates the ranking's contribution from that of the universe chosen. ACWI, the global equity market, and ACWX, the market outside the United States, complete the picture; most of the universe consists of non-U.S. companies and country funds listed in the U.S., which is why ACWX is the signal's benchmark, but neither index is a like-for-like comparison.
 
 ## 6. Performance measures
 
@@ -103,6 +107,8 @@ Here $\hat{\sigma}$ is the sample standard deviation. The Sortino downside devia
 
 <!-- RESULTS -->
 
+The backtest is strong in absolute terms, with a net Sharpe ratio well above zero even after deflating for the variants tried [8]. The advantage that matters, over the same universe at equal weights, is about 3 percentage points a year with a t-statistic near 1.5 (Table 3): with 17 years of monthly data the standard error of a Sharpe ratio is close to 0.3 [10], so a gap of 0.2 between two Sharpe ratios is within the noise. The comparison with ACWX looks significant mainly because ACWX lagged the universe over the period. Only the published record, accumulated over several years, can settle whether the ranking adds value.
+
 ## 7. Efficient frontier
 
 For comparison only, the long-only efficient frontier [4] of the current list is estimated over a trailing window of $T = 60$ months (36 and 120 on the interactive page), with annualized mean returns $\mu$ and covariance $\Sigma$. For each target return $m$:
@@ -114,13 +120,15 @@ $$
 \tag{7}
 $$
 
-The maximum-Sharpe portfolio is the frontier point that maximizes $(\mu^{\top} w - r^{f}) / \sqrt{w^{\top} \Sigma\, w}$; the line from $r^{f}$ through it is the capital market line [5]. Mean returns estimated from a few years of data are noisy, which makes optimized weights unstable; the frontier is shown to compare risk and reward, and the published list is always equal-weighted.
+The maximum-Sharpe portfolio is the frontier point that maximizes $(\mu^{\top} w - r^{f}) / \sqrt{w^{\top} \Sigma\, w}$; the line from $r^{f}$ through it is the capital market line [5]. Every point of the frontier, the maximum-Sharpe portfolio and the frontier of the whole universe are estimated in-sample, so they always dominate equal weights over the window shown. The gap is mostly estimation error rather than forgone return: out of sample, the equal-weighted portfolio is rarely beaten by mean-variance optimization [9]. The frontier is therefore shown only to compare risk and reward; the published list is always equal-weighted. The capital market line is drawn only up to the maximum-Sharpe portfolio, since points beyond it require borrowing, which a long-only investor does not do.
 
 A research variant weights the same ten names to minimize variance, using only the covariance, shrunk halfway toward its diagonal [6], $\hat{\Sigma} = \tfrac{1}{2} S + \tfrac{1}{2} \operatorname{diag}(S)$, with weights capped at 25%.
 
 ## 8. Publication protocol
 
-Each list is published once, by the fifth day of its month, after prices reach the previous month-end (Figure 1). A list that could not be published by then is skipped rather than published late, since its returns are measured from the previous month-end close.
+Each list is published once, by the fifth day of its month, after prices reach the previous month-end (Figure 1). A list that could not be published by then is skipped rather than published late, since its signal would be stale.
+
+The published record measures what a reader could actually have earned. Each list is bought at the first U.S. close after it was published (a publication before 20:00 UTC counts that day's close) and held until the first close after the next list is published, using daily closes adjusted for dividends and splits. The universe at equal weights, ACWI and ACWX are measured over exactly the same days. Since a list is published before the market opens, the previous list's final day is known one trading day later; until then its result is marked provisional. The model itself (Sections 3–5 and the backtest in Table 2) remains defined month-end to month-end.
 
 ```mermaid
 flowchart LR
@@ -132,7 +140,7 @@ flowchart LR
 Three rules make the record verifiable:
 
 1. **Append-only record.** Each list is added with its date to `track/picks.csv` and never rewritten. A continuous-integration check rejects any change to an existing row.
-2. **Real track record.** Reported results are computed from the published lists, never from a backtest.
+2. **Real track record.** Reported results are computed from the published lists and their publication times, never from a backtest, and recomputed every day from the public record and the daily prices.
 3. **Reproducibility manifest.** Each publication stores the code commit, a SHA-256 fingerprint of the price data, the parameters, the regime that selected the ranking, the up and down capture of every pick, and the second-vendor cross-check.
 
 The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS.md); the system design is in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -145,9 +153,10 @@ The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS
 
 ## 10. Limitations
 
-- **Survivorship.** The universe was fixed in 2020 from securities that existed then, so backtest results before 2020 are biased upward [7]. The published track record, which starts in January 2027, is not affected.
+- **Survivorship.** The universe was fixed in 2020 from securities that existed then, so backtest results before 2020, about ten of its seventeen years, are biased upward [7]. The published track record, which starts in January 2027, is not affected.
 - **Selection and overfitting.** A single rule tested on one history can look better than it is; the published record, not the backtest, is the evidence that matters [8].
-- **Execution.** Returns assume trading at the month-end close used for the signal. The published track record excludes transaction costs; the backtest also reports them net of costs, Eq. (6).
+- **Statistical power.** The backtest advantage over the universe is not statistically significant (Table 3). Several years of published results will be needed before the list can be judged; until then it is an educational tool, not an investment signal.
+- **Execution.** The backtest assumes trading at the month-end close used for the signal, which a reader could not do; the published record instead starts at the first close after publication (Section 8). Neither includes taxes; the published record excludes transaction costs, which the backtest reports net of, Eq. (6).
 - **Delistings.** The return of a held security that stops trading is omitted from the average rather than counted as a loss.
 - **Alternatives tested.** Variations of the method that were backtested and not adopted, such as widening the universe to bonds, commodities, real estate and bitcoin, are documented with their results in [EXPERIMENTS.md](EXPERIMENTS.md). One of them, a ranking that blends up and down capture by Markov regime probabilities, is recorded every month as a shadow list from January 2027, to be judged out of sample; it is not published as a list.
 
@@ -161,3 +170,5 @@ The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS
 6. Ledoit, O., & Wolf, M. (2004). Honey, I shrunk the sample covariance matrix. *Journal of Portfolio Management*, 30(4), 110–119.
 7. Brown, S. J., Goetzmann, W., Ibbotson, R. G., & Ross, S. A. (1992). Survivorship bias in performance studies. *Review of Financial Studies*, 5(4), 553–580.
 8. Bailey, D. H., & López de Prado, M. (2014). The deflated Sharpe ratio: Correcting for selection bias, backtest overfitting, and non-normality. *Journal of Portfolio Management*, 40(5), 94–107.
+9. DeMiguel, V., Garlappi, L., & Uppal, R. (2009). Optimal versus naive diversification: How inefficient is the 1/N portfolio strategy? *Review of Financial Studies*, 22(5), 1915–1953.
+10. Lo, A. W. (2002). The statistics of Sharpe ratios. *Financial Analysts Journal*, 58(4), 36–52.

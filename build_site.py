@@ -22,6 +22,7 @@ import re
 import shutil
 
 import markdown
+import pandas as pd
 
 import capture_model
 from brand import DISCLAIMER, MONTHS
@@ -138,6 +139,8 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .share-row p { margin: 0 0 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
 .btn { display: inline-block; font: 600 13.5px var(--body); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 8px 16px; text-decoration: none; }
 .btn:hover { opacity: .88; }
+.status { max-width: none; font-size: 14px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 12px; }
+.status strong { color: var(--fg); }
 .table-note { font-size: 13px; color: var(--muted); max-width: 92ch; margin-top: 10px; }
 .btn.ghost { color: var(--fg); background: transparent; border: 1px solid var(--line); margin-left: 6px; }
 figure.frontier { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
@@ -241,6 +244,14 @@ def notice():
     return '<p class="notice">{}</p>'.format(PRELIMINARY) if PRELIMINARY else ""
 
 
+def status_note():
+    """What the list is, and is not, said plainly on the home page."""
+    return ('<p class="status"><strong>What this is.</strong> A transparent, reproducible experiment and an educational tool, '
+            'not an investment signal. In the backtest the list beats its own universe at equal weights by about 3 percentage '
+            'points a year, an advantage not yet distinguishable from chance (<a href="methodology.html">methodology</a>, Table 3). '
+            'The published record, measured from the day each list appears, starts in January 2027.</p>')
+
+
 # GitHub mark (Octicons, MIT), drawn in the link's text color.
 GITHUB_MARK = ('<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">'
                '<path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49'
@@ -341,6 +352,69 @@ def render_month(path):
     html = inline_frontier(html, path)
     html = html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
     return '<div class="body-md">{}</div>'.format(html)
+
+
+def pct2(x):
+    if x != x:  # NaN
+        return "—"
+    s = "{:+.2f}%".format(x * 100).replace("-", "−")
+    return '<span class="neg">{}</span>'.format(s) if x < 0 else s
+
+
+def day_text(ts):
+    return "{} {}".format(pd.Timestamp(ts).strftime("%b"), pd.Timestamp(ts).day)
+
+
+def record_section(rec, months):
+    """The published track record, recomputed on every build from track/picks.csv and daily prices
+    (track.py): each list from the first close after its publication to the first close after the next."""
+    import publish
+    note = ("Each list is measured as a follower could have earned it: from the first U.S. close after it was published "
+            "to the first close after the next list, against the universe at equal weights (the fair comparison), "
+            "ACWI and ACWX over the same days. Dividends included, before transaction costs.")
+    if rec.empty:
+        if not months:
+            return ""
+        return ('<section class="card" id="record"><h2>Track record</h2><p>{} The first result appears when the first '
+                'list\'s holding window closes, about a month after it was published.</p></section>').format(note)
+    keys, labels = publish.RECORD_KEYS, publish.RECORD_LABELS
+    head = "".join('<th class="r">{}</th>'.format(labels[k]) for k in keys)
+    body = ""
+    for _, r in rec.iterrows():
+        mark = "" if r["final"] else " †"
+        body += '<tr><td>{}{}</td><td class="name">{} → {}</td>{}</tr>'.format(
+            month_name(str(r["period"])), mark, day_text(r["entry"]), day_text(r["exit"]),
+            "".join('<td class="r">{}</td>'.format(pct2(r[k])) for k in keys))
+    acc = (1 + rec[keys].fillna(0)).prod() - 1
+    body += '<tr><td><strong>Cumulative</strong></td><td class="name">{} lists</td>{}</tr>'.format(
+        len(rec), "".join('<td class="r"><strong>{}</strong></td>'.format(pct2(acc[k])) for k in keys))
+    for name, fn in [("Sharpe", publish.sharpe), ("Sortino", publish.sortino)]:
+        ratios = publish.ratios_of(rec, fn)
+        if ratios:
+            body += '<tr><td>{} (annualized)</td><td></td>{}</tr>'.format(name, "".join('<td class="r">{}</td>'.format(x) for x in ratios))
+    extra = ""
+    if not rec["final"].all():
+        extra += " † Provisional: the window closes at the next trading close."
+    if len(rec) < publish.MIN_MONTHS_RATIOS:
+        extra += " Sharpe and Sortino ratios are reported once the record reaches {} lists.".format(publish.MIN_MONTHS_RATIOS)
+    return ('<section class="card" id="record"><h2>Track record</h2><p class="table-note">{}{}</p>'
+            '<div class="table-wrap"><table><thead><tr><th>List</th><th>Held</th>{}</tr></thead><tbody>{}</tbody></table></div>'
+            '</section>').format(note, extra, head, body)
+
+
+def month_result(rec, slug):
+    """One line on a month's page: how that list did over its holding window."""
+    import publish
+    if rec.empty:
+        return ""
+    row = rec[rec["period"].astype(str) == slug]
+    if row.empty:
+        return ""
+    r = row.iloc[0]
+    parts = " · ".join("{} <strong>{}</strong>".format(publish.RECORD_LABELS[k], pct2(r[k])) for k in publish.RECORD_KEYS)
+    status = "" if r["final"] else " (provisional, to the latest close)"
+    return ('<section class="card"><h2>Result</h2><p>Held from the close of {} to the close of {}{}: {}</p></section>'
+            .format(pd.Timestamp(r["entry"]).strftime("%B %-d, %Y"), pd.Timestamp(r["exit"]).strftime("%B %-d, %Y"), status, parts))
 
 
 def capture_note(sym, up, down):
@@ -500,30 +574,69 @@ PAPER_CSS = """
 """
 
 
+def acwi_returns(index):
+    """ACWI monthly returns from benchmarks.csv (fetch_data.py), aligned to `index`; None without data."""
+    from fetch_data import BENCH_OUT
+    if not os.path.exists(BENCH_OUT):
+        return None
+    b = pd.read_csv(BENCH_OUT, index_col=0, parse_dates=True)
+    if "ACWI" not in b:
+        return None
+    r = b["ACWI"].pct_change(fill_method=None)
+    r.index = r.index.to_period("M")
+    return pd.Series(r.reindex(index.to_period("M")).values, index=index)
+
+
+TRIALS = (10, 20)  # variants of the method tried so far: universe exclusions and documentation/EXPERIMENTS.md
+
+
 def results_table():
-    """Table 2 of the paper: the backtest, recomputed every time the site is built."""
+    """Tables 2 and 3 of the paper: the backtest and its significance, recomputed on every build."""
     if not os.path.exists(model1_prices()):
         return '<p class="note">The backtest table appears here once the full price data set is loaded.</p>'
     import capture_model as cm
+    import significance as sg
     res = cm.backtest(cm.load_prices(av=True))
     rf, has_rf = cm.load_rf(res["stocks"].index)
-    cols = [("Top 10", res["port"]), ("Top 10, net of costs", res["port_net"]),
-            ("Universe, equal weight", res["universe"]), ("ACWX", res["bench"])]
+    port = res["port"]
+    idx = port.index
+    universe = res["universe"].loc[idx]
+    cols = [("Top 10", port), ("Top 10, net of costs", res["port_net"]), ("Universe, equal weight", universe)]
+    acwi = acwi_returns(idx)
+    if acwi is not None and acwi.notna().all():
+        cols.append(("ACWI", acwi))
+    cols.append(("ACWX", res["bench"].loc[idx]))
     stats = {name: cm.stats(r, rf) for name, r in cols}
     rows = [("Annualized return", "annualized return", "{:.1%}"), ("Annualized volatility", "annualized volatility", "{:.1%}"),
             ("Sharpe ratio", "Sharpe", "{:.2f}"), ("Sortino ratio", "Sortino", "{:.2f}"), ("Maximum drawdown", "max drawdown", "{:.1%}")]
     head = "".join('<th class="num">{}</th>'.format(html_lib.escape(n)) for n, _ in cols)
     body = "".join("<tr><td>{}</td>{}</tr>".format(label, "".join(
         '<td class="num">{}</td>'.format(fmt.format(stats[n][key]).replace("-", "−")) for n, _ in cols)) for label, key, fmt in rows)
-    port = res["port"]
     caption = ("<strong>Table 2.</strong> Backtest, {} to {} ({} months), {}. Costs: {} basis points per side. "
+               "The universe at equal weights is the fair comparison: it holds the same securities without the ranking. "
                "Results before 2020 carry survivorship bias (Section 10).").format(
-        port.index[0].strftime("%B %Y"), port.index[-1].strftime("%B %Y"), len(port),
+        idx[0].strftime("%B %Y"), idx[-1].strftime("%B %Y"), len(idx),
         "risk-free rate from FRED TB3MS" if has_rf else "risk-free rate 0", cm.COST_BPS)
     if PRELIMINARY:
         caption += " Preliminary: computed on a partial universe."
-    return ('<p class="caption">{}</p><div class="table-wrap"><table><thead><tr><th></th>{}</tr></thead><tbody>{}</tbody>'
-            '</table></div>').format(caption, head, body)
+    table2 = ('<p class="caption">{}</p><div class="table-wrap"><table><thead><tr><th></th>{}</tr></thead><tbody>{}</tbody>'
+              '</table></div>').format(caption, head, body)
+
+    net = res["port_net"].loc[idx]
+    sig_rows = []
+    for name, r in cols[2:]:
+        t, gap = sg.paired_t(net, r)
+        sig_rows.append("<tr><td>Top 10 net minus {}</td><td class=\"num\">{}</td><td class=\"num\">{:.2f}</td></tr>".format(
+            html_lib.escape(name.lower() if name.startswith("Universe") else name), "{:+.1f} pp".format(gap * 100).replace("-", "−"), t))
+    se = sg.sharpe_se(stats["Top 10, net of costs"]["Sharpe"], len(idx))
+    ex = net - rf.loc[idx]
+    dsr = " · ".join("{:.2f} with {} variants".format(sg.deflated_sharpe(ex, n), n) for n in TRIALS)
+    table3 = ('<p class="caption"><strong>Table 3.</strong> Is the advantage distinguishable from luck? Paired t-statistic of the '
+              'monthly difference (same months; |t| above about 2 is conventionally significant). Standard error of the net Sharpe '
+              'ratio [10]: ±{:.2f}. Deflated Sharpe ratio [8], the probability that the net Sharpe is above zero after the '
+              'variants tried: {}.</p><div class="table-wrap"><table><thead><tr><th></th><th class="num">Difference a year</th>'
+              '<th class="num">t-statistic</th></tr></thead><tbody>{}</tbody></table></div>').format(se, dsr, "".join(sig_rows))
+    return table2 + table3
 
 
 def model1_prices():
@@ -846,8 +959,10 @@ def main():
 
     open(os.path.join(DOCS, "methodology.html"), "w", encoding="utf-8").write(methodology_page(has_frontier))
     months = sorted(os.path.basename(p)[:-3] for p in glob.glob("track/????-??.md"))
+    import track
+    rec = track.load_record()
     for m in months:
-        body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + reproducibility(m)
+        body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + month_result(rec, m) + reproducibility(m)
         open(os.path.join(DOCS, m + ".html"), "w", encoding="utf-8").write(
             page("rankmean · " + month_name(m), body, m + ".html", has_frontier))
 
@@ -860,11 +975,12 @@ def main():
                  '<a class="btn" href="track/{0}.png" download="rankmean-{0}.png">Download the image</a>{2}</div></div></section>'
                  .format(m, month_name(m), ' <a class="btn ghost" href="track/{0}.pdf" download="rankmean-{0}.pdf">Download the report (PDF)</a>'.format(m)
                          if os.path.exists("track/{}.pdf".format(m)) else ""))
-        body = notice() + month_head(m) + render_month("track/{}.md".format(m)) + reproducibility(m) + share
+        body = notice() + month_head(m) + status_note() + render_month("track/{}.md".format(m)) + record_section(rec, months) + reproducibility(m) + share
     else:
         body = notice() + """<header class="head"><p class="eyebrow">rankmean · monthly list</p>
 <h1>The first list will be published in January 2027</h1>
 <p class="lede">Each month: the 10 stocks and ETFs that have behaved best against the global market (ACWX), the ones that capture more of its rises or less of its falls, depending on how the previous month closed.</p></header>
+""" + status_note() + """
 <div class="grid2">
 <section class="card"><h2>How it works</h2>
 <p>For every stock we measure its <em>up capture</em> (how much it rises when the market rises) and its <em>down capture</em> (how much it falls when the market falls), as expanding medians built from past data only. After a rising month the list is ranked by up capture; after a falling month, by down capture.</p>

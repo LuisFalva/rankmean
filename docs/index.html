@@ -70,6 +70,8 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .share-row p { margin: 0 0 10px; color: var(--muted); font-size: 14px; max-width: 46ch; }
 .btn { display: inline-block; font: 600 13.5px var(--body); color: var(--bg); background: var(--fg); border-radius: 999px; padding: 8px 16px; text-decoration: none; }
 .btn:hover { opacity: .88; }
+.status { max-width: none; font-size: 14px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 12px; }
+.status strong { color: var(--fg); }
 .table-note { font-size: 13px; color: var(--muted); max-width: 92ch; margin-top: 10px; }
 .btn.ghost { color: var(--fg); background: transparent; border: 1px solid var(--line); margin-left: 6px; }
 figure.frontier { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
@@ -194,6 +196,7 @@ a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(
 <header class="head"><p class="eyebrow">rankmean · monthly list</p>
 <h1>The first list will be published in January 2027</h1>
 <p class="lede">Each month: the 10 stocks and ETFs that have behaved best against the global market (ACWX), the ones that capture more of its rises or less of its falls, depending on how the previous month closed.</p></header>
+<p class="status"><strong>What this is.</strong> A transparent, reproducible experiment and an educational tool, not an investment signal. In the backtest the list beats its own universe at equal weights by about 3 percentage points a year, an advantage not yet distinguishable from chance (<a href="methodology.html">methodology</a>, Table 3). The published record, measured from the day each list appears, starts in January 2027.</p>
 <div class="grid2">
 <section class="card"><h2>How it works</h2>
 <p>For every stock we measure its <em>up capture</em> (how much it rises when the market rises) and its <em>down capture</em> (how much it falls when the market falls), as expanding medians built from past data only. After a rising month the list is ranked by up capture; after a falling month, by down capture.</p>

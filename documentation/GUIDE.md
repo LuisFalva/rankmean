@@ -20,10 +20,11 @@ The home page shows the current list and how the previous one did.
 | What you see | What it means | What you want to see |
 |---|---|---|
 | **The 10 tickers** | The stocks and ETFs on this month's list. A ticker is the short code a stock trades under (TSM is Taiwan Semiconductor). | Nothing to judge: this is the list. |
-| **Published list** (in *Month in review*) | How much the previous list gained or lost in its month, with equal money in each name. | Positive, and higher than ACWX. |
-| **Global market (ACWX)** | How much the world market gained or lost in the same month. | Just the yardstick. |
-| **Universe, equal-weighted** | How much all 59 stocks we follow did together, without any ranking. | Lower than the list. If the list beats this, the ranking added value. |
-| **Cumulative** (in the track record table) | The total gain or loss since the first list, month after month. | Positive, and above ACWX and the universe. |
+| **Track record** | How each published list did, from the first market close after it appeared to the first close after the next list: what a reader could really have earned. A † marks a result whose last day is not in yet. | |
+| **Published list** | The list's gain or loss over its holding period, with equal money in each name. | Positive, and higher than the universe. |
+| **Universe, equal-weighted** | All 59 stocks we follow, over the same days, without any ranking. **The fair comparison.** | Lower than the list. If the list beats this, the ranking added value. |
+| **ACWI / ACWX** | The world stock market, with and without the U.S., over the same days. | Context, not the main test. |
+| **Cumulative** | The total gain or loss since the first list. | Positive, and above the universe. |
 
 **How to judge it.** One month means very little: any list can lose in a bad month or win in a good one. What matters is the record over many months, ideally a year or more. A healthy pattern is a list that **loses less than the market in bad months** and **keeps up or wins in good months**.
 
@@ -49,7 +50,7 @@ This page answers one question: **with the same 10 stocks, could you have mixed 
 | Card | What it is | What you want to see |
 |---|---|---|
 | **Equal-weighted list** | The published list: same money in each stock. | A Sharpe ratio above the market's. |
-| **Maximum Sharpe** | The best possible mix of the same 10 stocks, judged with hindsight. | It will always look better: it is the ideal, computed after the fact. |
+| **Maximum Sharpe, in hindsight** | The mix of the same 10 stocks that would have been best over the period shown. | It always looks better, because it is chosen after the fact. Out of sample, equal weights are hard to beat. |
 | **Global market (ACWX)** | The world market. | The number to beat. |
 
 The big number on each card is the **Sharpe ratio**: how much return you got for each unit of risk. The small line below adds the **Sortino ratio**, which only counts the drops. For both, higher is better (see the glossary).
@@ -65,8 +66,8 @@ The big number on each card is the **Sharpe ratio**: how much return you got for
 | **Gray dots with tickers** | Each stock on the list, on its own. |
 | **The purple cloud** | Thousands of random ways to split money across the 10 stocks. Darker dots earn more return for their risk. |
 | **The solid line (frontier)** | The best mixes possible: for each level of risk, nothing earns more. Nothing can sit above it. |
-| **The dashed line** (turn on *Universe frontier*) | The same frontier, but using all 59 stocks in the universe. If it is far above the solid line, the list leaves higher-return mixes out: the list is chosen for how it behaves in rises and falls, not for the highest past return. |
-| **The dotted straight line** | The capital market line: mixing the maximum-Sharpe portfolio with safe Treasury bills. |
+| **The dashed line** (turn on *Universe frontier*) | The same frontier with all 59 stocks, also in hindsight. It sits higher mainly because optimizing over more stocks fits the past better, not because better mixes were knowable in advance. |
+| **The dotted straight line** | The capital market line: mixing the maximum-Sharpe portfolio with safe Treasury bills. It stops at the maximum-Sharpe point, because going further would mean borrowing. |
 | **Colored points** | Blue: the published list. Green: the safest mix (minimum variance). Ring: the best mix (maximum Sharpe). Orange: the market. |
 
 ### Using it step by step
@@ -104,6 +105,7 @@ The big number on each card is the **Sharpe ratio**: how much return you got for
 - **The list aims to behave better than the market across ups and downs**, not to win every single month.
 - **Sharpe and Sortino of the published record appear after 12 published months**, because with fewer months they are mostly noise. The frontier page shows them from the start, estimated from past prices.
 - **Backtest results look better than real ones usually do**: they are computed with hindsight. The published record, starting January 2027, is the real test.
+- **The backtest edge is not proven.** Over 2010-2026 the list beat its own universe by about 3 percentage points a year, but with a monthly record that long the difference is not statistically significant. Several years of published results are needed.
 
 ## Frequently asked questions
 

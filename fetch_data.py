@@ -8,8 +8,10 @@ Downloads the data behind rankmean and builds the monthly price tables.
     python fetch_data.py --offline                  # only rebuild the price tables from the cache
 
 Sources:
-- Tiingo (primary): end-of-day prices adjusted for dividends and splits, resampled
-  to month-end. Builds prices.csv, the table the model uses.
+- Tiingo (primary): daily end-of-day prices adjusted for dividends and splits, cached
+  in cache/tiingo_daily/. Builds prices.csv (month-end closes, the table the model
+  uses), prices_daily.csv (daily closes, to measure each published list from the day
+  it was published) and benchmarks.csv (ACWI, a second benchmark outside the universe).
 - Alpha Vantage (secondary): monthly adjusted prices from an independent vendor.
   Builds prices_alphavantage.csv, used only to cross-check Tiingo (crosscheck.py).
 - FRED (Federal Reserve Bank of St. Louis): TB3MS, the 3-month Treasury bill rate,
@@ -38,6 +40,10 @@ from universe import SYMBOLS  # noqa: F401  (re-exported for the other scripts)
 
 CACHE = "cache"
 OUT = {"tiingo": "prices.csv", "alphavantage": "prices_alphavantage.csv"}
+FOLDER = {"tiingo": "tiingo_daily", "alphavantage": "alphavantage"}  # daily Tiingo data since 2026-12
+EXTRA = {"tiingo": {"ACWI": "ACWI"}}  # benchmarks outside the universe: column -> ticker
+DAILY_OUT = "prices_daily.csv"
+BENCH_OUT = "benchmarks.csv"
 FRED_SERIES = "TB3MS"
 RF_PATH = os.path.join(CACHE, "fred", FRED_SERIES + ".csv")
 START = "1999-01-01"
@@ -74,7 +80,7 @@ def get(url, headers=None):
 # ---------- vendors: each returns a CSV text with columns date, adj_close (or None if unknown) ----------
 
 def fetch_tiingo(symbol, key):
-    q = urllib.parse.urlencode({"startDate": START, "resampleFreq": "monthly", "format": "json"})
+    q = urllib.parse.urlencode({"startDate": START, "format": "json"})  # daily closes
     try:
         body = get("https://api.tiingo.com/tiingo/daily/{}/prices?{}".format(symbol.lower(), q),
                    {"Authorization": "Token " + key})
@@ -159,13 +165,14 @@ def monthly(csv_text):
 
 def update_vendor(source, max_age):
     fetch, env, service = VENDORS[source]
-    folder = os.path.join(CACHE, source)
+    folder = os.path.join(CACHE, FOLDER[source])
     os.makedirs(folder, exist_ok=True)
     key = api_key(env, service)
     if not key:
         print("{}: no API key ({} or Keychain {}); skipped".format(source, env, service))
         return
-    pending = [s for s in SYMBOLS.values() if is_stale(os.path.join(folder, s + ".csv"), max_age)]
+    wanted = list(SYMBOLS.values()) + list(EXTRA.get(source, {}).values())
+    pending = [s for s in wanted if is_stale(os.path.join(folder, s + ".csv"), max_age)]
     pending.sort(key=lambda s: os.path.getmtime(os.path.join(folder, s + ".csv")) if os.path.exists(os.path.join(folder, s + ".csv")) else 0)
     if "--first" in sys.argv:  # e.g. the benchmark and the current list, so they are verified first
         first = [s for s in sys.argv[sys.argv.index("--first") + 1].split(",") if s in pending]
@@ -192,22 +199,39 @@ def update_vendor(source, max_age):
     build_table(source, max_age)
 
 
+def daily(csv_text):
+    """Daily series, one row per trading day."""
+    df = pd.read_csv(io.StringIO(csv_text), parse_dates=["date"])
+    df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_localize(None).dt.normalize()
+    return df.set_index("date")["adj_close"].astype(float).sort_index().groupby(level=0).last()
+
+
 def build_table(source, max_age):
-    folder = os.path.join(CACHE, source)
-    series, missing = {}, []
-    for col, sym in SYMBOLS.items():
+    folder = os.path.join(CACHE, FOLDER[source])
+    extra = EXTRA.get(source, {})
+    series, days, missing = {}, {}, []
+    for col, sym in list(SYMBOLS.items()) + list(extra.items()):
         path = os.path.join(folder, sym + ".csv")
         if is_stale(path, max_age):
             missing.append(sym)
         elif os.path.getsize(path):
-            series[col] = monthly(open(path).read())
+            text = open(path).read()
+            series[col] = monthly(text)
+            if source == "tiingo":
+                days[col] = daily(text)
     if missing:
         print("{}: {} series still missing; run again later: {}".format(source, len(missing), ", ".join(missing)))
         return
-    prices = pd.DataFrame(series).sort_index()
+    prices = pd.DataFrame({c: s for c, s in series.items() if c in SYMBOLS}).sort_index()
     prices = prices[[c for c in SYMBOLS if c in prices]]
     prices.to_csv(OUT[source])
     print("{}: wrote {}: {} months, {} series".format(source, OUT[source], len(prices), prices.shape[1]))
+    if source == "tiingo":
+        table = pd.DataFrame(days).sort_index()
+        table = table.loc[table.iloc[:, 0].first_valid_index():]  # from the benchmark's first day
+        table.to_csv(DAILY_OUT)
+        pd.DataFrame({c: series[c] for c in extra if c in series}).sort_index().to_csv(BENCH_OUT)
+        print("{}: wrote {} ({} days) and {}".format(source, DAILY_OUT, len(table), BENCH_OUT))
 
 
 def update_fred(max_age):

@@ -81,6 +81,9 @@ figcaption { font-size: 8.2pt; line-height: 1.35; color: var(--muted); margin: 2
 figcaption b { color: var(--fg); }
 .below { width: 5.2in; margin: 0 auto; }
 .page2 { break-before: page; }
+.page2 p { font-size: 9.4pt; line-height: 1.38; }
+.page2 h2 { margin: 9pt 0 3pt; }
+.page2 h2:first-child { margin-top: 0; }
 .kv td:first-child { color: var(--muted); width: 1.45in; font-family: var(--sans); }
 .kv td { white-space: normal; vertical-align: top; }
 .hash { font: 7.6pt var(--mono); word-break: break-all; }
@@ -134,21 +137,26 @@ def build_html(man, hist, f, n_universe):
         '<tr><td class="r">{}</td><td class="tick">{}</td><td class="name">{}</td><td class="r">{:.3f}</td><td class="r">{:.3f}</td></tr>'
         .format(p["rank"], esc(p["symbol"]), esc(p["name"]), p["up_capture"], p["down_capture"]) for p in man["picks"])
 
+    keys = ["model", "universe", "acwi", "benchmark"]
     if hist is None or len(hist) == 0:
-        track = ("<p>This is the first published list. The record of results begins with the next report, which will "
-                 "compare this list with the global market (ACWX) and with the whole universe at equal weights over the "
-                 "month of {}.</p>".format(esc(title[4:-5])))
+        track = ("<p>This is the first published list. Its result will be measured as a follower could have earned it: "
+                 "from the first U.S. close after publication to the first close after the next list, against the universe "
+                 "at equal weights, ACWI and ACWX over the same days.</p>")
     else:
         shown = hist.tail(TRACK_ROWS)
-        body = "".join('<tr><td>{}</td><td class="r">{}</td><td class="r">{}</td><td class="r">{}</td></tr>'.format(
-            month_text(r["period"]), pct(r["model"]), pct(r["benchmark"]), pct(r["universe"])) for _, r in shown.iterrows())
-        acc = (1 + hist[["model", "benchmark", "universe"]]).prod() - 1
-        body += '<tr class="total"><td>Cumulative, {} months</td><td class="r">{}</td><td class="r">{}</td><td class="r">{}</td></tr>'.format(
-            len(hist), pct(acc["model"]), pct(acc["benchmark"]), pct(acc["universe"]))
-        more = "" if len(hist) <= TRACK_ROWS else " Only the last {} months are shown; the full record is on the site.".format(TRACK_ROWS)
-        track = ('<table><thead><tr><th>Month</th><th class="r">Published list</th><th class="r">ACWX</th>'
-                 '<th class="r">Universe, equal-weighted</th></tr></thead><tbody>{}</tbody></table>'
-                 '<p class="note">Equal-weighted monthly returns, dividends included, before transaction costs.{}</p>'.format(body, more))
+        day = lambda t: "{} {}".format(t.strftime("%b"), t.day)
+        body = "".join('<tr><td>{}{}</td><td class="name">{} – {}</td>{}</tr>'.format(
+            month_text(r["period"]), "" if r["final"] else " †", day(r["entry"]), day(r["exit"]),
+            "".join('<td class="r">{}</td>'.format(pct(r[k]) if r[k] == r[k] else "—") for k in keys)) for _, r in shown.iterrows())
+        acc = (1 + hist[keys].fillna(0)).prod() - 1
+        body += '<tr class="total"><td>Cumulative</td><td class="name">{} lists</td>{}</tr>'.format(
+            len(hist), "".join('<td class="r">{}</td>'.format(pct(acc[k])) for k in keys))
+        more = "" if len(hist) <= TRACK_ROWS else " Only the last {} lists are shown; the full record is on the site.".format(TRACK_ROWS)
+        prov = "" if hist["final"].all() else " † Provisional: the window closes at the first close after this report."
+        track = ('<table><thead><tr><th>List</th><th>Held</th><th class="r">Published list</th><th class="r">Universe, equal-wt.</th>'
+                 '<th class="r">ACWI</th><th class="r">ACWX</th></tr></thead><tbody>{}</tbody></table>'
+                 '<p class="note">From the first U.S. close after each list was published to the first close after the next one; '
+                 'dividends included, before transaction costs. The universe at equal weights is the fair comparison.{}{}</p>'.format(body, prov, more))
 
     check = ("{} series compared, none flagged; lowest correlation {:.3f}, largest typical monthly gap {:.2f} pp. "
              "Latest month confirmed for the benchmark and every list member, within 1 pp.".format(
@@ -194,7 +202,7 @@ def build_html(man, hist, f, n_universe):
 {track}
 
 <h2><span class="n">4</span>Method</h2>
-<p>Each month every security in a fixed universe of {nuni} U.S.-listed stocks, ADRs and ETFs receives an <i>up capture</i> and a <i>down capture</i>: the medians of its return divided by the benchmark's return over all past rising and falling months. After a rising month the universe is ranked by up capture; after a falling month, by down capture. The ten highest-ranked names form the list, held at equal weights for the following month. Each list is published once, by the fifth day of its month, only when a second price vendor confirms the data, and is never revised. Performance is measured with the Sharpe [2] and Sortino [3] ratios against the 3-month Treasury bill, following standard practice [4]. The full specification is in the methodology paper on the site.</p>
+<p>Each security in a fixed universe of {nuni} U.S.-listed stocks, ADRs and ETFs has an <i>up capture</i> and a <i>down capture</i>: the medians of its return divided by the benchmark's over all past rising and falling months. After a rising month the universe is ranked by up capture; after a falling month, by down capture; the top ten are held at equal weights. A list is published once, by the fifth day of its month, only when a second vendor confirms the data, and is never revised. Results run from the first close after publication; Sharpe [2] and Sortino [3] ratios follow standard practice [4]. Full specification: the methodology paper on the site.</p>
 
 <h2><span class="n">5</span>Data and reproducibility</h2>
 <table class="kv"><tbody>{kv}</tbody></table>

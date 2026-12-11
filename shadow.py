@@ -10,7 +10,7 @@ Markov chain estimated from the transitions seen so far):
 
     score = p * up-capture rank + (1 - p) * down-capture rank      (percentiles, lower is better)
 
-    python shadow.py            # shadow track record against the published lists
+    python shadow.py            # shadow record against the published one, same follower windows
 
 publish.py appends the shadow picks to track/shadow_markov.csv in the same run that publishes
 the official list; like track/picks.csv, the file is append-only (tools/check_append_only.py).
@@ -72,32 +72,33 @@ def record(res, as_of):
     return {"as_of": str(pd.Timestamp(as_of).date()), "p_up": round(p, 4), "picks": [SYMBOLS.get(c, c) for c in picks]}
 
 
-def track_record(log_path, stocks):
-    """Equal-weighted return of each recorded list in the following month."""
-    if not os.path.exists(log_path):
-        return pd.Series(dtype=float)
-    log = pd.read_csv(log_path, parse_dates=["as_of"])
-    out = {}
-    for as_of, g in log.groupby("as_of"):
-        nxt = stocks.index[stocks.index.to_period("M") == as_of.to_period("M") + 1]
-        if len(nxt):
-            out[nxt[0]] = stocks.loc[nxt[0], list(g["column"])].mean()
-    return pd.Series(out, dtype=float).sort_index()
+def records():
+    """The published and shadow records over the same follower windows (track.py): the shadow
+    list is bought and sold on the days the published list was."""
+    import track
+    official = track.load_record()
+    if official.empty or not os.path.exists(PATH):
+        return official, official
+    picks = pd.read_csv(track.PICKS, parse_dates=["as_of"])
+    log = pd.read_csv(PATH, parse_dates=["as_of"])
+    log = log.merge(picks.drop_duplicates("as_of")[["as_of", "published_at"]], on="as_of", how="inner")
+    months = pd.date_range(official["entry"].min(), official["exit"].max() + pd.offsets.MonthEnd(1), freq="BME")
+    rf, _ = cm.load_rf(months)
+    return official, track.record(log, track.load_daily(), rf)
 
 
 def main():
-    res = cm.backtest(cm.load_prices(av=True))
-    official = track_record(os.path.join("track", "picks.csv"), res["stocks"])
-    shadow = track_record(PATH, res["stocks"])
-    both = pd.DataFrame({"published": official, "shadow (Markov)": shadow}).dropna()
+    official, sh = records()
+    both = pd.DataFrame({"published": official.set_index("period")["model"],
+                         "shadow (Markov)": sh.set_index("period")["model"] if not sh.empty else pd.Series(dtype=float)}).dropna()
     if both.empty:
-        print("No closed month with both lists yet.")
+        print("No closed holding window with both lists yet.")
         return
     print((both * 100).round(2).to_string())
     growth = (1 + both).prod() - 1
-    print("\nCumulative over {} months: published {:+.1%}, shadow {:+.1%}".format(len(both), *growth))
+    print("\nCumulative over {} windows: published {:+.1%}, shadow {:+.1%}".format(len(both), *growth))
     if len(both) >= 12:
-        rf, _ = cm.load_rf(both.index)
+        rf = official.set_index("period")["rf"].reindex(both.index).fillna(0.0)
         print("Sharpe: published {:.2f}, shadow {:.2f}".format(cm.sharpe(both.iloc[:, 0], rf), cm.sharpe(both.iloc[:, 1], rf)))
 
 

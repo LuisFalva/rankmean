@@ -244,7 +244,69 @@ def test_report_pdf_fits_two_pages(tmp_path):
     if not report.chrome():
         pytest.skip("Chrome not available")
     man, f = report_fixture()
-    hist = pd.DataFrame({"period": pd.period_range("2026-01", periods=14, freq="M"), "model": 0.01,
-                         "benchmark": -0.005, "universe": 0.002})
+    entries = pd.date_range("2026-01-02", periods=14, freq="BMS")
+    hist = pd.DataFrame({"period": pd.period_range("2026-01", periods=14, freq="M"), "entry": entries,
+                         "exit": entries + pd.offsets.BMonthBegin(1), "final": [True] * 13 + [False],
+                         "model": 0.01, "universe": 0.002, "acwi": 0.004, "benchmark": -0.005})
     n = report.render_pdf(man, hist, f, 59, str(tmp_path / "r.pdf"))
     assert 1 <= n <= report.MAX_PAGES
+
+
+def test_follower_record_windows_and_returns():
+    """Each list is bought at the first close after publication and sold at the first close after the next."""
+    import track
+    from fetch_data import SYMBOLS
+    cols = list(SYMBOLS)[:4] + ["ACWI"]   # ACWX, three names, ACWI
+    days = pd.bdate_range("2027-01-01", "2027-02-26")
+    daily = pd.DataFrame({c: 100 * (1 + 0.001 * (i + 1)) ** np.arange(len(days)) for i, c in enumerate(cols)}, index=days)
+    a, b, c = cols[1], cols[2], cols[3]
+    log = pd.DataFrame({"as_of": pd.to_datetime(["2026-12-31", "2026-12-31", "2027-01-29", "2027-01-29"]),
+                        "rank": [1, 2, 1, 2], "column": [a, b, b, c], "symbol": ["A", "B", "B", "C"],
+                        "published_at": ["2027-01-04T02:30:00+00:00"] * 2 + ["2027-02-02T22:15:00+00:00"] * 2})
+    rec = track.record(log, daily)
+    assert len(rec) == 1                                  # the second list is still open
+    r = rec.iloc[0]
+    assert r["entry"] == pd.Timestamp("2027-01-04")       # published before the close: that day's close
+    assert r["exit"] == pd.Timestamp("2027-02-03")        # next list after the close: the following day
+    assert r["final"]
+    ret = lambda col: daily.loc[r["exit"], col] / daily.loc[r["entry"], col] - 1
+    assert r["model"] == pytest.approx((ret(a) + ret(b)) / 2)
+    assert r["universe"] == pytest.approx((ret(a) + ret(b) + ret(c)) / 3)
+    assert r["benchmark"] == pytest.approx(ret(cols[0])) and r["acwi"] == pytest.approx(ret("ACWI"))
+
+
+def test_follower_record_is_provisional_until_the_next_close():
+    """When the next list's entry close is not in the data yet, the window ends at the latest close, provisionally."""
+    import track
+    from fetch_data import SYMBOLS
+    cols = list(SYMBOLS)[:3]
+    days = pd.bdate_range("2027-01-01", "2027-02-01")
+    daily = pd.DataFrame({c: np.linspace(100, 110, len(days)) for c in cols}, index=days)
+    log = pd.DataFrame({"as_of": pd.to_datetime(["2026-12-31", "2027-01-29"]), "rank": [1, 1], "column": cols[1:3],
+                        "symbol": ["A", "B"], "published_at": ["2027-01-04T02:30:00+00:00", "2027-02-02T02:30:00+00:00"]})
+    rec = track.record(log, daily)
+    assert len(rec) == 1 and not rec.iloc[0]["final"] and rec.iloc[0]["exit"] == days[-1]
+
+
+def test_significance_measures():
+    """Paired t on a known difference; the deflated Sharpe falls as more variants are tried."""
+    import significance as sg
+    rng = np.random.default_rng(3)
+    a = pd.Series(rng.normal(0.01, 0.04, 240))
+    t, gap = sg.paired_t(a + 0.002, a)
+    assert np.isinf(t) or np.isnan(t) or t > 100           # a constant difference is infinitely significant
+    b = pd.Series(rng.normal(0.0, 0.04, 240))
+    t, gap = sg.paired_t(a, b)
+    assert gap == pytest.approx((a - b).mean() * 12)
+    assert sg.sharpe_se(0.0, 120) == pytest.approx(np.sqrt(1 / 10))
+    assert sg.deflated_sharpe(a, 1) > sg.deflated_sharpe(a, 10) > sg.deflated_sharpe(a, 100)
+
+
+def test_frontier_page_table_is_in_the_html():
+    """The per-stock numbers are written into the page, so they can be audited without JavaScript."""
+    import frontier_viz
+    pt = lambda v, r: {"vol": v, "ret": r, "w": [0.5, 0.5]}
+    d = {"symbols": ["AAA", "BBB"], "mu": [0.1, 0.05], "vol": [0.2, 0.3], "sortino": [0.7, 0.2], "rf": 0.03,
+         "curve": [pt(0.15, 0.07), pt(0.18, 0.09)]}
+    html = frontier_viz.static_table(d, {"AAA": "Alpha"})
+    assert html.count('<td class="tick">') == 2 and "Alpha" in html and "Sortino" in html
