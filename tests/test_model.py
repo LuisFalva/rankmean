@@ -34,7 +34,7 @@ def hand_prices():
 def test_capture_ranking_by_hand():
     res = backtest(hand_prices(), top_n=1, est_window=0, min_regime_observations=1)
     r = res["rank_now"]
-    up_month, down_month = r.index[0], r.index[1]
+    up_month, down_month = r.index[2], r.index[3]
     # After a rising month up capture rules (higher is better): A (2.0) > C (1.0) > B (0.5).
     assert list(r.loc[up_month].sort_values().index) == ["A", "C", "B"]
     # After a falling month down capture rules (lower is better): B (0.5) < C (1.0) < A (2.0).
@@ -113,7 +113,7 @@ def test_missing_benchmark_month_has_no_ranking():
 
 
 def test_portfolio_holds_previous_month_picks(prices):
-    res = backtest(prices, top_n=5, est_window=0)
+    res = backtest(prices, top_n=5, est_window=0, min_regime_observations=1)
     stocks, r = res["stocks"], res["rank_now"]
     for t_prev, t in list(zip(stocks.index[:-1], stocks.index[1:]))[10:20]:
         picks = list(r.loc[t_prev].dropna().sort_values().index[:5])
@@ -338,11 +338,12 @@ def test_report_pdf_fits_two_pages(tmp_path):
     assert 1 <= n <= report.MAX_PAGES
 
 
-def test_follower_record_windows_and_returns():
+def test_follower_record_windows_and_returns(monkeypatch):
     """Each list is bought at the first close after publication and sold at the first close after the next."""
     import track
     from fetch_data import SYMBOLS
     cols = list(SYMBOLS)[:4] + ["ACWI"]   # ACWX, three names, ACWI
+    monkeypatch.setattr(track, "SYMBOLS", {c: c for c in cols[:4]})
     days = pd.bdate_range("2027-01-01", "2027-02-26")
     daily = pd.DataFrame({c: 100 * (1 + 0.001 * (i + 1)) ** np.arange(len(days)) for i, c in enumerate(cols)}, index=days)
     a, b, c = cols[1], cols[2], cols[3]

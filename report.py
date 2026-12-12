@@ -20,6 +20,7 @@ import tempfile
 
 import brand
 import frontier
+import pandas as pd
 
 MAX_PAGES = 2
 TRACK_ROWS = 6  # months of track record shown (plus the cumulative row); the full record is on the site
