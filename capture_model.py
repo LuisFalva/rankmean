@@ -67,6 +67,12 @@ def load_rf(index):
     return pd.Series(aligned.values, index=index), True
 
 
+def market_regime(benchmark_return):
+    if pd.isna(benchmark_return) or benchmark_return == 0:
+        return None
+    return "up" if benchmark_return > 0 else "down"
+
+
 def min_variance_weights(hist, max_weight=MAX_WEIGHT):
     """Minimum-variance weights (long only, capped per position).
 
@@ -103,10 +109,13 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
     available = stocks.notna()
     rank_up = up_capt.where(available).rank(axis=1, ascending=False, method="first")
     rank_down = down_capt.where(available).rank(axis=1, ascending=True, method="first")
-    rank_now = rank_up.where(up, rank_down, axis=0)
+    has_regime = up | down
+    rank_now = rank_up.where(up, rank_down, axis=0).where(has_regime, axis=0)
 
     # Ranking computed at the close of t-1 -> portfolio held through t.
     selected = rank_now.shift(1) <= top_n
+    no_previous_signal = ~has_regime.shift(1, fill_value=False)
+    selected = selected.where(~no_previous_signal, selected.shift(1, fill_value=False), axis=0)
 
     port = stocks.where(selected).mean(axis=1).iloc[est_window:]
 

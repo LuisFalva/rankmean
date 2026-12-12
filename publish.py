@@ -125,6 +125,9 @@ def build():
     """Computes this month's list and the real track record."""
     res = backtest(load_prices(av=True))
     as_of = res["rank_now"].index[-1]
+    regime = capture_model.market_regime(res["bmk"].loc[as_of])
+    if regime is None:
+        sys.exit("No list: ACWX has no positive or negative return for {}.".format(as_of.to_period("M")))
     holding = as_of.to_period("M") + 1  # the month the list is held
     blocked = publication_window(holding, today())
     if blocked and "--dry-run" not in sys.argv:
@@ -179,7 +182,7 @@ def manifest(d):
     parameters, the market regime that chose the ranking, and each pick's capture values."""
     res, as_of = d["res"], d["as_of"]
     bmk_ret = float(res["bmk"].loc[as_of])
-    regime = "up" if bmk_ret > 0 else "down"
+    regime = capture_model.market_regime(bmk_ret)
     commit = git("rev-parse", "HEAD")
     prices = open(capture_model.PRICES, "rb").read()
     eligible = res["rank_now"].loc[as_of].dropna().index

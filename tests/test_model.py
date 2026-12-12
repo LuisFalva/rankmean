@@ -41,6 +41,38 @@ def test_capture_ranking_by_hand():
     assert list(r.loc[down_month].sort_values().index) == ["B", "C", "A"]
 
 
+def test_flat_or_missing_benchmark_has_no_regime():
+    from capture_model import market_regime
+
+    assert market_regime(0.0) is None
+    assert market_regime(float("nan")) is None
+    assert market_regime(0.01) == "up"
+    assert market_regime(-0.01) == "down"
+
+
+def test_zero_benchmark_month_has_no_ranking_and_keeps_previous_holdings():
+    prices = hand_prices()
+    prices.iloc[3, 0] = prices.iloc[2, 0]
+    res = backtest(prices, top_n=1, est_window=0)
+
+    flat_month = prices.index[3]
+    next_month = prices.index[4]
+    previous_signal_month = prices.index[2]
+    assert res["rank_now"].loc[flat_month].isna().all()
+
+    picks = list(res["rank_now"].loc[previous_signal_month].dropna().sort_values().index[:1])
+    expected = res["stocks"].loc[next_month, picks].mean()
+    assert res["port"].loc[next_month] == pytest.approx(expected)
+
+
+def test_missing_benchmark_month_has_no_ranking():
+    prices = hand_prices()
+    prices.iloc[3, 0] = np.nan
+    res = backtest(prices, top_n=1, est_window=0)
+
+    assert res["rank_now"].loc[prices.index[3]].isna().all()
+
+
 def test_portfolio_holds_previous_month_picks(prices):
     res = backtest(prices, top_n=5, est_window=0)
     stocks, r = res["stocks"], res["rank_now"]
