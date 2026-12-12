@@ -32,13 +32,52 @@ def hand_prices():
 
 
 def test_capture_ranking_by_hand():
-    res = backtest(hand_prices(), top_n=1, est_window=0)
+    res = backtest(hand_prices(), top_n=1, est_window=0, min_regime_observations=1)
     r = res["rank_now"]
     up_month, down_month = r.index[0], r.index[1]
     # After a rising month up capture rules (higher is better): A (2.0) > C (1.0) > B (0.5).
     assert list(r.loc[up_month].sort_values().index) == ["A", "C", "B"]
     # After a falling month down capture rules (lower is better): B (0.5) < C (1.0) < A (2.0).
     assert list(r.loc[down_month].sort_values().index) == ["B", "C", "A"]
+
+
+def test_capture_ranking_waits_for_minimum_regime_observations():
+    res = backtest(hand_prices(), top_n=1, est_window=0, min_regime_observations=2)
+
+    assert res["rank_now"].iloc[0].isna().all()
+    assert res["up_observations"].iloc[2].eq(2).all()
+    assert res["down_observations"].iloc[2].eq(1).all()
+    assert res["rank_now"].iloc[2].isna().all()
+    assert res["down_observations"].iloc[3].eq(2).all()
+    assert res["rank_now"].iloc[3].notna().all()
+
+
+def test_publication_requires_ten_eligible_names():
+    import publish
+
+    rank = pd.DataFrame([range(1, 10)], columns=["S{}".format(i) for i in range(9)])
+    with pytest.raises(SystemExit, match="only 9 of 10"):
+        publish.publication_picks(rank)
+    assert len(publish.publication_picks(pd.DataFrame([range(1, 11)]))) == 10
+
+
+def test_publication_gate_blocks_missing_coverage_outside_the_picks(tmp_path, monkeypatch):
+    import capture_model
+    import crosscheck
+    import publish
+
+    path = tmp_path / "prices.csv"
+    pd.DataFrame({"ACWX": [100.0, 101.0], "PICK": [50.0, 51.0], "OTHER": [20.0, 21.0]},
+                 index=pd.date_range("2026-11-30", periods=2, freq="BME")).to_csv(path)
+    monkeypatch.setattr(capture_model, "PRICES", str(path))
+    comparison = pd.DataFrame([{"symbol": "OTHER", "months": 0, "status": "missing"}])
+    monkeypatch.setattr(crosscheck, "compare", lambda _primary: comparison)
+    monkeypatch.setattr(crosscheck, "verify_list", lambda *_args: [])
+    res = {"bmk": pd.Series([0.01], index=[pd.Timestamp("2026-12-31")], name="ACWX")}
+
+    problems = publish.cross_check_gate(res, ["PICK"], pd.Timestamp("2026-12-31"))
+
+    assert problems == ["OTHER: no secondary-vendor history"]
 
 
 def test_flat_or_missing_benchmark_has_no_regime():
@@ -53,7 +92,7 @@ def test_flat_or_missing_benchmark_has_no_regime():
 def test_zero_benchmark_month_has_no_ranking_and_keeps_previous_holdings():
     prices = hand_prices()
     prices.iloc[3, 0] = prices.iloc[2, 0]
-    res = backtest(prices, top_n=1, est_window=0)
+    res = backtest(prices, top_n=1, est_window=0, min_regime_observations=1)
 
     flat_month = prices.index[3]
     next_month = prices.index[4]
@@ -68,7 +107,7 @@ def test_zero_benchmark_month_has_no_ranking_and_keeps_previous_holdings():
 def test_missing_benchmark_month_has_no_ranking():
     prices = hand_prices()
     prices.iloc[3, 0] = np.nan
-    res = backtest(prices, top_n=1, est_window=0)
+    res = backtest(prices, top_n=1, est_window=0, min_regime_observations=1)
 
     assert res["rank_now"].loc[prices.index[3]].isna().all()
 
@@ -79,6 +118,19 @@ def test_portfolio_holds_previous_month_picks(prices):
     for t_prev, t in list(zip(stocks.index[:-1], stocks.index[1:]))[10:20]:
         picks = list(r.loc[t_prev].dropna().sort_values().index[:5])
         assert res["port"].loc[t] == pytest.approx(stocks.loc[t, picks].mean())
+
+
+def test_missing_held_return_makes_backtest_portfolio_incomplete():
+    prices = synthetic_prices(n_months=80, n_stocks=10, seed=12)
+    base = backtest(prices, top_n=3, est_window=0)
+    held = base["rank_now"].loc[prices.index[49]].dropna().sort_values().index[0]
+    prices.loc[prices.index[50], held] = np.nan
+
+    res = backtest(prices, top_n=3, est_window=0)
+
+    assert res["stocks"].loc[prices.index[50], held] != res["stocks"].loc[prices.index[50], held]
+    assert np.isnan(res["port"].loc[prices.index[50]])
+    assert np.isnan(res["port_mv"].loc[prices.index[50]])
 
 
 def test_delisted_stock_is_not_selected():
@@ -249,10 +301,12 @@ def report_fixture():
          "months": 60, "as_of": "2026-11-30"}
     man = {"list": "2027-01", "as_of": "2026-12-31", "generated_at": "2027-01-02T03:04:05+00:00",
            "code": {"commit": "abc123"}, "universe": {"eligible": 57},
-           "parameters": {"top_n": 10, "estimation_window_months": 24, "frontier_window_months": 60},
+           "parameters": {"top_n": 10, "minimum_regime_observations": 12,
+                          "estimation_window_months": 24, "frontier_window_months": 60},
            "signal": {"regime": "up", "benchmark_return_in_as_of_month": 0.012},
            "data": {"first_month": "2008-04-30", "last_month": "2026-12-31", "prices_sha256": "f" * 64,
                     "risk_free_rate": "FRED TB3MS", "cross_check": {"series_compared": 60, "series_without_secondary_data": 0,
+                    "series_insufficient_history": 0,
                     "series_flagged": [], "lowest_correlation": 1.0, "largest_typical_gap_pp": 0.0}},
            "picks": [{"rank": i, "symbol": "S{}".format(i), "name": "Name {}".format(i), "up_capture": 1.1, "down_capture": 0.4}
                      for i in range(1, 11)]}
@@ -305,6 +359,23 @@ def test_follower_record_windows_and_returns():
     assert r["model"] == pytest.approx((ret(a) + ret(b)) / 2)
     assert r["universe"] == pytest.approx((ret(a) + ret(b) + ret(c)) / 3)
     assert r["benchmark"] == pytest.approx(ret(cols[0])) and r["acwi"] == pytest.approx(ret("ACWI"))
+
+    daily.loc[r["exit"], a] = np.nan
+    incomplete = track.record(log, daily).iloc[0]
+    assert np.isnan(incomplete["model"])
+    assert np.isnan(incomplete["universe"])
+
+
+def test_incomplete_record_is_explicit_in_the_site():
+    import build_site
+
+    rec = pd.DataFrame([{"period": pd.Period("2027-01"), "entry": pd.Timestamp("2027-01-04"),
+                         "exit": pd.Timestamp("2027-02-03"), "final": True, "model": np.nan,
+                         "universe": 0.01, "acwi": 0.02, "benchmark": 0.03, "rf": 0.0}])
+
+    html = build_site.record_section(rec, months=True)
+
+    assert "‡" in html and "Incomplete" in html and "withheld" in html and "—" in html
 
 
 def test_follower_record_is_provisional_until_the_next_close():

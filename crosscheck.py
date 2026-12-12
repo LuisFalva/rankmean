@@ -44,22 +44,26 @@ def compare(primary, secondary_of=secondary_returns):
         sym = SYMBOLS.get(col, col)
         sec = secondary_of(sym)
         if sec is None:
-            rows.append({"symbol": sym, "months": 0})
+            rows.append({"symbol": sym, "months": 0, "status": "missing"})
             continue
         prim = primary[col].pct_change(fill_method=None)
         both = pd.concat([prim.rename("primary"), sec.rename("secondary")], axis=1).dropna()
         if len(both) < MIN_MONTHS:
-            rows.append({"symbol": sym, "months": len(both)})
+            rows.append({"symbol": sym, "months": len(both), "status": "insufficient"})
             continue
         gap = (both["primary"] - both["secondary"]).abs()
-        rows.append({"symbol": sym, "months": len(both), "correlation": both["primary"].corr(both["secondary"]),
-                     "typical_gap": gap.median(), "max_gap": gap.max(), "last_month": str(both.index[-1].date())})
+        correlation = both["primary"].corr(both["secondary"])
+        typical_gap = gap.median()
+        status = "mismatch" if pd.isna(correlation) or correlation < MIN_CORR or typical_gap > MAX_TYPICAL_GAP else "ok"
+        rows.append({"symbol": sym, "months": len(both), "correlation": correlation,
+                     "typical_gap": typical_gap, "max_gap": gap.max(),
+                     "last_month": str(both.index[-1].date()), "status": status})
     rep = pd.DataFrame(rows)
     for c in ["correlation", "typical_gap", "max_gap", "last_month"]:
         if c not in rep:
             rep[c] = pd.NA
-    checked = rep["correlation"].notna()
-    rep["flag"] = checked & ((rep["correlation"] < MIN_CORR) | (rep["typical_gap"] > MAX_TYPICAL_GAP))
+    rep["status"] = rep.get("status", pd.Series(index=rep.index, dtype=str)).fillna("missing")
+    rep["flag"] = rep["status"].eq("mismatch")
     return rep
 
 
@@ -91,15 +95,19 @@ def list_symbols():
 
 
 def summary(rep):
-    checked = rep[rep["correlation"].notna()]
+    checked = rep[rep["status"].isin(["ok", "mismatch"])]
+    correlations = checked["correlation"].dropna()
     return {
         "secondary_source": "Alpha Vantage TIME_SERIES_MONTHLY_ADJUSTED",
         "series_compared": int(len(checked)),
-        "series_without_secondary_data": int(len(rep) - len(checked)),
+        "series_confirmed": int(rep["status"].eq("ok").sum()),
+        "series_without_secondary_data": int(rep["status"].eq("missing").sum()),
+        "series_insufficient_history": int(rep["status"].eq("insufficient").sum()),
         "series_flagged": sorted(checked.loc[checked["flag"], "symbol"].tolist()),
-        "lowest_correlation": round(float(checked["correlation"].min()), 4) if len(checked) else None,
+        "lowest_correlation": round(float(correlations.min()), 4) if len(correlations) else None,
         "largest_typical_gap_pp": round(float(checked["typical_gap"].max() * 100), 3) if len(checked) else None,
-        "thresholds": {"min_correlation": MIN_CORR, "max_typical_gap_pp": MAX_TYPICAL_GAP * 100},
+        "thresholds": {"minimum_overlapping_months": MIN_MONTHS, "min_correlation": MIN_CORR,
+                       "max_typical_gap_pp": MAX_TYPICAL_GAP * 100},
     }
 
 
@@ -115,9 +123,10 @@ def main():
     view["max_gap"] = view["max_gap"].astype(float) * 100
     print(view.rename(columns={"typical_gap": "typical gap (pp)", "max_gap": "max gap (pp)"}).round(3).to_string(index=False))
     s = summary(rep)
-    print("\n{} series compared, {} without secondary data, flagged: {}".format(
-        s["series_compared"], s["series_without_secondary_data"], ", ".join(s["series_flagged"]) or "none"))
-    sys.exit(1 if s["series_flagged"] else 0)
+    print("\n{} series compared, {} without secondary data, {} with fewer than {} months, mismatches: {}".format(
+        s["series_compared"], s["series_without_secondary_data"], s["series_insufficient_history"],
+        MIN_MONTHS, ", ".join(s["series_flagged"]) or "none"))
+    sys.exit(1 if s["series_without_secondary_data"] or s["series_insufficient_history"] or s["series_flagged"] else 0)
 
 
 if __name__ == "__main__":

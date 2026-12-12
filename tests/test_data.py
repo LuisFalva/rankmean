@@ -4,6 +4,7 @@ import os
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import crosscheck
 from fetch_data import monthly
@@ -37,6 +38,41 @@ def test_crosscheck_flags_a_diverging_series():
     assert s["series_compared"] == 2 and s["series_flagged"] == ["B"]
 
 
+def test_crosscheck_blocks_missing_or_insufficient_secondary_history():
+    idx = pd.date_range("2020-01-31", periods=36, freq="BME")
+    rng = np.random.default_rng(7)
+    prices = 100 * np.cumprod(1 + rng.normal(0.01, 0.04, len(idx)))
+    primary = pd.DataFrame({"MATCH": prices, "SHORT": prices, "MISSING": prices}, index=idx)
+
+    def secondary(sym):
+        if sym == "MISSING":
+            return None
+        returns = primary[sym].pct_change(fill_method=None)
+        return returns if sym == "MATCH" else returns.iloc[-13:]
+
+    rep = crosscheck.compare(primary, secondary).set_index("symbol")
+    assert rep.loc["MATCH", "status"] == "ok"
+    assert rep.loc["SHORT", "status"] == "insufficient"
+    assert rep.loc["MISSING", "status"] == "missing"
+
+    summary = crosscheck.summary(rep.reset_index())
+    assert summary["series_compared"] == 1
+    assert summary["series_confirmed"] == 1
+    assert summary["series_without_secondary_data"] == 1
+    assert summary["series_insufficient_history"] == 1
+
+
+def test_crosscheck_flags_uncalculable_correlation():
+    idx = pd.date_range("2020-01-31", periods=30, freq="BME")
+    primary = pd.DataFrame({"FLAT": np.full(len(idx), 100.0)}, index=idx)
+    secondary = {"FLAT": pd.Series(np.zeros(len(idx)), index=idx)}
+
+    rep = crosscheck.compare(primary, secondary_of=lambda sym: secondary[sym])
+
+    assert rep.loc[0, "status"] == "mismatch"
+    assert crosscheck.summary(rep)["series_flagged"] == ["FLAT"]
+
+
 def test_load_prices_merges_month_ends_stamped_on_different_days(tmp_path, monkeypatch):
     import capture_model
     path = tmp_path / "prices.csv"
@@ -46,6 +82,29 @@ def test_load_prices_merges_month_ends_stamped_on_different_days(tmp_path, monke
     p = capture_model.load_prices(av=True)
     assert list(p.index.to_period("M").astype(str)) == ["2025-09", "2025-10", "2025-11"]
     assert p.loc["2025-10"].iloc[0].tolist() == [101.0, 51.0]
+
+
+def test_empty_vendor_cache_prevents_partial_price_table(tmp_path, monkeypatch):
+    import fetch_data
+
+    cache = tmp_path / "cache"
+    folder = cache / fetch_data.FOLDER["tiingo"]
+    folder.mkdir(parents=True)
+    (folder / "A.csv").write_text("date,adj_close\n2025-01-31,100\n2025-02-28,101\n")
+    (folder / "B.csv").write_text("")
+    output = tmp_path / "prices.csv"
+    monkeypatch.setattr(fetch_data, "CACHE", str(cache))
+    monkeypatch.setattr(fetch_data, "SYMBOLS", {"A": "A", "B": "B"})
+    monkeypatch.setattr(fetch_data, "EXTRA", {})
+    monkeypatch.setattr(fetch_data, "OUT", {"tiingo": str(output), "alphavantage": str(tmp_path / "av.csv")})
+    monkeypatch.setattr(fetch_data, "DAILY_OUT", str(tmp_path / "daily.csv"))
+    monkeypatch.setattr(fetch_data, "BENCH_OUT", str(tmp_path / "bench.csv"))
+
+    with pytest.raises(SystemExit):
+        fetch_data.build_table("tiingo", None)
+
+    assert not output.exists()
+    assert not (tmp_path / "daily.csv").exists()
 
 
 def test_tiingo_burst_waits_for_the_allowance_and_completes(tmp_path, monkeypatch):

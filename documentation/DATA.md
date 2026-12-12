@@ -49,8 +49,12 @@ Eleven series were removed. Ten non-U.S. listings were removed because their ove
 ## Known limitations
 
 - **Survivorship bias:** the universe was chosen in 2020 from names that existed then. Backtest results before 2020 are flattered by that choice; the published track record (from January 2027) is not.
-- **Delistings:** a stock that stops trading leaves the ranking; if it is held that month, its missing return is excluded from the equal-weighted mean rather than counted as a loss.
+- **Delistings and missing prices:** a stock that stops trading leaves the ranking. If a held position has a missing or invalid endpoint price, its portfolio period is marked incomplete instead of dropping the name from the average or assuming a total loss. Verified terminal delisting returns are not yet integrated.
 - **Execution:** returns assume trading at the month-end close used for the signal.
+
+## Coverage safeguards
+
+An empty or stale required vendor cache prevents the price table from being written; the pipeline does not publish a partial universe. A publication also requires every universe series to have at least 24 overlapping months in the second vendor, no flagged vendor mismatch, a confirmed latest benchmark month, and exactly ten eligible securities.
 
 ## Month-end normalization
 

@@ -2,6 +2,12 @@
 
 All changes that affect how lists are computed or published. Dates are when the change reached `master`.
 
+## 2026-12-12
+
+- **Added:** each capture requires 12 valid observations in its regime; publication stops if fewer than ten securities qualify.
+- **Changed:** empty vendor caches and incomplete or mismatched secondary-vendor coverage block publication instead of allowing a partial universe.
+- **Changed:** missing prices for a held position make the backtest or published-record return incomplete; metrics are withheld rather than silently reweighted or treated as an assumed total loss.
+
 ## 2026-12-11
 
 Changes after an external review, before the first published list.

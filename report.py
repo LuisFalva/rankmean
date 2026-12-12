@@ -100,6 +100,8 @@ def esc(x):
 
 
 def pct(x, digits=2):
+    if pd.isna(x):
+        return "—"
     s = "{:+.{}f}%".format(x * 100, digits).replace("-", "−")
     return '<span class="neg">{}</span>'.format(s) if x < 0 else s
 
@@ -146,22 +148,33 @@ def build_html(man, hist, f, n_universe):
         shown = hist.tail(TRACK_ROWS)
         day = lambda t: "{} {}".format(t.strftime("%b"), t.day)
         body = "".join('<tr><td>{}{}</td><td class="name">{} – {}</td>{}</tr>'.format(
-            month_text(r["period"]), "" if r["final"] else " †", day(r["entry"]), day(r["exit"]),
+            month_text(r["period"]), ("" if r["final"] else " †") + (" ‡" if any(pd.isna(r[k]) for k in keys) else ""),
+            day(r["entry"]), day(r["exit"]),
             "".join('<td class="r">{}</td>'.format(pct(r[k]) if r[k] == r[k] else "—") for k in keys)) for _, r in shown.iterrows())
-        acc = (1 + hist[keys].fillna(0)).prod() - 1
+        acc = (1 + hist[keys]).prod(min_count=len(hist)) - 1
         body += '<tr class="total"><td>Cumulative</td><td class="name">{} lists</td>{}</tr>'.format(
             len(hist), "".join('<td class="r">{}</td>'.format(pct(acc[k])) for k in keys))
         more = "" if len(hist) <= TRACK_ROWS else " Only the last {} lists are shown; the full record is on the site.".format(TRACK_ROWS)
         prov = "" if hist["final"].all() else " † Provisional: the window closes at the first close after this report."
+        if hist[keys].isna().any().any():
+            prov += " ‡ Incomplete: missing adjusted prices are not reweighted; affected returns and cumulative figures are withheld."
         track = ('<table><thead><tr><th>List</th><th>Held</th><th class="r">Published list</th><th class="r">Universe, equal-wt.</th>'
                  '<th class="r">ACWI</th><th class="r">ACWX</th></tr></thead><tbody>{}</tbody></table>'
                  '<p class="note">From the first U.S. close after each list was published to the first close after the next one; '
                  'dividends included, before transaction costs. The universe at equal weights is the fair comparison.{}{}</p>'.format(body, prov, more))
 
-    check = ("{} series compared, none flagged; lowest correlation {:.3f}, largest typical monthly gap {:.2f} pp. "
-             "Latest month confirmed for the benchmark and every list member, within 1 pp.".format(
-                 xc["series_compared"], xc["lowest_correlation"], xc["largest_typical_gap_pp"]) if not xc["series_flagged"]
-             else "Flagged: " + ", ".join(xc["series_flagged"]))
+    missing = xc.get("series_without_secondary_data", 0)
+    insufficient = xc.get("series_insufficient_history", 0)
+    if missing or insufficient or xc["series_flagged"]:
+        check = "Coverage incomplete: {} missing, {} with fewer than {} overlapping months, mismatches: {}.".format(
+            missing, insufficient, xc.get("thresholds", {}).get("minimum_overlapping_months", 24),
+            ", ".join(xc["series_flagged"]) or "none")
+    elif xc["series_compared"] and xc["lowest_correlation"] is not None:
+        check = ("{} series compared, none flagged; lowest correlation {:.3f}, largest typical monthly gap {:.2f} pp. "
+                 "Latest month confirmed for the benchmark and every list member, within 1 pp.".format(
+                     xc["series_compared"], xc["lowest_correlation"], xc["largest_typical_gap_pp"]))
+    else:
+        check = "No secondary-vendor history available."
     kv = [
         ("Generated", "{} UTC".format(man["generated_at"].replace("T", " ")[:19])),
         ("Code", '<span class="hash">{}</span> · {}'.format(esc(code["commit"] or "not recorded"), esc(REPO_URL))),
@@ -169,7 +182,8 @@ def build_html(man, hist, f, n_universe):
             esc(data["first_month"]), esc(data["last_month"]), esc(data["prices_sha256"]))),
         ("Cross-check", esc(check)),
         ("Risk-free rate", "{} · {:.2%} a year over the frontier window".format(esc(data["risk_free_rate"]), f["rf"])),
-        ("Parameters", "Top {top_n}, equal weights; {estimation_window_months}-month warm-up; frontier window {frontier_window_months} months".format(**man["parameters"])),
+        ("Parameters", "Top {top_n}, equal weights; {minimum_regime_observations}-observation minimum per regime; "
+                       "{estimation_window_months}-month warm-up; frontier window {frontier_window_months} months".format(**man["parameters"])),
         ("Manifest", "{}/blob/master/track/{}.json".format(REPO_URL, esc(holding))),
     ]
     kv_rows = "".join("<tr><td>{}</td><td>{}</td></tr>".format(k, v) for k, v in kv)
@@ -190,7 +204,7 @@ def build_html(man, hist, f, n_universe):
 </div>
 
 <h2><span class="n">1</span>The list</h2>
-<p>The {n} stocks and ETFs ranked highest at the close of {asof}, ranked by {ranked}. Capture ratios are expanding medians of each security's return relative to the market, from past data only (Section 4).</p>
+<p>The {n} stocks and ETFs ranked highest at the close of {asof}, ranked by {ranked}. Capture ratios are expanding medians of each security's return relative to the market, from past data only; each regime needs at least 12 observations (Section 4).</p>
 <table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead><tbody>{rows}</tbody></table>
 
 <h2><span class="n">2</span>The efficient frontier</h2>
@@ -218,8 +232,10 @@ def build_html(man, hist, f, n_universe):
         css=CSS, title=esc(title), holding=esc(holding), asof=date_text(man["as_of"]), gen=date_text(man["generated_at"]),
         site=esc(SITE_URL.replace("https://", "")), bret=pct(sig["benchmark_return_in_as_of_month"]),
         rankby="Down capture" if regime == "down" else "Up capture", ranked=ranked,
-        elig=man["universe"]["eligible"], nuni=n_universe, nchk=xc["series_compared"],
-        nchk_all=xc["series_compared"] + xc["series_without_secondary_data"], n=len(man["picks"]), rows=rows,
+        elig=man["universe"]["eligible"], nuni=n_universe,
+        nchk=xc.get("series_confirmed", xc["series_compared"] - len(xc["series_flagged"])),
+        nchk_all=xc["series_compared"] + xc["series_without_secondary_data"] + xc.get("series_insufficient_history", 0),
+        n=len(man["picks"]), rows=rows,
         svg=svg_inline(f), months=f["months"], fasof=date_text(f["as_of"]),
         s_eq=sh["equal"], s_mx=sh["max_sharpe"], s_mv=sh["min_var"], s_mk=sh["market"], track=track, kv=kv_rows,
         sources="".join("<li><b>{}.</b> {}</li>".format(k, v) for k, v in SOURCES),

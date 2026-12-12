@@ -109,16 +109,33 @@ def num(x):
 
 
 def pct(x):
+    if pd.isna(x):
+        return "—"
     return "{:+.1f}%".format(x * 100).replace("-", "−")
 
 
 def cross_check_gate(res, picks, as_of):
-    """Reasons not to publish: a flagged series anywhere in the universe, or a latest month of the
-    benchmark or a list member that the second vendor does not confirm (crosscheck.py)."""
+    """Reasons not to publish: incomplete or mismatched vendor coverage, or an unconfirmed latest month."""
     primary = pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True)
-    flagged = crosscheck.summary(crosscheck.compare(primary))["series_flagged"]
-    problems = ["{}: history does not match the second vendor".format(s) for s in flagged]
+    comparison = crosscheck.compare(primary)
+    problems = []
+    for row in comparison.itertuples():
+        if row.status == "missing":
+            problems.append("{}: no secondary-vendor history".format(row.symbol))
+        elif row.status == "insufficient":
+            problems.append("{}: only {} overlapping months; {} required".format(
+                row.symbol, row.months, crosscheck.MIN_MONTHS))
+        elif row.status == "mismatch":
+            problems.append("{}: history does not match the second vendor".format(row.symbol))
     return problems + crosscheck.verify_list(primary, [res["bmk"].name] + picks, as_of)
+
+
+def publication_picks(rank_now):
+    picks = top_picks(rank_now)
+    if len(picks) != capture_model.TOP_N:
+        sys.exit("No list: only {} of {} names meet the regime-history requirement.".format(
+            len(picks), capture_model.TOP_N))
+    return picks
 
 
 def build():
@@ -132,10 +149,10 @@ def build():
     blocked = publication_window(holding, today())
     if blocked and "--dry-run" not in sys.argv:
         sys.exit(blocked)
-    picks = top_picks(res["rank_now"])
+    picks = publication_picks(res["rank_now"])
     check = cross_check_gate(res, picks, as_of)
     if check and "--dry-run" not in sys.argv:
-        sys.exit("Not published: the second price vendor does not confirm the data yet.\n- " + "\n- ".join(check))
+        sys.exit("Not published: vendor coverage or latest-month validation failed.\n- " + "\n- ".join(check))
 
     log = pd.read_csv(PICKS, parse_dates=["as_of"]) if os.path.exists(PICKS) else pd.DataFrame(columns=PICK_COLUMNS)
     if (log["as_of"] == as_of).any():
@@ -202,13 +219,16 @@ def manifest(d):
                  "cross_check": {**crosscheck.summary(crosscheck.compare(pd.read_csv(capture_model.PRICES, index_col=0, parse_dates=True))),
                                  "latest_month_confirmed": "benchmark and every list member, within {:.0f} pp".format(crosscheck.MAX_LAST_GAP * 100)}},
         "parameters": {"top_n": capture_model.TOP_N, "estimation_window_months": capture_model.EST_WINDOW,
+                       "minimum_regime_observations": capture_model.MIN_REGIME_OBSERVATIONS,
                        "cost_bps_per_side": capture_model.COST_BPS, "frontier_window_months": frontier.FRONTIER_WINDOW},
         "signal": {"benchmark": "ACWX", "benchmark_return_in_as_of_month": round(bmk_ret, 6), "regime": regime,
                    "ranked_by": "up capture (higher is better)" if regime == "up" else "down capture (lower is better)"},
         "universe": {"eligible": len(eligible), "symbols": sorted(SYMBOLS[c] for c in eligible)},
         "picks": [{"rank": i, "symbol": SYMBOLS[c], "name": NAMES.get(SYMBOLS[c], SYMBOLS[c]),
                    "up_capture": round(float(res["up_capture"].at[as_of, c]), 6),
-                   "down_capture": round(float(res["down_capture"].at[as_of, c]), 6)}
+                   "down_capture": round(float(res["down_capture"].at[as_of, c]), 6),
+                   "up_observations": int(res["up_observations"].at[as_of, c]),
+                   "down_observations": int(res["down_observations"].at[as_of, c])}
                   for i, c in enumerate(d["columns"], 1)],
     }
 
@@ -222,7 +242,8 @@ def ratios_of(hist, fn):
     if len(hist) < MIN_MONTHS_RATIOS:
         return []
     rf = pd.Series(hist["rf"].values)
-    return ["{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in RECORD_KEYS]
+    return ["—" if hist[k].isna().any() or rf.isna().any()
+            else "{:.2f}".format(fn(pd.Series(hist[k].values), rf)).replace("-", "−") for k in RECORD_KEYS]
 
 
 def as_of_text(ts):
@@ -286,6 +307,12 @@ def render_png(d, path):
     if hist.empty:
         text(0.07, 0.50, "The first published list.", 14, weight="bold")
         text(0.07, 0.47, "The month-by-month track record begins with the next list.", 10, INK2)
+        text(0.07, 0.39, "How the list is built", 11, weight="bold")
+        for i, line in enumerate(textwrap.wrap(METHOD, 78)):
+            text(0.07, 0.355 - i * 0.026, line, 10, INK2)
+    elif hist[["model", "benchmark", "universe"]].isna().any().any():
+        text(0.07, 0.50, "Track record incomplete", 14, weight="bold")
+        text(0.07, 0.47, "Missing adjusted prices; no return is estimated or reweighted.", 10, INK2)
         text(0.07, 0.39, "How the list is built", 11, weight="bold")
         for i, line in enumerate(textwrap.wrap(METHOD, 78)):
             text(0.07, 0.355 - i * 0.026, line, 10, INK2)

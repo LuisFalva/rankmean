@@ -48,9 +48,14 @@ def entry_day(published_at, days):
 
 def window_return(daily, cols, start, end):
     """Equal-weighted return of `cols` from the close of `start` to the close of `end`;
-    names without a price on both days are left out (see documentation/METHODOLOGY.md)."""
+    a missing or invalid price makes the return incomplete rather than reweighting the rest."""
+    if not cols or any(c not in daily.columns for c in cols):
+        return np.nan
+    prices = daily.loc[[start, end], cols].to_numpy(dtype=float)
+    if not np.isfinite(prices).all() or (prices <= 0).any():
+        return np.nan
     r = daily.loc[end, cols] / daily.loc[start, cols] - 1
-    return float(r.mean()) if r.notna().any() else np.nan
+    return float(r.mean())
 
 
 def record(log, daily, rf_monthly=None):
@@ -60,7 +65,7 @@ def record(log, daily, rf_monthly=None):
         return pd.DataFrame(columns=COLUMNS)
     days = daily.index
     pubs = log.drop_duplicates("as_of").sort_values("as_of")[["as_of", "published_at"]].reset_index(drop=True)
-    universe = [c for c in SYMBOLS if c != BENCHMARK and c in daily]
+    universe = [c for c in SYMBOLS if c != BENCHMARK]
     rows = []
     for k, (as_of, published_at) in pubs.iterrows():
         if k + 1 >= len(pubs):

@@ -50,11 +50,13 @@ $$
 
 Months with $b_s = 0$ enter neither set, since the ratio is undefined. The median is used instead of the mean because a month with a very small benchmark move makes $q$ arbitrarily large; the median is insensitive to such outliers, while a mean would be dominated by them.
 
+Each capture is reported only after that security has at least 12 valid observations in the corresponding regime. Before then, its score is unavailable; the two regimes have separate observation counts.
+
 This is not the industry-standard definition. The usual capture ratio [1] divides the security's compounded return over the benchmark's rising (or falling) months by the benchmark's compounded return over the same months, typically over a fixed trailing window. Eq. (3) is a robust, rank-oriented variant: it resists months with tiny benchmark moves, but it uses an expanding window, so a month in 2010 weighs as much as a month in 2026. The standard definition and a trailing window are documented alternatives (see [EXPERIMENTS.md](EXPERIMENTS.md)).
 
 ## 4. Ranking and selection
 
-A security is eligible at month $t$ only if it has a return in that month, $\mathcal{E}_t = \{\, i : r_{i,t} \text{ observed} \,\}$. A security that stops trading therefore leaves the ranking, even though its medians remain defined. The ranking score depends on the regime of month $t$:
+A security is eligible at month $t$ only if it has a return in that month and at least 12 valid observations in both regimes, $\mathcal{E}_t = \{\, i : r_{i,t} \text{ observed and } U_{i,t},D_{i,t} \text{ defined} \,\}$. A security that stops trading therefore leaves the ranking, even though its medians remain defined. The ranking score depends on the regime of month $t$:
 
 $$
 S_{i,t} =
@@ -66,7 +68,7 @@ S_{i,t} =
 \tag{4}
 $$
 
-The list for month $t+1$ is the set $\mathcal{P}_{t+1}$ of the $N = 10$ eligible securities with the highest scores. Ties are broken by a fixed column order. Because $S_{i,t}$ depends only on returns up to month $t$, the list is fully determined at the close of month $t$.
+The list for month $t+1$ is the set $\mathcal{P}_{t+1}$ of the $N = 10$ eligible securities with the highest scores. Ties are broken by a fixed column order. Publication stops rather than issuing a shorter list when fewer than ten securities qualify. Because $S_{i,t}$ depends only on returns up to month $t$, the list is fully determined at the close of month $t$.
 
 Eq. (4) implicitly bets that the market's direction persists from one month to the next, and that persistence is weak: over 2008–2026 the benchmark rose in 57% of months, rose after a rising month 61% of the time and fell after a falling month only 48% of the time, so last month's direction matched the next month's 56% of the time. The switch was therefore tested in isolation, against ranking always by up capture, always by down capture and by blends of both. Over 2010–2026, net of costs, the switch has a Sharpe ratio of 0.78 against 0.67 (always up capture) and 0.61 (always down capture): it adds value, but more as defensive diversification in falling months than as a forecast. A blend weighted by Markov transition probabilities did better (0.86) with a third of the turnover, but not significantly (t = 0.90); it is recorded as a shadow list from January 2027 rather than adopted (see [EXPERIMENTS.md](EXPERIMENTS.md)).
 
@@ -79,7 +81,7 @@ R_{t+1} = \frac{1}{\lvert \mathcal{P}_{t+1} \rvert} \sum_{i \in \mathcal{P}_{t+1
 \tag{5}
 $$
 
-where a security without a return that month is omitted from the average. To account for trading costs, let one-way turnover be the share of the portfolio replaced at rebalancing, $\tau_{t} = \lvert \mathcal{P}_{t+1} \setminus \mathcal{P}_{t} \rvert \,/\, \lvert \mathcal{P}_{t+1} \rvert$, with $\tau = 1$ in the first month. With a cost of $c$ per side (10 basis points by default), the net return is
+The model return is reported only when every selected security has a valid return. If any held security has a missing return, the period is incomplete rather than silently reweighted. The equal-weighted universe comparison uses the securities with observed returns that month. To account for trading costs, let one-way turnover be the share of the portfolio replaced at rebalancing, $\tau_{t} = \lvert \mathcal{P}_{t+1} \setminus \mathcal{P}_{t} \rvert \,/\, \lvert \mathcal{P}_{t+1} \rvert$, with $\tau = 1$ in the first month. With a cost of $c$ per side (10 basis points by default), the net return is
 
 $$
 R^{\text{net}}_{t+1} = R_{t+1} - 2\, \tau_{t}\, c .
@@ -157,7 +159,7 @@ The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS
 - **Selection and overfitting.** A single rule tested on one history can look better than it is; the published record, not the backtest, is the evidence that matters [8].
 - **Statistical power.** The backtest advantage over the universe is not statistically significant (Table 3). Several years of published results will be needed before the list can be judged; until then it is an educational tool, not an investment signal.
 - **Execution.** The backtest assumes trading at the month-end close used for the signal, which a reader could not do; the published record instead starts at the first close after publication (Section 8). Neither includes taxes; the published record excludes transaction costs, which the backtest reports net of, Eq. (6).
-- **Delistings.** The return of a held security that stops trading is omitted from the average rather than counted as a loss.
+- **Delistings and missing prices.** A missing held price makes that portfolio period incomplete; it is not dropped from the average and is not assumed to be a total loss. A verified terminal delisting return is not yet integrated.
 - **Alternatives tested.** Variations of the method that were backtested and not adopted, such as widening the universe to bonds, commodities, real estate and bitcoin, are documented with their results in [EXPERIMENTS.md](EXPERIMENTS.md). One of them, a ranking that blends up and down capture by Markov regime probabilities, is recorded every month as a shadow list from January 2027, to be judged out of sample; it is not published as a list.
 
 ## References

@@ -212,16 +212,17 @@ def build_table(source, max_age):
     series, days, missing = {}, {}, []
     for col, sym in list(SYMBOLS.items()) + list(extra.items()):
         path = os.path.join(folder, sym + ".csv")
-        if is_stale(path, max_age):
+        if is_stale(path, max_age) or not os.path.getsize(path):
             missing.append(sym)
-        elif os.path.getsize(path):
+        else:
             text = open(path).read()
             series[col] = monthly(text)
             if source == "tiingo":
                 days[col] = daily(text)
     if missing:
-        print("{}: {} series still missing; run again later: {}".format(source, len(missing), ", ".join(missing)))
-        return
+        print("{}: {} series missing, stale or empty; no table written: {}".format(
+            source, len(missing), ", ".join(missing)))
+        raise SystemExit(1)
     prices = pd.DataFrame({c: s for c, s in series.items() if c in SYMBOLS}).sort_index()
     prices = prices[[c for c in SYMBOLS if c in prices]]
     prices.to_csv(OUT[source])

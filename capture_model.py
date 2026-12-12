@@ -22,6 +22,7 @@ from scipy.optimize import minimize
 
 TOP_N = 10
 EST_WINDOW = 24  # months of history before investing
+MIN_REGIME_OBSERVATIONS = 12
 COV_WINDOW = 36  # months used to estimate covariances (minimum-variance variant)
 MAX_WEIGHT = 0.25  # per-position cap in the minimum-variance variant
 COST_BPS = 10  # transaction cost per side, in basis points, for the net-of-costs series
@@ -90,7 +91,8 @@ def min_variance_weights(hist, max_weight=MAX_WEIGHT):
     return pd.Series(w / w.sum(), index=hist.columns)
 
 
-def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
+def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS,
+             min_regime_observations=MIN_REGIME_OBSERVATIONS):
     # Some series start late or stop trading: their months without a price are NaN.
     returns = monthly.pct_change(fill_method=None).iloc[1:]
     bmk = returns.iloc[:, 0]
@@ -101,12 +103,16 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
 
     ratio = stocks.div(bmk, axis=0)
     # expanding() skips NaN: each month carries the median of the up (or down) months seen so far.
-    up_capt = ratio.where(up, axis=0).expanding().median()      # higher is better
-    down_capt = ratio.where(down, axis=0).expanding().median()  # lower is better
+    up_ratio = ratio.where(up, axis=0)
+    down_ratio = ratio.where(down, axis=0)
+    up_observations = up_ratio.notna().cumsum()
+    down_observations = down_ratio.notna().cumsum()
+    up_capt = up_ratio.expanding().median().where(up_observations >= min_regime_observations)  # higher is better
+    down_capt = down_ratio.expanding().median().where(down_observations >= min_regime_observations)  # lower is better
 
     # Only stocks that traded this month are eligible: a stock that stopped trading
     # would otherwise keep its last median forever and could stay on the list.
-    available = stocks.notna()
+    available = stocks.notna() & up_capt.notna() & down_capt.notna()
     rank_up = up_capt.where(available).rank(axis=1, ascending=False, method="first")
     rank_down = down_capt.where(available).rank(axis=1, ascending=True, method="first")
     has_regime = up | down
@@ -117,7 +123,9 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
     no_previous_signal = ~has_regime.shift(1, fill_value=False)
     selected = selected.where(~no_previous_signal, selected.shift(1, fill_value=False), axis=0)
 
-    port = stocks.where(selected).mean(axis=1).iloc[est_window:]
+    held_returns = stocks.where(selected)
+    port = held_returns.mean(axis=1).where((~selected | stocks.notna()).all(axis=1) & selected.any(axis=1))
+    port = port.iloc[est_window:]
 
     # Net of costs: each month the names that leave are sold and the new ones bought.
     # One-way turnover = share of the portfolio replaced; cost = 2 sides x turnover x cost.
@@ -132,8 +140,10 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
     port_mv = pd.Series(index=port.index, dtype=float)
     for t in port.index:
         picks = list(selected.columns[selected.loc[t]])
+        if not picks or stocks.loc[t, picks].isna().any():
+            continue
         past = stocks.loc[:t].iloc[:-1].tail(COV_WINDOW)[picks]
-        picks = [c for c in picks if past[c].count() >= 24 and pd.notna(stocks.at[t, c])]
+        picks = [c for c in picks if past[c].count() >= 24]
         if len(picks) < 2:
             port_mv[t] = stocks.loc[t, picks].mean() if picks else np.nan
             continue
@@ -143,6 +153,8 @@ def backtest(monthly, top_n=TOP_N, est_window=EST_WINDOW, cost_bps=COST_BPS):
     return {
         "up_capture": up_capt,
         "down_capture": down_capt,
+        "up_observations": up_observations,
+        "down_observations": down_observations,
         "port_mv": port_mv,
         "port_net": port_net,
         "turnover": turnover,

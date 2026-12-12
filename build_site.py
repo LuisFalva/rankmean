@@ -382,11 +382,12 @@ def record_section(rec, months):
     head = "".join('<th class="r">{}</th>'.format(labels[k]) for k in keys)
     body = ""
     for _, r in rec.iterrows():
-        mark = "" if r["final"] else " †"
+        incomplete = r[keys].isna().any()
+        mark = ("" if r["final"] else " †") + (" ‡" if incomplete else "")
         body += '<tr><td>{}{}</td><td class="name">{} → {}</td>{}</tr>'.format(
             month_name(str(r["period"])), mark, day_text(r["entry"]), day_text(r["exit"]),
             "".join('<td class="r">{}</td>'.format(pct2(r[k])) for k in keys))
-    acc = (1 + rec[keys].fillna(0)).prod() - 1
+    acc = (1 + rec[keys]).prod(min_count=len(rec)) - 1
     body += '<tr><td><strong>Cumulative</strong></td><td class="name">{} lists</td>{}</tr>'.format(
         len(rec), "".join('<td class="r"><strong>{}</strong></td>'.format(pct2(acc[k])) for k in keys))
     for name, fn in [("Sharpe", publish.sharpe), ("Sortino", publish.sortino)]:
@@ -396,6 +397,8 @@ def record_section(rec, months):
     extra = ""
     if not rec["final"].all():
         extra += " † Provisional: the window closes at the next trading close."
+    if rec[keys].isna().any().any():
+        extra += " ‡ Incomplete: at least one adjusted price is missing; affected returns and cumulative figures are withheld, not reweighted."
     if len(rec) < publish.MIN_MONTHS_RATIOS:
         extra += " Sharpe and Sortino ratios are reported once the record reaches {} lists.".format(publish.MIN_MONTHS_RATIOS)
     return ('<section class="card" id="record"><h2>Track record</h2><p class="table-note">{}{}</p>'
@@ -414,6 +417,8 @@ def month_result(rec, slug):
     r = row.iloc[0]
     parts = " · ".join("{} <strong>{}</strong>".format(publish.RECORD_LABELS[k], pct2(r[k])) for k in publish.RECORD_KEYS)
     status = "" if r["final"] else " (provisional, to the latest close)"
+    if r[publish.RECORD_KEYS].isna().any():
+        status += " (incomplete: missing adjusted prices; return withheld)"
     return ('<section class="card"><h2>Result</h2><p>Held from the close of {} to the close of {}{}: {}</p></section>'
             .format(pd.Timestamp(r["entry"]).strftime("%B %-d, %Y"), pd.Timestamp(r["exit"]).strftime("%B %-d, %Y"), status, parts))
 
@@ -460,12 +465,18 @@ def reproducibility(slug):
 def cross_check_text(x):
     if not x:
         return "Second-source cross-check: not recorded."
+    missing = x.get("series_without_secondary_data", 0)
+    insufficient = x.get("series_insufficient_history", 0)
+    threshold = x.get("thresholds", {}).get("minimum_overlapping_months", 24)
     if not x["series_compared"]:
-        return "Second-source cross-check: no overlapping data from {} yet.".format(x["secondary_source"])
+        return ("Second-source cross-check against {}: no series compared, {} missing, {} with fewer than {} overlapping months; publication blocked."
+                .format(x["secondary_source"], missing, insufficient, threshold))
     flagged = ", ".join(x["series_flagged"]) or "none"
-    return ("Second-source cross-check against {}: {} series compared, lowest correlation {:.3f}, largest typical monthly gap "
-            "{:.2f} percentage points; flagged: {}.".format(x["secondary_source"], x["series_compared"], x["lowest_correlation"],
-                                                             x["largest_typical_gap_pp"], flagged))
+    lowest = "unavailable" if x["lowest_correlation"] is None else "{:.3f}".format(x["lowest_correlation"])
+    return ("Second-source cross-check against {}: {} series compared, {} missing, {} with fewer than {} overlapping months, "
+            "lowest correlation {}, largest typical monthly gap {:.2f} percentage points; mismatches: {}."
+            .format(x["secondary_source"], x["series_compared"], missing, insufficient, threshold,
+                    lowest, x["largest_typical_gap_pp"], flagged))
 
 
 PAPER = os.path.join("documentation", "METHODOLOGY.md")
