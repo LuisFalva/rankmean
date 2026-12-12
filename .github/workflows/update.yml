@@ -134,7 +134,8 @@ jobs:
         run: |
           git config user.name "LuisFalva"
           git config user.email "29360207+LuisFalva@users.noreply.github.com"
-          git add track/ news/ docs/
+          git add -A -- news/ docs/
+          if [ -d track ]; then git add -A -- track/; fi
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0
@@ -154,7 +155,8 @@ jobs:
         run: |
           git config user.name "LuisFalva"
           git config user.email "29360207+LuisFalva@users.noreply.github.com"
-          git add track/ news/ docs/
+          git add -A -- news/ docs/
+          if [ -d track ]; then git add -A -- track/; fi
           if git diff --cached --quiet; then echo "Rehearsal: nothing would be committed."; exit 0; fi
           git commit -q -m "Rehearsal (not pushed)"
           python tools/check_append_only.py HEAD~1
