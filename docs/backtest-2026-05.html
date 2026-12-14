@@ -107,7 +107,7 @@ svg.chart text { font-family: var(--body) !important; }
 .banner { max-width: none; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
 .banner strong { color: var(--fg); }
 @media (max-width: 640px) {
-  .archive li { grid-template-columns: auto auto; }
+  .archive li { grid-template-columns: minmax(0, 1fr) auto; }
   .archive .res { grid-column: 1 / -1; }
 }
 .notice { max-width: none; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--market); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
