@@ -546,7 +546,7 @@ PAPER_CSS = """
   .abstract { margin: 1.6em 0 0.5em; font-size: 15.5px; }
   .paper h2 { font-size: 18px; }
   .paper table { font-size: 14px; }
-  .paper th, .paper td { padding: 4px 6px; }
+  .paper th, .paper td { padding: 4px 3px; }
 }
 /* Full-width layout: contents | text at reading measure | margin column. */
 .paper-top .paper { max-width: 46rem; }
