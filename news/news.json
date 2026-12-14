@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-14T16:17:08+00:00",
+ "fetched_at": "2026-12-14T16:37:34+00:00",
  "tickers": [
   "NTES",
   "GLD",
@@ -27,6 +27,14 @@
   "The Wall Street Journal"
  ],
  "items": [
+  {
+   "title": "Most Large Organizations Lack Cybersecurity Maturity to Keep Pace with AI Threats, According to New Accenture Research – Company Announcement - FT.com",
+   "outlet": "Financial Times",
+   "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOaS1ISmFScU1QNHlWTmhjSXg1NTR4OWp1XzU2cjhPcXVpUzhHT3F2cmdqZzA5VVVzRTdTbmFMX3gyZ2tkSmI3ekdOSGtqZ3BaXzRuazdfVjloejNSZDdLVjJHQXozVElPTmNkZUI5Y1kwX2ptQTlWb3N6eExMQjEwQk1hcUVILU4tNHFycDFlT3VkcVhnRU5sSGc1OWNPbFZDS0ljU2x3?oc=5",
+   "published": "2026-12-14T16:20:00+00:00",
+   "ticker": "ACN",
+   "company": "Accenture"
+  },
   {
    "title": "AstraZeneca nears deal to buy Rhythm Pharma that could value the biotech at $10.5B+: Reports",
    "outlet": "CNBC",
@@ -170,14 +178,6 @@
    "published": "2026-12-09T11:24:00+00:00",
    "ticker": "TM",
    "company": "Toyota"
-  },
-  {
-   "title": "Accenture CEO Sweet’s Pay Hits $33 Million Despite Share Slump",
-   "outlet": "Bloomberg",
-   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPOVUtblp5NkoyaG5FWkFXbEJFS19ySnRydXhrNl9meXdRTnI3dVpSdS05ZHloa0pKMjFyem5HRXF0V0d5ekZra2ZYaUtCdFpDUzJUV0hvMTJDak5RMkJvZTRDR3B6eWJkaU10Zk5FLTFZWTk3ZjctUjVuOU9ZcmtKTExiOU82RkFidmhOaVBoU2dtc1lxUFJmYi1kOVVmTXRnNW5qcmtVX2RpMlRtQ3A0RmVB?oc=5",
-   "published": "2026-12-09T11:02:19+00:00",
-   "ticker": "ACN",
-   "company": "Accenture"
   },
   {
    "title": "GSK Turns to Oxford in £100 Million Push to Find New Drugs",

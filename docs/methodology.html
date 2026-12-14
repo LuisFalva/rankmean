@@ -148,6 +148,14 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
   .lede { font-size: 15px; }
   th, td { padding: 7px 8px; font-size: 13.5px; }
   .body-md td, .body-md th { white-space: nowrap; }   /* month names stay on one line; the table scrolls */
+  table.data.capture-table { table-layout: fixed; }
+  table.data.capture-table th, table.data.capture-table td { padding: 8px 4px; }
+  table.data.capture-table th:nth-child(1), table.data.capture-table td:nth-child(1) { width: 9%; }
+  table.data.capture-table th:nth-child(2), table.data.capture-table td:nth-child(2) { width: 15%; }
+  table.data.capture-table th:nth-child(3), table.data.capture-table td:nth-child(3) { width: 41%; white-space: normal; }
+  table.data.capture-table th:nth-child(4), table.data.capture-table td:nth-child(4),
+  table.data.capture-table th:nth-child(5), table.data.capture-table td:nth-child(5) { width: 17.5%; }
+  table.data.capture-table th:nth-child(4), table.data.capture-table th:nth-child(5) { white-space: normal; font-size: 10px; letter-spacing: .03em; }
   .chips button { padding: 7px 13px; font-size: 13px; }
   .track { grid-auto-columns: 82%; gap: 12px; }
   .story { min-height: 190px; }
