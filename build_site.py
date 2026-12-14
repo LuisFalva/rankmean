@@ -35,9 +35,12 @@ PRELIMINARY = os.environ.get("RANKMEAN_PRELIMINARY", "").strip()
 NAV_CSS = """
 .site-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .site-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
-.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.site-nav .links a { color: var(--muted); text-decoration: none; font-size: 14px; }
-.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
+.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.site-nav .links a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 10px; border-radius: 999px;
+  color: var(--muted); text-decoration: none; font-size: 14px; transition: color .15s ease, background-color .15s ease; }
+.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); background: var(--grid); }
+.site-nav .links a[aria-current="page"] { font-weight: 600; }
+.site-nav .links a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .site-nav .links a.gh { display: inline-flex; align-items: center; gap: 6px; }
 .site-nav .links a.gh svg { flex: none; }
 .menu-btn { display: none; }
@@ -52,11 +55,11 @@ NAV_CSS = """
   .site-nav.open .menu-btn i span:nth-child(2) { opacity: 0; }
   .site-nav.open .menu-btn i span:nth-child(3) { transform: translateY(-5.6px) rotate(-45deg); }
   .menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .site-nav .links { flex-basis: 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; overflow: hidden; max-height: 0; opacity: 0;
-    transition: max-height .25s ease, opacity .2s ease, margin .25s ease; }
-  .site-nav.open .links { max-height: 420px; opacity: 1; margin-top: 12px; }
-  .site-nav .links a { font-size: 15px; padding: 12px 4px; border-top: 1px solid var(--line); }
-  .site-nav .links a[aria-current="page"] { color: var(--fg); font-weight: 600; }
+  .site-nav .links { flex-basis: 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; overflow: hidden; max-height: 0; opacity: 0; visibility: hidden;
+    transition: max-height .25s ease, opacity .2s ease, margin .25s ease, visibility 0s linear .25s; }
+  .site-nav.open .links { max-height: 420px; opacity: 1; visibility: visible; margin-top: 12px; transition-delay: 0s; }
+  .site-nav .links a { min-height: 44px; font-size: 15px; padding: 10px; border-top: 1px solid var(--line); border-radius: 8px; }
+  .site-nav .links a[aria-current="page"] { color: var(--fg); background: var(--grid); border-left: 2px solid var(--list); font-weight: 600; }
 }
 @media (prefers-reduced-motion: reduce) { .site-nav .links, .menu-btn span { transition: none; } }
 """
@@ -68,7 +71,9 @@ NAV_JS = """
     var open = nav.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open));
     btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) btn.click(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && nav.classList.contains("open")) { btn.click(); btn.focus(); }
+  });
 })();
 """
 
