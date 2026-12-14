@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-14T17:12:22+00:00",
+ "fetched_at": "2026-12-14T17:48:15+00:00",
  "tickers": [
   "NTES",
   "GLD",
@@ -140,14 +140,6 @@
    "company": "Diageo"
   },
   {
-   "title": "Accenture Didn’t Flinch in Firing Its Americas CEO. He Forfeits Nearly $14 Million.",
-   "outlet": "The Wall Street Journal",
-   "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQNWl1Snk1d2pVTW1vUFd2ckFLSGY4TTdsaVpHZ0VlR0JHRlk1VHN2M0NYWENEekxrdDV6MHJZZzVPWGt2YVE0VnVFNmRnakZVbnlCUmVRV1NyS1BBMVhCTkJTWEV1dVNRV09YQ1NKZFZlNG9XQjZlcmlOOTFiN3pQOTBTaHlDa3ZMem54UkZuMFhHcnRFaUI2NUU2WmR4ajZwTzVQTXBnc2dGM0syLUxIZ1diUmlhNVZz?oc=5",
-   "published": "2026-12-10T08:00:00+00:00",
-   "ticker": "ACN",
-   "company": "Accenture"
-  },
-  {
    "title": "Toyota and Japan peers risk losing R&D ground to BYD, Tesla",
    "outlet": "Nikkei Asia",
    "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNQUg5Z2ZBREcyekRKZVBGRHdGZXBDSEpPSnpWd3RhUFJacWhfVGZEUzQ4T3djVTlFZ3pCUWVsSzJiUU9NME1XUmRKUmNtQTA4S2drV2VWVDJBWEJvOC1OZXRlNDZFQWxyVksxSVZqbm1EV1pZdWlVLXA1MjdDV2lrMHRfQWVxZWJRa0VaMXZfQVZvUF9LcXhubTJPbEViWkZWdmxkdnBR?oc=5",
@@ -180,6 +172,14 @@
    "company": "Toyota"
   },
   {
+   "title": "Accenture CEO Sweet’s Pay Hits $33 Million Despite Share Slump",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPOVUtblp5NkoyaG5FWkFXbEJFS19ySnRydXhrNl9meXdRTnI3dVpSdS05ZHloa0pKMjFyem5HRXF0V0d5ekZra2ZYaUtCdFpDUzJUV0hvMTJDak5RMkJvZTRDR3B6eWJkaU10Zk5FLTFZWTk3ZjctUjVuOU9ZcmtKTExiOU82RkFidmhOaVBoU2dtc1lxUFJmYi1kOVVmTXRnNW5qcmtVX2RpMlRtQ3A0RmVB?oc=5",
+   "published": "2026-12-09T11:02:19+00:00",
+   "ticker": "ACN",
+   "company": "Accenture"
+  },
+  {
    "title": "GSK Turns to Oxford in £100 Million Push to Find New Drugs",
    "outlet": "Bloomberg",
    "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNUFZlcW41VWxkbVo5bEtDcEtjQTMtMUhvcE9keDg4bWc3emlTWFVDS2hDcTJ6U2NtODVqZDhIb3FFdzhUTzQ0cG1JZGp1YW01eU9oeS1WZWVvQ3NCbGkzaDN1VGxFMHNBTXRRQkE1NGhyRHhaM2xEMnBaUUNzandvVC1xTVFmbGV4Z1ZCbDRtakRCVjNHWng0OHhHZk5GZ05VSy1meEdMWVpKX2N2?oc=5",
@@ -196,14 +196,6 @@
    "company": "GSK"
   },
   {
-   "title": "Watch Tesla, SpaceX Merger Talks; Novartis Down on Skin Treatment Results | Stock Movers",
-   "outlet": "Bloomberg",
-   "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPanV5by0yc0tvRVlIaS1FbkNkTVA2REpTN1lSMkM0TzdaanVlRXhPMU5xcDNKYWl6T0d6UnNaNEF3X1ViWHpVV2s3OTk3TEpHUHZORVVvc3RibE85NVdBSl9uclVhZ2xGcm5ic3J0MXlZTDFpczZCa3g3WlB5ZDRJRkg5VExsR3dUX3ZzbWczNHVaZ1c1cmNDdmh4V1REclVLRzVqS2FuWQ?oc=5",
-   "published": "2026-11-30T15:58:46+00:00",
-   "ticker": "NVS",
-   "company": "Novartis"
-  },
-  {
    "title": "Novartis’s Rhapsido Delivers Mixed Results in Skin Disease Trials",
    "outlet": "The Wall Street Journal",
    "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOaldkX29XRG1JQm85UHZaRFljeEV3UzA2SUJKejJkWGVnOHhDbVlHOFFlX2owYmpkZXhfWXlaVlJVbGU2bzJ1VndadmtyZy1yTFJfOExWQ3hiNXlyZ3QxTEs2RXZPRnZUTTFqSW9pbnhZU3p6dzhla1NUZnJCTE1TN0FONUx2OXcwOHJXYUlYZTdSTWZJZ1dhNG1yc2hsYzBqenpHTHNwZTFhUQ?oc=5",
@@ -212,9 +204,17 @@
    "company": "Novartis"
   },
   {
-   "title": "Mixed results in Novartis skin disease drug trials cloud pipeline outlook",
-   "outlet": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNV0k2OGs0aW03Z191SXNyTHl2ZXRWRXNWeHl3dnJINGt4VUsxNnVqRmwwcVpNYjllTk43cW11ZW9wVFd5TXhoeXdoNHVkU0NuSTd6dTEwemQ3cWJDZDFQVWZoVFAxZXJDYVVaLWV6Ukg5UXk3LWN3WHBGYVlPeG1HTGlndWRZSVlTTHBUbDhZdmFUSDRRaWwwdGxkMWY1ZUVVbHYtNWVSTHpIMldqcWlFNi1abjNoQQ?oc=5",
+   "title": "Stock Movers: Tesla, ASML, Novartis",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPcUFEMVhxcXRaUWI2T1k1WlVQWlVXYUZ6WkIxdzJqZVdFMkdySkhES1ZNa1dDaUdLYTJOVm9sZDltdVBOQmJZOUE0V3lOM0lfMS0tOG9OVHh0MUpVSWRTN0lKWkFpQjJ3cjhnWUhwMWFoeENJRHpkM2lTU01XSkw1dUFRam9sRUZ6V2R6Tnk5VWxzUQ?oc=5",
+   "published": "2026-11-30T08:00:00+00:00",
+   "ticker": "NVS",
+   "company": "Novartis"
+  },
+  {
+   "title": "Watch Tesla, SpaceX Merger Talks; Novartis Down on Skin Treatment Results | Stock Movers",
+   "outlet": "Bloomberg",
+   "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPanV5by0yc0tvRVlIaS1FbkNkTVA2REpTN1lSMkM0TzdaanVlRXhPMU5xcDNKYWl6T0d6UnNaNEF3X1ViWHpVV2s3OTk3TEpHUHZORVVvc3RibE85NVdBSl9uclVhZ2xGcm5ic3J0MXlZTDFpczZCa3g3WlB5ZDRJRkg5VExsR3dUX3ZzbWczNHVaZ1c1cmNDdmh4V1REclVLRzVqS2FuWQ?oc=5",
    "published": "2026-11-30T08:00:00+00:00",
    "ticker": "NVS",
    "company": "Novartis"
