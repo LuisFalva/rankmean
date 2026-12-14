@@ -194,9 +194,12 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
 <main class="wrap"><style>
 .site-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .site-nav .brand { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); text-decoration: none; margin-right: auto; }
-.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.site-nav .links a { color: var(--muted); text-decoration: none; font-size: 14px; }
-.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); }
+.site-nav .links { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.site-nav .links a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 10px; border-radius: 999px;
+  color: var(--muted); text-decoration: none; font-size: 14px; transition: color .15s ease, background-color .15s ease; }
+.site-nav .links a:hover, .site-nav .links a[aria-current="page"] { color: var(--fg); background: var(--grid); }
+.site-nav .links a[aria-current="page"] { font-weight: 600; }
+.site-nav .links a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .site-nav .links a.gh { display: inline-flex; align-items: center; gap: 6px; }
 .site-nav .links a.gh svg { flex: none; }
 .menu-btn { display: none; }
@@ -211,11 +214,11 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
   .site-nav.open .menu-btn i span:nth-child(2) { opacity: 0; }
   .site-nav.open .menu-btn i span:nth-child(3) { transform: translateY(-5.6px) rotate(-45deg); }
   .menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .site-nav .links { flex-basis: 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; overflow: hidden; max-height: 0; opacity: 0;
-    transition: max-height .25s ease, opacity .2s ease, margin .25s ease; }
-  .site-nav.open .links { max-height: 420px; opacity: 1; margin-top: 12px; }
-  .site-nav .links a { font-size: 15px; padding: 12px 4px; border-top: 1px solid var(--line); }
-  .site-nav .links a[aria-current="page"] { color: var(--fg); font-weight: 600; }
+  .site-nav .links { flex-basis: 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; overflow: hidden; max-height: 0; opacity: 0; visibility: hidden;
+    transition: max-height .25s ease, opacity .2s ease, margin .25s ease, visibility 0s linear .25s; }
+  .site-nav.open .links { max-height: 420px; opacity: 1; visibility: visible; margin-top: 12px; transition-delay: 0s; }
+  .site-nav .links a { min-height: 44px; font-size: 15px; padding: 10px; border-top: 1px solid var(--line); border-radius: 8px; }
+  .site-nav .links a[aria-current="page"] { color: var(--fg); background: var(--grid); border-left: 2px solid var(--list); font-weight: 600; }
 }
 @media (prefers-reduced-motion: reduce) { .site-nav .links, .menu-btn span { transition: none; } }
 a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--muted); }a.ticker:hover, a.ticker:focus-visible { color: var(--list); border-bottom-color: currentColor; }</style><nav class="site-nav" aria-label="Site"><a class="brand" href="index.html">rankmean</a><button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-links" aria-label="Open menu"><i><span></span><span></span><span></span></i></button><div class="links" id="site-links"><a href="index.html">This month's list</a><a href="frontier.html" aria-current="page">Efficient frontier</a><a href="methodology.html">Methodology</a><a href="index.html#archive">Archive</a><a href="https://github.com/LuisFalva/rankmean" class="gh"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source</a></div></nav><script>
@@ -225,7 +228,9 @@ a.ticker { color: inherit; text-decoration: none; border-bottom: 1px dotted var(
     var open = nav.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open));
     btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) btn.click(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && nav.classList.contains("open")) { btn.click(); btn.focus(); }
+  });
 })();
 </script>
   <header>
