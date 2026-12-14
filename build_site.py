@@ -147,6 +147,7 @@ pre { background: var(--grid); border: 1px solid var(--line); border-radius: 8px
 .status { max-width: none; font-size: 14px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 12px; }
 .status strong { color: var(--fg); }
 .table-note { font-size: 13px; color: var(--muted); max-width: 92ch; margin-top: 10px; }
+.record-scroll-hint { display: none; }
 .btn.ghost { color: var(--fg); background: transparent; border: 1px solid var(--line); margin-left: 6px; }
 figure.frontier { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
 figure.frontier figcaption { color: var(--muted); font-size: 13px; }
@@ -216,6 +217,7 @@ footer p { max-width: none; }
 footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); display: grid; gap: 6px; }
 @media (min-width: 1240px) { footer { font-size: 11.5px; } footer p:first-child { white-space: nowrap; } }
 @media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 820px) { .record-scroll-hint { display: block; margin-top: 6px; font-size: 11.5px; } }
 @media (max-width: 640px) {
   .wrap { gap: 22px; padding-block: 16px 40px; }
   .card { padding: 15px 15px; }
@@ -414,7 +416,8 @@ def record_section(rec, months):
         extra += " ‡ Incomplete: at least one adjusted price is missing; affected returns and cumulative figures are withheld, not reweighted."
     if len(rec) < publish.MIN_MONTHS_RATIOS:
         extra += " Sharpe and Sortino ratios are reported once the record reaches {} lists.".format(publish.MIN_MONTHS_RATIOS)
-    return ('<section class="card" id="record"><h2>Track record</h2><p class="table-note">{}{}</p>'
+    return ('<section class="card" id="record"><h2>Track record</h2><p class="table-note">{}{}'
+            '<span class="record-scroll-hint"> Swipe or scroll horizontally to view all four return columns.</span></p>'
             '<div class="table-wrap"><table><thead><tr><th>List</th><th>Held</th>{}</tr></thead><tbody>{}</tbody></table></div>'
             '</section>').format(note, extra, head, body)
 
