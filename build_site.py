@@ -222,6 +222,14 @@ footer { padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px
   .lede { font-size: 15px; }
   th, td { padding: 7px 8px; font-size: 13.5px; }
   .body-md td, .body-md th { white-space: nowrap; }   /* month names stay on one line; the table scrolls */
+  table.data.capture-table { table-layout: fixed; }
+  table.data.capture-table th, table.data.capture-table td { padding: 8px 4px; }
+  table.data.capture-table th:nth-child(1), table.data.capture-table td:nth-child(1) { width: 9%; }
+  table.data.capture-table th:nth-child(2), table.data.capture-table td:nth-child(2) { width: 15%; }
+  table.data.capture-table th:nth-child(3), table.data.capture-table td:nth-child(3) { width: 41%; white-space: normal; }
+  table.data.capture-table th:nth-child(4), table.data.capture-table td:nth-child(4),
+  table.data.capture-table th:nth-child(5), table.data.capture-table td:nth-child(5) { width: 17.5%; }
+  table.data.capture-table th:nth-child(4), table.data.capture-table th:nth-child(5) { white-space: normal; font-size: 10px; letter-spacing: .03em; }
   .chips button { padding: 7px 13px; font-size: 13px; }
   .track { grid-auto-columns: 82%; gap: 12px; }
   .story { min-height: 190px; }
@@ -455,7 +463,7 @@ def reproducibility(slug):
 <p>Generated {gen} by code at commit {code}. Price data fingerprint (SHA-256): <code style="word-break:break-all">{sha}</code>, covering {first} to {last}. Risk-free rate: {rf}.</p>
 <p>{xcheck}</p>
 <p>The benchmark returned {bret} in the month to {asof}, a <strong>{regime}</strong> month, so the universe was ranked by {by}. {n} stocks were eligible.</p>
-<div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="table-wrap"><table class="data capture-table"><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead><tbody>{rows}</tbody></table></div>
 {note}
 <p>{report}<a href="{repo}/blob/master/track/{slug}.json">Full manifest (JSON)</a> · <a href="{repo}/blob/master/documentation/OPERATIONS.md#reproducing-a-list">How to reproduce</a></p></section>""".format(
         note=capture_note(m["picks"][0]["symbol"], m["picks"][0]["up_capture"], m["picks"][0]["down_capture"]),
@@ -809,7 +817,7 @@ run on today's data, would have chosen at the close of {asof}. Published lists a
 <a href="{repo}/blob/master/track/picks.csv">track/picks.csv</a> and tagged <em>Published</em> in the archive.</p>
 <header class="head"><p class="eyebrow">rankmean · backtest</p><h1>The {month} list <span class="tag backtest" style="vertical-align:middle">Backtest</span></h1></header>
 <div class="body-md"><p>The market {moved} in the month to {asof}, so the universe was ranked by {by}.</p>
-<div class="table-wrap"><table><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead>
+<div class="table-wrap"><table class="data capture-table"><thead><tr><th class="r">#</th><th>Ticker</th><th>Name</th><th class="r">Up capture</th><th class="r">Down capture</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
 {note}
 <h2>{month} result</h2>{result}
