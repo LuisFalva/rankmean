@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-14T15:27:34+00:00",
+ "fetched_at": "2026-12-14T15:57:34+00:00",
  "tickers": [
   "NTES",
   "GLD",
@@ -28,20 +28,20 @@
  ],
  "items": [
   {
-   "title": "Check Point Software CEO on recent cyberattacks: We have to go from a reactive to a proactive mode",
-   "outlet": "CNBC",
-   "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxPcWN2WDJsWmJCaWZDNzNTT0lpUG5uUEpvQXZLaTlTeGhqQ1FnbVlqMnNWMnlCNVBCSnlBOTF5TWZqRlVKNkF0SU1GUy1aTVdtSlBqMTVXQ2VxSllDZVVaRVREWk9xR3VhX1BCYkkxSnZfVVE5X3FoX2otSWw5c2lGcTMyVVlrMW8ydFhfbGVLWTVzWG9lU3JpZU44QlM3UlNWZE1sbXdENmNpWDQzTVhfZjZJdlhOWkVUYnBocWdCMXM5a0NQRVR4NmlHU0Q4cnhiZE10QjFmaw?oc=5",
-   "published": "2026-12-14T12:01:36+00:00",
-   "ticker": "CHKP",
-   "company": "Check Point Software"
-  },
-  {
    "title": "AstraZeneca nears deal to buy Rhythm Pharma that could value the biotech at $10.5B+: Reports",
    "outlet": "CNBC",
    "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNTmVoM01tYmFDdHZpOVc2V05rVGdGV3Q4NnVFNjJFTEhuRnBOMUptSGd0dFlfVGtRYjJsekRoaU9WY2w5X25wZjRsS3hzcFhUYmVNcXVsS2E1SXRWUDI4T3Z4SEVVMWkzWUl0UzJrRGZLdnZVTUF5LXZvZFpYemZUOF9SUTEtYXZGcWdUSkxCNFBtVTM0MzVwNWhYVmJWYXJjTkozMGRkZnB5bzVwYm5mU1RNS1lrcmMxeW5vc194WnBnSmJDWm9NZW5tbWtLZWlETmZvZQ?oc=5",
    "published": "2026-12-14T11:36:00+00:00",
    "ticker": "AZN",
    "company": "AstraZeneca"
+  },
+  {
+   "title": "Check Point Software CEO on recent cyberattacks: We have to go from a reactive to a proactive mode",
+   "outlet": "CNBC",
+   "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxPcWN2WDJsWmJCaWZDNzNTT0lpUG5uUEpvQXZLaTlTeGhqQ1FnbVlqMnNWMnlCNVBCSnlBOTF5TWZqRlVKNkF0SU1GUy1aTVdtSlBqMTVXQ2VxSllDZVVaRVREWk9xR3VhX1BCYkkxSnZfVVE5X3FoX2otSWw5c2lGcTMyVVlrMW8ydFhfbGVLWTVzWG9lU3JpZU44QlM3UlNWZE1sbXdENmNpWDQzTVhfZjZJdlhOWkVUYnBocWdCMXM5a0NQRVR4NmlHU0Q4cnhiZE10QjFmaw?oc=5",
+   "published": "2026-12-14T11:31:36+00:00",
+   "ticker": "CHKP",
+   "company": "Check Point Software"
   },
   {
    "title": "Stock Movers: Puma, AstraZeneca, BP",
