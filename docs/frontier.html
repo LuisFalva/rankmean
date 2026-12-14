@@ -141,6 +141,7 @@ details .table-wrap { margin: 0; padding: 0 18px 16px; }
 .data-note { font-size: 12.5px; color: var(--muted); padding: 0 18px 10px; margin: 0; }
 .table-wrap { overflow-x: auto; margin-top: 12px; }
 table.data { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 700px; }
+.data-scroll-hint { display: none; }
 table.data th, table.data td { padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
 table.data .r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 table.data thead th { font: 600 11px var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--fg); }
@@ -179,6 +180,7 @@ footer { font-size: 12px; color: var(--muted); max-width: 90ch; }
   .panel { order: -1; }   /* single column: the controls come before the chart */
   .plot { flex: none; min-height: 0; aspect-ratio: 4 / 3; }
   .read { grid-template-columns: minmax(0, 1fr); }
+  .data-scroll-hint { display: block; margin-top: 6px; font-size: 11.5px; }
 }
 @media (max-width: 640px) {
   .wrap { gap: 22px; padding-block: 16px 40px; }
@@ -538,7 +540,7 @@ function summary() {
   const weight = (w) => w < 0.0005 ? '<span class="dim">—</span>'
     : `<span class="w">${(w * 100).toFixed(1)}%<i><b style="width:${(w * 100).toFixed(1)}%"></b></i></span>`;
   $("table-hint").textContent = `${D.symbols.length} stocks · ${D.months} months`;
-  $("table-note").innerHTML = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe and Sortino ratios use a risk-free rate of ${pct(D.rf)}; Sortino only counts the months below it. Every number on this page, for every window: <a href="frontier-data.json">frontier-data.json</a>.`;
+  $("table-note").innerHTML = `Annualized from the last ${D.months} months of monthly returns, to ${D.as_of}. Sharpe and Sortino ratios use a risk-free rate of ${pct(D.rf)}; Sortino only counts the months below it. Every number on this page, for every window: <a href="frontier-data.json">frontier-data.json</a>.<span class="data-scroll-hint"> Swipe or scroll horizontally to view all eight columns.</span>`;
   $("table").innerHTML =
     `<thead><tr><th>Stock</th><th>Name</th><th class="r">Exp. return</th><th class="r">Volatility</th><th class="r">Sharpe</th><th class="r">Sortino</th>` +
     `<th class="r">Min. variance weight</th><th class="r">Max. Sharpe weight</th></tr></thead><tbody>` +
