@@ -6,7 +6,7 @@
 
 ## Abstract
 
-We describe a monthly selection rule that ranks a fixed universe of 59 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an *up capture* and a *down capture*, the medians of its return relative to the market in rising and in falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision, and the published record is measured from the first market close after each list is published. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor. In the backtest the list beats its own universe at equal weights by about 3 percentage points a year, an advantage not yet distinguishable from chance; the method is offered as a transparent, reproducible educational tool, not as an investment signal.
+We describe a monthly selection rule that ranks a fixed universe of 59 U.S.-listed stocks, ADRs and ETFs by how they have historically behaved against the global equity market. For each security we estimate an *up capture* and a *down capture*: the medians of its monthly return-to-benchmark ratios in rising and falling months. At each month-end the universe is ranked by up capture if the market rose and by down capture if it fell, and the ten best names are held, equal-weighted, for the following month. Every quantity uses only information available at the time of the decision, and the published record is measured from the first market close after each list is published. We specify each estimator, the publication protocol that makes the track record append-only and reproducible, and the tests that check the implementation against independent libraries and the data against a second vendor. In the backtest the list beats its own universe at equal weights by about 3 percentage points a year, an advantage not yet distinguishable from chance; the method is offered as a transparent, reproducible educational tool, not as an investment signal.
 
 *Keywords:* capture ratios, portfolio selection, efficient frontier, reproducibility.
 
@@ -38,21 +38,21 @@ The universe, its substitutions and the ten securities excluded after failing va
 
 ## 3. Capture ratios
 
-For each security and month, the relative return is $q_{i,t} = r_{i,t} / b_t$. The up and down captures at month $t$ are the medians of $q$ over all past months in which the market rose or fell:
+At month-end $t$, define the monthly capture ratio for security $i$ as $q_{i,t} = r_{i,t} / b_t$. This is a ratio, not the excess return $r_{i,t} - b_t$. The up and down captures at $t$ are the medians of $q$ over closed months through $t$ in which the benchmark rose or fell. Because the ranking is produced after month $t$ closes, including $t$ uses only available information:
 
 $$
 \begin{aligned}
-U_{i,t} &= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s > 0 \,\right\}, \\
-D_{i,t} &= \operatorname{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s < 0 \,\right\}.
+U_{i,t} &= \mathrm{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s > 0 \,\right\}, \\
+D_{i,t} &= \mathrm{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s < 0 \,\right\}.
 \end{aligned}
 \tag{3}
 $$
 
-Months with $b_s = 0$ enter neither set, since the ratio is undefined. The median is used instead of the mean because a month with a very small benchmark move makes $q$ arbitrarily large; the median is insensitive to such outliers, while a mean would be dominated by them.
+Months with $b_s = 0$ enter neither set, since the ratio is undefined. A small but nonzero benchmark move can still make $q$ very large. The median reduces the effect of isolated extreme ratios, but it does not eliminate the risk when such observations are frequent or dominate a regime. In the definition here, only exact zero is excluded.
 
-Each capture is reported only after that security has at least 12 valid observations in the corresponding regime. Before then, its score is unavailable; the two regimes have separate observation counts.
+Each capture is reported only after that security has at least 12 valid observations in the corresponding regime. Before then, its score is unavailable; the two regimes have separate observation counts. Twelve observations are a minimum coverage threshold, not a guarantee of statistical precision.
 
-This is not the industry-standard definition. The usual capture ratio [1] divides the security's compounded return over the benchmark's rising (or falling) months by the benchmark's compounded return over the same months, typically over a fixed trailing window. Eq. (3) is a robust, rank-oriented variant: it resists months with tiny benchmark moves, but it uses an expanding window, so a month in 2010 weighs as much as a month in 2026. The standard definition and a trailing window are documented alternatives (see [EXPERIMENTS.md](EXPERIMENTS.md)).
+This is not the industry-standard definition. The usual capture ratio [1] divides the security's compounded return over the benchmark's rising (or falling) months by the benchmark's compounded return over the same months, typically over a fixed trailing window. Eq. (3) is a robust, rank-oriented variant: it reduces sensitivity to isolated months with tiny benchmark moves but cannot remove their effect when they are frequent or dominate a regime. It uses an expanding window, so a month in 2010 weighs as much as a month in 2026. The standard definition and a trailing window are documented alternatives (see [EXPERIMENTS.md](EXPERIMENTS.md)).
 
 ## 4. Ranking and selection
 
@@ -124,7 +124,7 @@ $$
 
 The maximum-Sharpe portfolio is the frontier point that maximizes $(\mu^{\top} w - r^{f}) / \sqrt{w^{\top} \Sigma\, w}$; the line from $r^{f}$ through it is the capital market line [5]. Every point of the frontier, the maximum-Sharpe portfolio and the frontier of the whole universe are estimated in-sample, so they always dominate equal weights over the window shown. The gap is mostly estimation error rather than forgone return: out of sample, the equal-weighted portfolio is rarely beaten by mean-variance optimization [9]. The frontier is therefore shown only to compare risk and reward; the published list is always equal-weighted. The capital market line is drawn only up to the maximum-Sharpe portfolio, since points beyond it require borrowing, which a long-only investor does not do.
 
-A research variant weights the same ten names to minimize variance, using only the covariance, shrunk halfway toward its diagonal [6], $\hat{\Sigma} = \tfrac{1}{2} S + \tfrac{1}{2} \operatorname{diag}(S)$, with weights capped at 25%.
+A research variant weights the same ten names to minimize variance, using only the covariance, shrunk halfway toward its diagonal [6], $\hat{\Sigma} = \tfrac{1}{2} S + \tfrac{1}{2} \mathrm{diag}(S)$, with weights capped at 25%.
 
 ## 8. Publication protocol
 
