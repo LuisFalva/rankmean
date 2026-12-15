@@ -42,8 +42,8 @@ At month-end $t$, define the monthly capture ratio for security $i$ as $q_{i,t} 
 
 $$
 \begin{aligned}
-U_{i,t} &= \mathrm{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s > 0 \,\right\}, \\
-D_{i,t} &= \mathrm{median}\left\{\, q_{i,s} \;:\; s \le t,\ b_s < 0 \,\right\}.
+U_{i,t} &= \mathrm{median}\{\, q_{i,s} \;:\; s \le t,\ b_s > 0 \,\}, \\
+D_{i,t} &= \mathrm{median}\{\, q_{i,s} \;:\; s \le t,\ b_s < 0 \,\}.
 \end{aligned}
 \tag{3}
 $$
