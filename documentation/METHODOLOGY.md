@@ -52,7 +52,7 @@ Months with $b_s = 0$ enter neither set, since the ratio is undefined. A small b
 
 Each capture is reported only after that security has at least 12 valid observations in the corresponding regime. Before then, its score is unavailable; the two regimes have separate observation counts. Twelve observations are a minimum coverage threshold, not a guarantee of statistical precision.
 
-This is not the industry-standard definition. The usual capture ratio [1] divides the security's compounded return over the benchmark's rising (or falling) months by the benchmark's compounded return over the same months, typically over a fixed trailing window. Eq. (3) is a robust, rank-oriented variant: it reduces sensitivity to isolated months with tiny benchmark moves but cannot remove their effect when they are frequent or dominate a regime. It uses an expanding window, so a month in 2010 weighs as much as a month in 2026. The standard definition and a trailing window are documented alternatives (see [EXPERIMENTS.md](EXPERIMENTS.md)).
+This is not the industry-standard definition. The usual capture ratio [1] divides the security's compounded return over the benchmark's rising (or falling) months by the benchmark's compounded return over the same months, typically over a fixed trailing window. Eq. (3) is a robust, rank-oriented variant: it reduces sensitivity to isolated months with tiny benchmark moves but cannot remove their effect when they are frequent or dominate a regime. It uses an expanding window, so a month in 2010 weighs as much as a month in 2026. Both alternatives were tested (see [EXPERIMENTS.md](EXPERIMENTS.md)): the standard definition gives practically the same results (Sharpe 0.78 against 0.81, paired t = 0.14), and trailing windows of 36 or 60 months are worse.
 
 ## 4. Ranking and selection
 
@@ -155,7 +155,7 @@ The schedule and the steps to reproduce a list are in [OPERATIONS.md](OPERATIONS
 
 ## 10. Limitations
 
-- **Survivorship.** The universe was fixed in 2020 from securities that existed then, so backtest results before 2020, about ten of its seventeen years, are biased upward [7]. The published track record, which starts in January 2027, is not affected.
+- **Survivorship.** The universe was fixed in 2020 from securities that existed then, so backtest results before 2020, about ten of its seventeen years, are biased upward [7]. Of the two securities that stop trading later, one was held when it stopped (TTM, February 2023); the backtest withholds that month, and counting it as a total loss instead would lower the result by 1.2 pp a year. The published track record, which starts in January 2027, is not affected.
 - **Selection and overfitting.** A single rule tested on one history can look better than it is; the published record, not the backtest, is the evidence that matters [8].
 - **Statistical power.** The backtest advantage over the universe is not statistically significant (Table 3). Several years of published results will be needed before the list can be judged; until then it is an educational tool, not an investment signal.
 - **Execution.** The backtest assumes trading at the month-end close used for the signal, which a reader could not do; the published record instead starts at the first close after publication (Section 8). Neither includes taxes; the published record excludes transaction costs, which the backtest reports net of, Eq. (6).

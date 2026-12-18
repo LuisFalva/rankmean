@@ -5,9 +5,9 @@ Ideas tested against the published method and not adopted (or not yet), with eno
 | Date | Experiment | Verdict | Script |
 |---|---|---|---|
 | 2026-12-10 | [Multi-asset universe](#multi-asset-universe) | Rejected | [`experiments/multiasset.py`](../experiments/multiasset.py) |
-| Planned | Standard capture definition (compounded returns in rising and falling months) | Not run yet | |
-| Planned | Trailing instead of expanding capture window | Not run yet | |
-| Planned | A held security that stops trading counted as a loss | Not run yet | |
+| 2026-12-17 | [Standard capture definition](#capture-definition-window-and-stopped-securities) | Not adopted; results are robust to it | [`experiments/capture_variants.py`](../experiments/capture_variants.py) |
+| 2026-12-17 | [Trailing instead of expanding window](#capture-definition-window-and-stopped-securities) | Rejected | [`experiments/capture_variants.py`](../experiments/capture_variants.py) |
+| 2026-12-17 | [A held security that stops trading counted as a loss](#capture-definition-window-and-stopped-securities) | Costs 0.7 pp a year in the worst case; disclosed | [`experiments/capture_variants.py`](../experiments/capture_variants.py) |
 | 2026-12-10 | [Markov regime blend](#markov-regime-blend) | Not adopted; recorded as a shadow list from January 2027 | [`experiments/markov.py`](../experiments/markov.py), [`shadow.py`](../shadow.py) |
 
 ## Multi-asset universe
@@ -162,4 +162,67 @@ Sensitivity to transaction costs (Sharpe):
 ```bash
 python experiments/markov.py   # backtest tables above
 python shadow.py               # shadow against published, once months have closed
+```
+
+## Capture definition, window and stopped securities
+
+**Questions.** The published capture (expanding median of monthly ratios, see [METHODOLOGY.md](METHODOLOGY.md)) is not the industry-standard one. Do the results depend on that choice? Would a trailing window, which forgets old months, do better? And how much would the backtest lose if a held security that stops trading were counted as a total loss?
+
+**Verdicts.**
+
+| Question | Verdict |
+|---|---|
+| Standard definition | Not adopted. Same return (+14.4%), Sharpe 0.78 against 0.81, t = 0.14, with 7 of 10 names in common: the edge does not depend on the non-standard definition |
+| Trailing window | Rejected. Worse on every full-period measure; 36 months is significantly worse than expanding (t = −2.02) and leaves 16 months without a list |
+| Stopped security as a loss | Worst case costs 1.2 pp a year (Sharpe 0.81 to 0.73). It happened once; the published backtest withholds that month and the figure is disclosed here |
+
+### Setup
+
+Same switch rule, 12-observation minimum per regime, code, parameters and costs as the published list (top 10, equal weights, 24-month warm-up, 10 bp per side). Variant A reproduces the published backtest exactly; the script checks it.
+
+| Variant | Capture |
+|---|---|
+| A | Published: expanding median of `stock return / benchmark return` over rising (falling) months |
+| B | Standard (Morningstar; reference 1 of the methodology): the stock's geometric mean return over the benchmark's rising (falling) months it traded, divided by the benchmark's over the same months; expanding |
+| C | A over a trailing 36-month window |
+| D | A over a trailing 60-month window |
+| E | B over a trailing 60-month window |
+| F | A's list, but a held security returns −100% in its first month without a price |
+
+In trailing variants the 12-observation minimum applies within the window.
+
+### Results
+
+April 2010 to November 2026, 200 months, net of costs. Sharpe and Sortino use the 3-month Treasury bill. The t-statistics test the monthly return difference over common months (paired). "No result" counts months without a return: a held name had no price, so the month is withheld, or no security had enough observations for a list.
+
+| Variant | Return/yr | Sharpe | Sortino | Max drawdown | Turnover/month | Sharpe 2010-17 | Sharpe 2018-26 | t vs A | t vs universe | Names shared with A | No result |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **A. Published** | **+14.4%** | **0.81** | **1.38** | −27.2% | 45% | **0.82** | 0.80 | | 1.52 | 10 | 2 |
+| B. Standard, expanding | **+14.4%** | 0.78 | 1.29 | **−24.6%** | 48% | 0.74 | **0.81** | 0.14 | 1.36 | 7.0 | 2 |
+| C. Median, trailing 36 | +11.1% | 0.65 | 1.03 | −35.0% | 45% | 0.55 | 0.75 | −2.02 | −0.49 | 5.6 | 17 |
+| D. Median, trailing 60 | +12.2% | 0.70 | 1.11 | −32.5% | 45% | 0.78 | 0.63 | −1.01 | 0.77 | 7.2 | 1 |
+| E. Standard, trailing 60 | +11.5% | 0.65 | 1.05 | −32.1% | 48% | 0.71 | 0.61 | −1.42 | 0.37 | 6.1 | 2 |
+| F. Stopped = −100% | +13.2% | 0.73 | 1.19 | −28.7% | 45% | 0.82 | 0.66 | | 1.19 | 10 | 1 |
+| Universe, equal-weighted | +10.1% | 0.59 | 0.93 | −24.2% | | 0.69 | 0.51 | | | | |
+| ACWX | +6.1% | 0.36 | 0.54 | −28.3% | | 0.40 | 0.33 | | | | |
+
+Every variant misses April 2010, the first month after the warm-up. F has no t against A because the two differ only in the month A withholds.
+
+> [!NOTE]
+> The figures for A differ from the earlier experiments on this page (+13.8%, Sharpe 0.78) because of the 2026-12-12 rules in the [CHANGELOG](../CHANGELOG.md): a 12-observation minimum per regime and withholding a month in which a held name has no price.
+
+### Reading
+
+1. **Definition.** The standard capture picks three different names a month on average and lands in the same place: the same return, a shallower drawdown, a slightly lower Sharpe and a difference indistinguishable from zero. Switching would change the list without evidence of a gain, so the published definition stays. Its result is not an artefact of the non-standard measure.
+2. **Window.** Forgetting old months hurts, and the shorter the window the more. The model's signal is a slow-moving trait of each security; short windows mostly add noise from a handful of recent months. A 36-month window also runs out of falling months in long bull markets (2019-2020, 2026), leaving no valid list.
+3. **Stopped securities.** Two series stop trading in the data: TTM (Tata Motors ADR) after January 2023 and BRFS after September 2025. Only TTM was on the list when it stopped, in February 2023. Its ADR programme ended and holders received the underlying Indian shares, so −100% is a deliberately harsh bound, not what a holder lost.
+4. **What this does not test.** The universe was fixed in 2020 from securities alive then, so names that failed before 2020 are not in the data at all. Variant F measures only the treatment of the two that stopped later. The survivorship limitation in the methodology stands; the published record from January 2027 is free of it.
+
+> [!WARNING]
+> Like every backtest, these figures are computed with hindsight. None of these variants is adopted; they show how sensitive the published result is to choices made in advance.
+
+### Reproducing it
+
+```bash
+python experiments/capture_variants.py   # tables above; monthly returns to cache/experiment/capture_variants_returns.csv
 ```
